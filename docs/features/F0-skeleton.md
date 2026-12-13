@@ -20,7 +20,7 @@ Nothing that only a later feature needs.
 | --- | --- |
 | Q-A | JavaScript (JSX), no TypeScript |
 | Q-F | Hybrid: develop locally (Postgres in Docker); compose also runs `api` and `frontend` so reviewers only need `docker compose up` |
-| Rails | Latest Rails 8.x, `--api -d postgresql --skip-solid --skip-kamal --skip-thruster --skip-test --skip-docker --skip-ci` (our own Dockerfile in F0.5, our own CI at the repo root) |
+| Rails | Latest Rails 8.x, `--api -d postgresql --skip-solid --skip-kamal --skip-thruster --skip-test --skip-docker --skip-ci --skip-active-storage --skip-action-cable --skip-action-mailbox --skip-action-text` (our own Dockerfile in F0.5, our own CI at the repo root; no frameworks the API doesn't use) |
 | Postgres | `postgres:17-alpine` |
 | Tailwind | v4 via `@tailwindcss/vite`, tokens in an `@theme` block (no `tailwind.config.js`) |
 | Hello page | Ends up showing "API: ok" from `GET /api/v1/health`, which checks the database only |
