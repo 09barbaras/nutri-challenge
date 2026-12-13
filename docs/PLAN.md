@@ -24,6 +24,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Search | A `NutritionistSearch` query object (Postgres) behind one interface; Elasticsearch adapter later (extra mile) | Core features are never blocked on Elasticsearch |
 | Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F8, not in F0 | User requirement: idempotent, retryable |
 | i18n | **The whole app is translated, EN + PT, language selector: open (§2b Q-J).** `react-i18next` handles every page and the modal; `rails-i18n` covers what Rails renders (emails, API validation messages) | Extra mile |
+| API docs | **rswag**: API request specs double as OpenAPI docs; Swagger UI at `/api-docs`. Added in F0.3 with the first `/api/v1` endpoint | Docs can't drift from the code; reviewers can explore the API in the browser |
 | Pagination | `pagy`, **5 per page** (seeds give about 3 pages) | Matches the mockup's pagination |
 | Infra | **Hybrid** (§2b Q-F): develop locally with Postgres (later Redis) in Docker; compose also runs the apps so reviewers only need `docker compose up` | Fast local loop; one command for reviewers |
 | Time zone | `Europe/Lisbon` app-wide; API exchanges ISO-8601 with offset | Avoids off-by-one-hour bugs |
@@ -240,7 +241,7 @@ Setup, run, test, seeds, the decision log (§1–2), assumptions, screenshots, a
 | --- | --- | --- |
 | Model | RSpec + shoulda | Validations, enums, scopes, **DB constraints** hit directly |
 | Query/service | RSpec | Search and ordering, Geo fallback, Create/Accept/Reject rules |
-| Request (API) | RSpec request specs | Status codes, JSON shape, 404/409/422, pagination, **permission scoping** |
+| Request (API) | RSpec request specs, in rswag format (they generate the OpenAPI docs) | Status codes, JSON shape, 404/409/422, pagination, **permission scoping** |
 | Jobs/Mailer | RSpec + `Sidekiq::Testing` | Content, locale, idempotency, retries, enqueued after commit |
 | Frontend | Vitest + React Testing Library + MSW | Card service switching, modal, requests list mutations, i18n |
 | E2E | 2–3 Capybara system specs (Cuprite) | Search → schedule; accept → overlap disappears → email job |

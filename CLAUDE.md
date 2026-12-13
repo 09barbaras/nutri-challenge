@@ -31,5 +31,5 @@ The challenge brief and mockups are in `docs/eng-full-stack-web-challenge-appoin
 
 ## Environment
 
-- Ruby: 3.4.1 via rbenv (pinned in `backend/.ruby-version`). The system Ruby (2.6) is too old; never use it.
+- Ruby: 3.4.13 via rbenv (pinned in `backend/.ruby-version`). The system Ruby (2.6) is too old; never use it.
 - Postgres and Redis run in Docker; nothing is installed locally for them.

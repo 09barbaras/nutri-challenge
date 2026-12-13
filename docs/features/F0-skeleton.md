@@ -20,10 +20,11 @@ Nothing that only a later feature needs.
 | --- | --- |
 | Q-A | JavaScript (JSX), no TypeScript |
 | Q-F | Hybrid: develop locally (Postgres in Docker); compose also runs `api` and `frontend` so reviewers only need `docker compose up` |
-| Rails | Latest Rails 8.x, `--api -d postgresql --skip-solid --skip-kamal --skip-thruster --skip-test --skip-docker --skip-ci` (our own Dockerfile in F0.5, our own CI at the repo root) |
+| Rails | Latest Rails 8.x, `--api -d postgresql --skip-solid --skip-kamal --skip-thruster --skip-test --skip-docker --skip-ci --skip-active-storage --skip-action-cable --skip-action-mailbox --skip-action-text` (our own Dockerfile in F0.5, our own CI at the repo root; no frameworks the API doesn't use) |
 | Postgres | `postgres:17-alpine` |
 | Tailwind | v4 via `@tailwindcss/vite`, tokens in an `@theme` block (no `tailwind.config.js`) |
 | Hello page | Ends up showing "API: ok" from `GET /api/v1/health`, which checks the database only |
+| API docs | rswag from F0.3: API request specs are written in rswag's format, generate `swagger/v1/swagger.yaml`, and Swagger UI serves it at `/api-docs` |
 | Node | 24 LTS in `.nvmrc`, Docker and CI; `engines: ">=24"` |
 | CI | One workflow per app, added with that app: backend (RuboCop, Brakeman, RSpec) in F0.1, frontend (ESLint, Prettier check, Vitest, build) in F0.2; each runs only when its folder changes; no compose job |
 | Scope rule | F0 only adds what the two apps need to talk. Everything else arrives with the feature that first needs it |
@@ -101,7 +102,9 @@ Then push and open the PR → the **frontend** workflow is green.
 
 | # | Task | Files |
 | --- | --- | --- |
-| 3.1 | Request spec first: `GET /api/v1/health` → 200 `{ "status": "ok" }`; 503 `{ "status": "error" }` when the DB is unreachable | `backend/spec/requests/api/v1/health_spec.rb` |
+| 3.0 | Add rswag (`rswag-specs` in dev/test, `rswag-api` + `rswag-ui`), run its installer; Swagger UI at `/api-docs` | `backend/Gemfile`, `backend/config/initializers/rswag_*.rb`, `backend/config/routes.rb`, `backend/spec/swagger_helper.rb` |
+| 3.1 | Request spec first, in rswag format: `GET /api/v1/health` → 200 `{ "status": "ok" }`; 503 `{ "status": "error" }` when the DB is unreachable | `backend/spec/requests/api/v1/health_spec.rb` |
+| 3.1b | Generate the OpenAPI file (`bin/rails rswag:specs:swaggerize`) and commit it | `backend/swagger/v1/swagger.yaml` |
 | 3.2 | `Api::V1::HealthController#show` (runs `SELECT 1`) and the `/api/v1` route namespace | `backend/app/controllers/api/v1/health_controller.rb`, `backend/config/routes.rb` |
 | 3.3 | `rack-cors`: allow the frontend origin from `FRONTEND_ORIGIN` (default `http://localhost:5173`); spec for the CORS header | `backend/Gemfile`, `backend/config/initializers/cors.rb` |
 | 3.4 | `frontend/.env.example` with `VITE_API_URL=http://localhost:3000`; `src/api/client.js` (plain `fetch`, base URL from `import.meta.env.VITE_API_URL`) | `frontend/.env.example`, `frontend/src/api/client.js` |
@@ -109,7 +112,8 @@ Then push and open the PR → the **frontend** workflow is green.
 
 **Check it yourself:** with `db`, Rails and Vite all running, open
 `http://localhost:5173` → "API: ok". Stop Rails and reload →
-"API: unreachable".
+"API: unreachable". Open `http://localhost:3000/api-docs` → Swagger UI
+lists `GET /api/v1/health`, and "Try it out" returns `{ "status": "ok" }`.
 
 ## F0.4 — Tailwind
 
