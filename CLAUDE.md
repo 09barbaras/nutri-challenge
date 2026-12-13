@@ -1,0 +1,34 @@
+# Nutritionist Appointments — working agreement
+
+`docs/PLAN.md` is the source of truth for scope, decisions and open questions.
+The challenge brief and mockups are in `docs/eng-full-stack-web-challenge-appointment-requests-.pdf` (local only, git-ignored).
+
+## How we work
+
+- **Super small steps.** One step = one reviewable change (e.g. "add rack-cors and allow the frontend origin"), never "set up the backend".
+- **Propose before coding.** For each step, say what changes, which files, and how to test it. Wait for a yes.
+- **Don't assume.** Anything marked open in `docs/PLAN.md` (§2a, §2b) stays open until the user decides it. Ask instead of picking defaults.
+- **Grill each feature first.** Before building a feature (F0, F1…), settle its open questions with the user, then write its task list to `docs/features/<id>-<name>.md` for approval.
+- **Show evidence.** After a change, run the relevant tests/checks and show the output, then give the user the exact command or page to verify it themselves.
+- **Tests first for domain rules** (F5 create, F7 accept/reject).
+
+## Git
+
+- Never commit or push without the user's approval.
+- One branch per feature, named `<feature-id>-<short-name>` (e.g. `f0-skeleton`), merged to `main` via a PR when the feature is done.
+- Commit messages use Conventional Commits with a scope:
+
+  ```
+  <type>(<scope>): <imperative summary, lower case, no period>
+
+  <body: why the change was made, wrapped at 72 chars>
+  ```
+
+  - Types: `feat`, `fix`, `test`, `refactor`, `chore`, `docs`, `ci`, `style`, `perf`.
+  - Scopes: `backend`, `frontend`, `infra` (docker, CI), `docs`, `repo` (root-level files).
+  - No `Co-Authored-By` trailer.
+
+## Environment
+
+- Ruby: 3.4.1 via rbenv (pinned in `backend/.ruby-version`). The system Ruby (2.6) is too old; never use it.
+- Postgres and Redis run in Docker; nothing is installed locally for them.
