@@ -3,7 +3,39 @@ openapi: 3.0.1
 info:
   title: Nutritionist Appointments API
   version: v1
-paths: {}
+paths:
+  "/api/v1/health":
+    get:
+      summary: Checks that the API is up and can reach the database
+      tags:
+      - Health
+      responses:
+        '200':
+          description: API and database are up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+                required:
+                - status
+        '503':
+          description: Database unreachable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - error
+                required:
+                - status
 servers:
 - url: http://localhost:3000
   description: Local development
