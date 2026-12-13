@@ -14,18 +14,18 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 
 | Area | Decision | Why |
 | --- | --- | --- |
-| Backend | Rails 7.2+ (8.x fine) in API-only mode with rack-cors, **API under `/api/v1`**, JSON serializers: open (§2b Q-I) | Clean separation, easy to test with request specs |
-| Frontend | React + Vite as a standalone app in `frontend/`, fully separate from the Rails API in `backend/` (no `vite_ruby`). Same repo, but each has its own dependencies, config, Dockerfile, dev server and CI job, and they talk only over HTTP. *TS vs JS: open (§2b)* | Behaves like two repos: either folder could move out unchanged |
+| Backend | Latest Rails 8.x in API-only mode (`--skip-solid --skip-kamal --skip-thruster --skip-test`, RSpec instead of Minitest) with rack-cors, **API under `/api/v1`**, JSON serializers: open (§2b Q-I) | Clean separation, easy to test with request specs |
+| Frontend | React + Vite as a standalone app in `frontend/`, fully separate from the Rails API in `backend/` (no `vite_ruby`). Same repo, but each has its own dependencies, config, Dockerfile, dev server and CI job, and they talk only over HTTP. **JavaScript (JSX)**, no TypeScript (§2b Q-A); Node 24 LTS pinned in `.nvmrc` | Behaves like two repos: either folder could move out unchanged |
 | Routing (FE) | React Router: `/` (search), `/nutritionists` (**impersonation picker**), `/nutritionists/:id/requests` | Easy manual testing; the header link "Are you a nutrition professional?" → `/nutritionists` |
 | Data fetching | TanStack Query | Caching and invalidation after accept/reject |
-| Styling | TailwindCSS with the exact colour tokens in §6 | Extra mile and design accuracy |
+| Styling | TailwindCSS **v4** (`@tailwindcss/vite`) with the exact colour tokens in §6, declared in an `@theme` block | Extra mile and design accuracy |
 | DB | PostgreSQL (extensions `pg_trgm`, `unaccent`; `btree_gist` / `citext` open in §2b) | — |
 | Geo | **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, cached in `Rails.cache`; distance computed in SQL from the origin | Realistic and cheap; seeds store lat/lng |
 | Search | A `NutritionistSearch` query object (Postgres) behind one interface; Elasticsearch adapter later (extra mile) | Core features are never blocked on Elasticsearch |
-| Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev | User requirement: idempotent, retryable |
+| Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F8, not in F0 | User requirement: idempotent, retryable |
 | i18n | **The whole app is translated, EN + PT, language selector: open (§2b Q-J).** `react-i18next` handles every page and the modal; `rails-i18n` covers what Rails renders (emails, API validation messages) | Extra mile |
 | Pagination | `pagy`, **5 per page** (seeds give about 3 pages) | Matches the mockup's pagination |
-| Infra | *Docker vs local Rails: open (§2b Q-F)* | — |
+| Infra | **Hybrid** (§2b Q-F): develop locally with Postgres (later Redis) in Docker; compose also runs the apps so reviewers only need `docker compose up` | Fast local loop; one command for reviewers |
 | Time zone | `Europe/Lisbon` app-wide; API exchanges ISO-8601 with offset | Avoids off-by-one-hour bugs |
 
 ---
@@ -43,12 +43,12 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 
 | # | Point | Recommendation | Settled in |
 | --- | --- | --- | --- |
-| Q-A | TypeScript or JavaScript | TS if comfortable; JSX is fine otherwise | F0 |
+| Q-A | TypeScript or JavaScript | **Settled: JavaScript (JSX).** The brief only requires a JS framework; ESLint covers code quality | F0 ✅ |
 | Q-B | `citext` for emails | Drop it; use Rails `normalizes :guest_email` (strip + downcase) and a plain string | F1 |
 | Q-C | `btree_gist` exclusion constraint (no overlapping *accepted* requests at DB level) | Keep: one migration line, a strong DB-design point | F1 / F7 |
 | Q-D | Race on create (same email, two submissions at once) | Advisory lock per email inside the transaction; the unique index is a safety net → 409 | F5 |
 | Q-E | Email idempotency | `notified_at:timestamptz` on `appointment_requests`; `NotifyGuestJob` locks the row → skips if `notified_at` is set → `deliver_now` → sets `notified_at`; Sidekiq retries. At-least-once is the accepted trade-off | F8 |
-| Q-F | Rails in Docker or locally | Develop locally (`bin/dev`, with Postgres and Redis in Docker), and also ship `web` and `sidekiq` services, plus a frontend service, in compose so reviewers can just run `docker compose up` | F0 |
+| Q-F | Rails in Docker or locally | **Settled: hybrid.** Develop locally with Postgres in Docker; compose also runs `api` and `frontend` (and later `redis`/`sidekiq`) so reviewers can just run `docker compose up` | F0 ✅ |
 | Q-G | Request for a slot already accepted | Block at creation with 422 "slot unavailable" | F5 |
 | Q-H | Permission scoping | Accept/reject nested under the nutritionist; another nutritionist's request → 404; covered by request specs | F7 |
 | Q-I | JSON serialization approach | Options: plain Ruby serializer objects, Alba, Blueprinter or Jbuilder. Decide when the first endpoint is built | F2 |
@@ -130,9 +130,13 @@ Notes:
 
 ### F0 — Project skeleton & tooling
 
-`backend/`: Rails new (`--api -d postgresql`), `rack-cors`, RSpec, FactoryBot, shoulda-matchers, RuboCop (rails-omakase), Sidekiq, letter_opener_web. `frontend/`: Vite + React, Tailwind, Vitest, ESLint/Prettier, API base URL from `VITE_API_URL`. Root: docker-compose and a GitHub Actions CI with a separate job per app.
+**Task list: [`docs/features/F0-skeleton.md`](features/F0-skeleton.md).** Scope rule: F0 only adds what a React app and a Rails API need to talk to each other; anything a later feature needs (Sidekiq, Redis, letter_opener_web, FactoryBot, shoulda-matchers, SimpleCov, MSW) arrives with that feature.
 
-**AC:** one documented command brings the app up showing a "hello" React page; `bundle exec rspec` and `npm test` pass in CI.
+Built in sub-steps: F0.1 Rails API runs → F0.2 React app runs (static hello) → F0.3 connect them (`GET /api/v1/health`, rack-cors, `VITE_API_URL`) → F0.4 Tailwind v4 → F0.5 Docker (`db`, `api`, `frontend`). CI arrives with each app: the backend workflow in F0.1, the frontend workflow in F0.2.
+
+**AC:** `docker compose up` shows the hello page with "API: ok", and both CI workflows are green.
+
+> **Next:** after F0, F1–F12 are to be reworked into use-case features (Search, Request appointment, Answer request), each built in thin vertical sub-steps, in a separate grilling.
 
 ### F1 — Data model & seeds
 
@@ -248,7 +252,7 @@ Write the tests first for the domain rules (F5, F7). Backend coverage ≥ 90% (`
 
 ## 6. Theme / design tokens (from the mockups)
 
-The values are approximate, read from the mockup images. Confirm them with an eyedropper on the PDF in F4, then lock them into `tailwind.config` as named tokens.
+The values are approximate, read from the mockup images. Confirm them with an eyedropper on the PDF in F4, then lock them into the `@theme` block (Tailwind v4, `frontend/src/styles/theme.css`) as named tokens.
 
 | Token | Hex | Used for |
 | --- | --- | --- |
