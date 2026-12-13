@@ -44,7 +44,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 
 | # | Point | Recommendation | Settled in |
 | --- | --- | --- | --- |
-| Q-A | TypeScript or JavaScript | **Settled: JavaScript (JSX).** The brief only requires a JS framework; ESLint covers code quality | F0 ✅ |
+| Q-A | TypeScript or JavaScript | **Settled: JavaScript (JSX).** The brief only requires a JS framework; Oxlint (the Vite template's linter) and Prettier cover code quality | F0 ✅ |
 | Q-B | `citext` for emails | Drop it; use Rails `normalizes :guest_email` (strip + downcase) and a plain string | F1 |
 | Q-C | `btree_gist` exclusion constraint (no overlapping *accepted* requests at DB level) | Keep: one migration line, a strong DB-design point | F1 / F7 |
 | Q-D | Race on create (same email, two submissions at once) | Advisory lock per email inside the transaction; the unique index is a safety net → 409 | F5 |
@@ -247,7 +247,7 @@ Setup, run, test, seeds, the decision log (§1–2), assumptions, screenshots, a
 | E2E | 2–3 Capybara system specs (Cuprite) | Search → schedule; accept → overlap disappears → email job |
 | External | Geocoder `:test` lookup + `webmock` | Deterministic |
 
-Write the tests first for the domain rules (F5, F7). Backend coverage ≥ 90% (`simplecov`). CI runs RuboCop, ESLint, RSpec and Vitest.
+Write the tests first for the domain rules (F5, F7). Backend coverage ≥ 90% (`simplecov`). CI runs RuboCop, Brakeman, RSpec, Oxlint, Prettier and Vitest.
 
 ---
 
