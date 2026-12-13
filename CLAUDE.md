@@ -15,7 +15,8 @@ The challenge brief and mockups are in `docs/eng-full-stack-web-challenge-appoin
 ## Git
 
 - Never commit or push without the user's approval.
-- One branch per feature, named `<feature-id>-<short-name>` (e.g. `f0-skeleton`), merged to `main` via a PR when the feature is done.
+- One branch and one PR per sub-step (F0.1, F0.2…), named `<sub-step-id>-<short-name>` (e.g. `f0.1-rails-api`). Branch from `main` only after the previous sub-step's PR is merged (no stacked PRs). Merge to `main` once that sub-step's checks pass.
+- A feature's task-list doc (`docs/features/…`) goes in its own small docs PR before the first sub-step.
 - Commit messages use Conventional Commits with a scope:
 
   ```
