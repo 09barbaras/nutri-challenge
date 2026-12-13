@@ -36,4 +36,13 @@ group :development, :test do
 
   # Testing framework [https://github.com/rspec/rspec-rails]
   gem "rspec-rails"
+
+  # Request specs that generate the OpenAPI docs [https://github.com/rswag/rswag]
+  gem "rswag-specs"
+end
+
+group :development do
+  # Serve the OpenAPI file and Swagger UI at /api-docs (development only)
+  gem "rswag-api"
+  gem "rswag-ui"
 end
