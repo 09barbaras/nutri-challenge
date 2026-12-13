@@ -26,7 +26,7 @@ Nothing that only a later feature needs.
 | Hello page | Ends up showing "API: ok" from `GET /api/v1/health`, which checks the database only |
 | API docs | rswag from F0.3: API request specs are written in rswag's format, generate `swagger/v1/swagger.yaml`, and Swagger UI serves it at `/api-docs` |
 | Node | 24 LTS in `.nvmrc`, Docker and CI; `engines: ">=24"` |
-| CI | One workflow per app, added with that app: backend (RuboCop, Brakeman, RSpec) in F0.1, frontend (ESLint, Prettier check, Vitest, build) in F0.2; each runs only when its folder changes; no compose job |
+| CI | One workflow per app, added with that app: backend (RuboCop, Brakeman, RSpec) in F0.1, frontend (Oxlint, Prettier check, Vitest, build) in F0.2; each runs only when its folder changes; no compose job |
 | Scope rule | F0 only adds what the two apps need to talk. Everything else arrives with the feature that first needs it |
 
 **Moved out of F0** (added by the first feature that needs them): Sidekiq,
@@ -80,7 +80,7 @@ install `gh` first.)
 | 2.1 | `.nvmrc` with `24` at the repo root | `.nvmrc` |
 | 2.2 | `npm create vite@latest frontend -- --template react` (JavaScript); `engines: { node: ">=24" }` | `frontend/**` |
 | 2.3 | Static "Hello" page in `App.jsx` (no styling) | `frontend/src/App.jsx` |
-| 2.4 | ESLint (the template's flat config) and Prettier, with `lint`, `format`, `format:check` scripts | `frontend/eslint.config.js`, `frontend/.prettierrc`, `frontend/package.json` |
+| 2.4 | Oxlint (the template's linter; `react`, `jsx-a11y`, `oxc` plugins; `lint` fails on warnings) and Prettier (`semi: false`, `singleQuote: true`), with `lint`, `format`, `format:check` scripts | `frontend/.oxlintrc.json`, `frontend/.prettierrc`, `frontend/package.json` |
 | 2.5 | Vitest + React Testing Library (jsdom), one test: "renders Hello" | `frontend/vite.config.js`, `frontend/src/App.test.jsx` |
 | 2.6 | Frontend CI workflow: Node from `.nvmrc`, `npm ci`, `lint`, `format:check`, `test`, `build`; runs on pushes/PRs that touch `frontend/**`, `.nvmrc` or the workflow file | `.github/workflows/frontend.yml` |
 
