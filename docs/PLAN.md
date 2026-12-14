@@ -144,7 +144,7 @@ Built in sub-steps: F0.1 Rails API runs → F0.2 React app runs (static hello) �
 
 ### F1 — Search (match mockup 1)
 
-A guest finds nutritionists by name/service and location, nearest first.
+A guest finds nutritionists by name/service and location, nearest first. Core (F1.1–F1.8) sorts from Braga; the location input and crosshair (F1.9, F1.10) are extra mile and come **after F3**.
 
 **Task list and decisions: [`docs/features/F1-search.md`](features/F1-search.md).**
 
@@ -157,18 +157,19 @@ A guest finds nutritionists by name/service and location, nearest first.
 | **F1.5 Service dropdown** | Switches the price and location shown (frontend only) |
 | **F1.6 Name/service filter** | `NutritionistSearch`, `?q=`, name input + Search button (submit only), React Router, "Page not found" |
 | **F1.7 Pagination** | Pagy, 5 per page, 7-slot series with gaps; `?page=` |
-| **F1.8 Location & distance** | Location input, `Geo::ResolveOrigin`, `ST_Distance` ordering, "couldn't find" banner, distance line when found; `?location=` |
-| **F1.9 Crosshair** | Browser geolocation → `?lat=&lng=` |
+| **F1.8 Distance from Braga** | GiST index, `ST_Distance` ordering from a fixed Braga point (no input); each card's services matching first, then nearest first |
+| **F1.9 Location input** *(extra mile, after F3)* | Location input, `Geo::ResolveOrigin`, "couldn't find" banner, distance line when found; `?location=` |
+| **F1.10 Crosshair** *(extra mile, after F3)* | Browser geolocation → `?lat=&lng=` |
 
 **Seeds** (grow with the sub-steps): about 15 nutritionists, about 10 locations across about 8 Portuguese cities (Braga, Porto, Lisboa, Coimbra, Leiria, Faro, Aveiro, Guimarães), with some locations **shared by several services**. Each nutritionist has 1–4 services with varied names (First appointment, Follow-up, Sports nutrition…), prices and durations. Coordinates are hard-coded; idempotent (keyed by `license_number`, `(address, city)`, `(nutritionist_id, name)`); no network calls.
 
-**Search rules:** the term matches the nutritionist's name **or** any service name as a substring, ignoring case and accents (`pg_trgm`, `unaccent`); typo tolerance is left to F5. A nutritionist's distance is the **minimum distance among their matching services' locations** (if only the name matched: the minimum over all their services). Ordered by distance ascending, then by name.
+**Search rules:** the term matches the nutritionist's name **or** any service name as a substring, ignoring case and accents (`pg_trgm`, `unaccent`); typo tolerance is left to F5. A nutritionist's distance is the **minimum distance among their matching services' locations** (if only the name matched: the minimum over all their services). Ordered by distance ascending, then by name. On each card the services come matching first, then the rest, each nearest first, so a search that matched a service opens the card on that service.
 
-**Location rules:** `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout → **Braga** (fixed coordinates, no API call, never a 500). Cached for 30 days. The banner shows only when a typed location wasn't found; the distance shows only when it was found. The crosshair (F1.9) uses browser geolocation → sends lat/lng.
+**Location rules:** `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout → **Braga** (fixed coordinates, no API call, never a 500). Cached for 30 days. The banner shows only when a typed location wasn't found; the distance shows only when it was found. The crosshair (F1.10) uses browser geolocation → sends lat/lng.
 
 **Edge cases:** an empty `q` returns everyone; accents; no duplicates when both the name and a service match; escaping `%` and `_`; a nutritionist with no services is found by name and sorted last; a page out of range returns an empty list; whitespace location; a foreign city → fallback; typos; Nominatim rate limit (cache plus a custom User-Agent); truncation; locale-aware prices; responsive. *(The mockup's "FOLLOW-UP" pill is dropped: nothing explains it.)*
 
-**AC:** a side-by-side comparison with the mockup at 1280px (agreed differences listed in the F1 doc); the URL round-trips the search; "follow" returns only nutritionists with a matching service, nearest first; `db:seed` runs twice without duplicates; request specs use Geocoder's test lookup.
+**AC:** a side-by-side comparison with the mockup at 1280px (agreed differences listed in the F1 doc); the URL round-trips the search; "follow" returns only nutritionists with a matching service, nearest to Braga first; `db:seed` runs twice without duplicates. F1.9 adds: request specs use Geocoder's test lookup.
 
 ### F2 — Request appointment
 
@@ -272,16 +273,17 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 ## 7. Milestones
 
 1. F0 skeleton ✅
-2. F1 Search (F1.1 → F1.9)
+2. F1 Search (F1.1 → F1.8)
 3. F2 Request appointment (F2.1 → F2.4)
 4. F3 Answer request (F3.1 → F3.4) → **submittable** (README kept current along the way)
-5. F4 i18n, F5 Elasticsearch (time permitting)
-6. F6 online services (optional, last)
+5. F1.9 location input, F1.10 crosshair (extra mile)
+6. F4 i18n, F5 Elasticsearch (time permitting)
+7. F6 online services (optional, last)
 
 ## 8. Verification (end-to-end)
 
 - Start the app per the README → `http://localhost:5173` (API on :3000)
-- Search "follow" with location empty → the "near Braga" banner shows, results are sorted by distance; with "Lisboa" → the order changes; 5 per page
+- Search "follow" → results sorted by distance from Braga, each card on its follow-up service; 5 per page. After F1.9: with "Lisboa" → the order changes and distances show; "Atlantis" → the "couldn't find" banner
 - Schedule as `test@example.com` twice → the second success message warns about the cancelled request; only one pending request exists
 - `/nutritionists` → pick a nutritionist → accept one of two overlapping requests → the other disappears; `/letter_opener` shows both emails; the job doesn't resend on a retry
 - Switch to PT → the UI and new emails are in Portuguese
