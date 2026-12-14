@@ -1,9 +1,11 @@
-import { useId } from 'react'
+import { useId, useState } from 'react'
 import { Banknote, Briefcase, MapPin } from 'lucide-react'
 import formatPrice from '../utils/formatPrice'
+import ServiceSelect from './ServiceSelect'
 
 // A search result, sized like mockup 1 at ~1000px: identity and buttons
-// on top, the first service's location, name and price below.
+// on top, the selected service's location, name and price below (the
+// first service until the guest picks another).
 
 function initials(name) {
   const words = name.trim().split(/\s+/)
@@ -97,7 +99,7 @@ function LocationLines({ location }) {
   )
 }
 
-function ServiceDetails({ service }) {
+function ServiceDetails({ services, service, onSelect }) {
   return (
     // Mobile: one column. md+: location on the left spanning two rows,
     // service and price stacked on the right, like the mockup.
@@ -110,7 +112,11 @@ function ServiceDetails({ service }) {
         <LocationLines location={service.location} />
       </Detail>
       <Detail label="Service" icon={Briefcase} className="md:self-start">
-        <span className="text-ink">{service.name}</span>
+        <ServiceSelect
+          services={services}
+          value={service.id}
+          onChange={onSelect}
+        />
       </Detail>
       <Detail label="Price" icon={Banknote} className="md:self-start">
         <span className="text-ink">
@@ -129,7 +135,9 @@ function NutritionistCard({ nutritionist }) {
     avatar_url: avatarUrl,
     services = [],
   } = nutritionist
-  const [firstService] = services
+  const [selectedId, setSelectedId] = useState(services[0]?.id)
+  const selected =
+    services.find((service) => service.id === selectedId) ?? services[0]
 
   return (
     <article className="flex flex-col gap-6 rounded-card bg-surface p-6 shadow-card md:px-8">
@@ -154,7 +162,13 @@ function NutritionistCard({ nutritionist }) {
         </div>
       </div>
 
-      {firstService && <ServiceDetails service={firstService} />}
+      {selected && (
+        <ServiceDetails
+          services={services}
+          service={selected}
+          onSelect={setSelectedId}
+        />
+      )}
     </article>
   )
 }

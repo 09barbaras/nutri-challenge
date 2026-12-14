@@ -49,7 +49,20 @@ describe('NutritionistCard', () => {
     expect(detail('Location')).toHaveTextContent(
       'Clínica Nutri BragaAvenida da Liberdade 120Braga',
     )
-    expect(screen.queryByText('Follow-up')).not.toBeInTheDocument()
+    expect(
+      screen.getByRole('combobox', { name: 'Service' }),
+    ).toHaveDisplayValue('First appointment')
+  })
+
+  it('switches the price and location when another service is chosen', () => {
+    render(<NutritionistCard nutritionist={withAvatar} />)
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Service' }), {
+      target: { value: '2' },
+    })
+
+    expect(detail('Price')).toHaveTextContent('€30.00')
+    expect(detail('Location')).toHaveTextContent('Rua do Raio 1Porto')
   })
 
   it('shows the address first when the location has no name', () => {
