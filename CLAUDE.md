@@ -10,7 +10,7 @@ The challenge brief and mockups are in `docs/eng-full-stack-web-challenge-appoin
 - **Don't assume.** Anything marked open in `docs/PLAN.md` (§2a, §2b) stays open until the user decides it. Ask instead of picking defaults.
 - **Grill each feature first.** Before building a feature (F0, F1…), settle its open questions with the user, then write its task list to `docs/features/<id>-<name>.md` for approval.
 - **Show evidence.** After a change, run the relevant tests/checks and show the output, then give the user the exact command or page to verify it themselves.
-- **Tests first for domain rules** (F5 create, F7 accept/reject).
+- **Tests first for domain rules** (F2 request appointment, F3 answer request).
 
 ### Per-task flow
 
