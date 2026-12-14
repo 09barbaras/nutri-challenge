@@ -35,9 +35,7 @@ shoulda-matchers, SimpleCov, MSW.
 
 ## Still open
 
-1. **How the containers run (settle at F0.5).** `api` in development mode
-   vs production mode, and `frontend` as the Vite dev server vs a built
-   bundle served statically. Options are laid out in F0.5.
+Nothing: the container questions were settled at F0.5 (see below).
 
 ---
 
@@ -128,15 +126,18 @@ class (e.g. bold), and `npm run build` succeeds.
 
 ## F0.5 — Docker for reviewers
 
-To decide before starting:
+Decided:
 
-- **api:** (a) development mode, with the code mounted, reload, and easy
-  seeding later; or (b) production mode (precompiled, needs
-  `SECRET_KEY_BASE`, closer to a real deploy).
-- **frontend:** (a) the Vite dev server in the container (`--host`); or
-  (b) `npm run build` served by a small static server (nginx).
-  `VITE_API_URL` stays `http://localhost:3000` in both cases, because the
-  browser runs on the host.
+- **api runs in development mode** (`RAILS_ENV=development`). Swagger UI
+  at `/api-docs` only exists there, no secrets are needed, and production
+  mode would force HTTPS on localhost.
+- **frontend runs the Vite dev server** (`--host 0.0.0.0`), matching the
+  api. `VITE_API_URL` stays `http://localhost:3000`, because the browser
+  runs on the host.
+- **The code is copied into the images**, not mounted: reviewers get
+  exactly what was committed, with no macOS/Linux `node_modules` clashes.
+  After a code change, `docker compose up --build`. Local development is
+  unchanged (`docker compose up -d db`, Rails and Vite on the host).
 
 | # | Task | Files |
 | --- | --- | --- |
