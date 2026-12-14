@@ -9,7 +9,3 @@ export async function apiGet(path) {
   }
   return response.json()
 }
-
-export function getHealth() {
-  return apiGet('/api/v1/health')
-}

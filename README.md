@@ -12,7 +12,7 @@ Needs only Docker.
 docker compose up
 ```
 
-- App: http://localhost:5173
+- App: http://localhost:5173 (the search page; for now only its header)
 - API: http://localhost:3000 (health check: `/api/v1/health`)
 
 ## Local development

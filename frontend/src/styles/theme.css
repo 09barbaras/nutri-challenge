@@ -1,5 +1,30 @@
 @import 'tailwindcss';
 
-/* Design tokens from docs/PLAN.md §6 go here with the first real screen. */
+/*
+ * Design tokens (docs/PLAN.md §6), eyedroppered from mockup 1 in the
+ * challenge PDF (sRGB). The mockup's header greens are a faint
+ * left-to-right gradient; these are the solid centre values.
+ */
 @theme {
+  --font-sans: 'Nunito Sans', ui-sans-serif, system-ui, sans-serif;
+
+  --color-brand-500: #46ba8c;
+  --color-brand-600: #3cb288;
+  --color-brand-text: #1aa380;
+  --color-brand-tint: #ddf9ef;
+  --color-accent-500: #e4966c;
+  --color-accent-tint: #f8e5e0;
+  --color-page-bg: #f9f9fa;
+  --color-surface: #ffffff;
+  --color-border: #e6e6e6;
+  --color-ink: #55585a;
+  --color-ink-muted: #707b90;
+  --color-placeholder: #c1c5cf;
+  --color-skeleton: #efefef;
+
+  --radius-card: 4px;
+  --shadow-card: 0 1px 3px rgb(0 0 0 / 0.04);
+
+  /* Content column: 703/775 of the mockup's width, at ~1000px. */
+  --container-page: 57rem;
 }
