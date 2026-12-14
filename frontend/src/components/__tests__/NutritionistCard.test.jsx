@@ -45,7 +45,19 @@ describe('NutritionistCard', () => {
     for (const name of ['Schedule appointment', 'Personal page']) {
       const button = screen.getByRole('button', { name })
       expect(button).toHaveAttribute('aria-disabled', 'true')
-      expect(button).toHaveAttribute('title', 'Coming soon')
+      expect(button).toHaveAccessibleDescription('Coming soon')
+      expect(button).not.toHaveAttribute('title')
+    }
+  })
+
+  it('links each button to its own Coming soon tooltip', () => {
+    render(<NutritionistCard nutritionist={withAvatar} />)
+
+    const tooltips = screen.getAllByRole('tooltip', { hidden: true })
+    expect(tooltips).toHaveLength(2)
+    expect(tooltips[0].id).not.toBe(tooltips[1].id)
+    for (const tooltip of tooltips) {
+      expect(tooltip).toHaveTextContent('Coming soon')
     }
   })
 

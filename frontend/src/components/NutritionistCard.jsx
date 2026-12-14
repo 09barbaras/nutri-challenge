@@ -1,3 +1,5 @@
+import { useId } from 'react'
+
 // A search result, sized like mockup 1 at ~1000px. The services block
 // (name, price, location) joins it in F1.4.
 
@@ -30,17 +32,30 @@ function Avatar({ name, url }) {
   )
 }
 
-// Focusable but inert until the feature behind it exists (F2.1 wires Schedule).
+// Focusable but inert until the feature behind it exists (F2.1 wires
+// Schedule). A styled tooltip shows on hover and on keyboard focus, and
+// screen readers get it as the button's description.
 function ComingSoonButton({ className, children }) {
+  const tooltipId = useId()
+
   return (
-    <button
-      type="button"
-      aria-disabled="true"
-      title="Coming soon"
-      className={`h-8 w-full cursor-not-allowed rounded-card px-4 text-xs md:w-56.5 ${className}`}
-    >
-      {children}
-    </button>
+    <span className="group relative block">
+      <button
+        type="button"
+        aria-disabled="true"
+        aria-describedby={tooltipId}
+        className={`h-8 w-full cursor-not-allowed rounded-card px-4 text-xs md:w-56.5 ${className}`}
+      >
+        {children}
+      </button>
+      <span
+        id={tooltipId}
+        role="tooltip"
+        className="pointer-events-none invisible absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded-card bg-ink px-2 py-1 text-xs whitespace-nowrap text-white opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+      >
+        Coming soon
+      </span>
+    </span>
   )
 }
 
