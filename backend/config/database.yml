@@ -2,7 +2,7 @@
 # The defaults below match that service, so no .env is needed locally.
 # Override any of them with environment variables (see .env.example).
 default: &default
-  adapter: postgresql
+  adapter: postgis
   encoding: unicode
   host: <%= ENV.fetch("DB_HOST", "localhost") %>
   port: <%= ENV.fetch("DB_PORT", 5432) %>
