@@ -1,5 +1,8 @@
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
+import '@fontsource/nunito-sans/300.css'
+import '@fontsource/nunito-sans/400.css'
+import '@fontsource/nunito-sans/600.css'
 import './styles/theme.css'
 import App from './App.jsx'
 
