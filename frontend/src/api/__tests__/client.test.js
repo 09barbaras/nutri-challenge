@@ -8,6 +8,34 @@ describe('getNutritionists', () => {
     await expect(getNutritionists()).resolves.toEqual({ nutritionists })
   })
 
+  it('sends a trimmed search term as ?q=', async () => {
+    let q
+    server.use(
+      http.get(`${API_URL}/api/v1/nutritionists`, ({ request }) => {
+        q = new URL(request.url).searchParams.get('q')
+        return HttpResponse.json({ nutritionists: [] })
+      }),
+    )
+
+    await getNutritionists({ q: '  joão ' })
+
+    expect(q).toBe('joão')
+  })
+
+  it('leaves ?q= out when the term is blank', async () => {
+    let search
+    server.use(
+      http.get(`${API_URL}/api/v1/nutritionists`, ({ request }) => {
+        search = new URL(request.url).search
+        return HttpResponse.json({ nutritionists: [] })
+      }),
+    )
+
+    await getNutritionists({ q: '   ' })
+
+    expect(search).toBe('')
+  })
+
   it('throws when the API fails', async () => {
     server.use(
       http.get(
