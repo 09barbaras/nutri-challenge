@@ -5,6 +5,9 @@ RSpec.describe "Nutritionists", type: :request do
     get "Lists nutritionists sorted by name" do
       tags "Nutritionists"
       produces "application/json"
+      parameter name: :q, in: :query, type: :string, required: false,
+                description: "Matches the nutritionist's name or any service name " \
+                             "(substring, ignoring case and accents). Blank or missing lists everyone."
 
       response "200", "Nutritionists listed" do
         schema type: :object,
@@ -67,6 +70,25 @@ RSpec.describe "Nutritionists", type: :request do
             "location" => include("address" => "Avenida da Liberdade 120", "city" => "Braga")
           )
           expect(nutritionists.last["services"]).to eq([])
+        end
+      end
+
+      response "200", "Filtered by name or service" do
+        let(:q) { "joao" }
+
+        before do
+          create(:nutritionist, name: "João Silva")
+          ana = create(:nutritionist, name: "Ana Costa")
+          create(:service, nutritionist: ana, name: "Follow-up")
+          create(:service, nutritionist: ana, name: "Joao's method")
+          create(:nutritionist, name: "Rui Lopes")
+        end
+
+        run_test! do
+          nutritionists = response.parsed_body["nutritionists"]
+
+          expect(nutritionists.pluck("name")).to eq([ "Ana Costa", "João Silva" ])
+          expect(nutritionists.first["services"].pluck("name")).to eq([ "Follow-up", "Joao's method" ])
         end
       end
 

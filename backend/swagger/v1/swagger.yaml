@@ -41,6 +41,14 @@ paths:
       summary: Lists nutritionists sorted by name
       tags:
       - Nutritionists
+      parameters:
+      - name: q
+        in: query
+        required: false
+        description: Matches the nutritionist's name or any service name (substring,
+          ignoring case and accents). Blank or missing lists everyone.
+        schema:
+          type: string
       responses:
         '200':
           description: No nutritionists yet
