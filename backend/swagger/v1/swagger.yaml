@@ -36,6 +36,44 @@ paths:
                     - error
                 required:
                 - status
+  "/api/v1/nutritionists":
+    get:
+      summary: Lists nutritionists sorted by name
+      tags:
+      - Nutritionists
+      responses:
+        '200':
+          description: No nutritionists yet
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nutritionists:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        title:
+                          type: string
+                        license_number:
+                          type: string
+                        avatar_url:
+                          type: string
+                          format: uri
+                          nullable: true
+                      required:
+                      - id
+                      - name
+                      - title
+                      - license_number
+                      - avatar_url
+                required:
+                - nutritionists
 servers:
 - url: http://localhost:3000
   description: Local development

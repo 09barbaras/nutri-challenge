@@ -77,6 +77,7 @@ GEM
       uri (>= 0.13.1)
     addressable (2.10.0)
       public_suffix (>= 2.0.2, < 8.0)
+    alba (4.0.3)
     ast (2.4.3)
     base64 (0.3.0)
     bigdecimal (4.1.4)
@@ -99,6 +100,13 @@ GEM
     drb (2.3.0)
     erb (6.1.0)
     erubi (1.13.1)
+    factory_bot (6.7.0)
+      activesupport (>= 7.0.0)
+    factory_bot_rails (6.5.1)
+      factory_bot (~> 6.5)
+      railties (>= 6.1.0)
+    faker (3.8.0)
+      i18n (>= 1.8.11, < 2)
     globalid (1.5.0)
       activesupport (>= 6.1)
     i18n (1.15.2)
@@ -298,6 +306,8 @@ GEM
       rubocop-rails (>= 2.30)
     ruby-progressbar (1.13.0)
     securerandom (0.4.1)
+    shoulda-matchers (8.0.1)
+      activesupport (>= 7.2)
     thor (1.5.0)
     timeout (0.6.1)
     tsort (0.2.0)
@@ -327,10 +337,13 @@ PLATFORMS
   x86_64-linux-musl
 
 DEPENDENCIES
+  alba
   bootsnap
   brakeman
   bundler-audit
   debug
+  factory_bot_rails
+  faker
   pg (~> 1.1)
   puma (>= 5.0)
   rack-cors
@@ -340,6 +353,7 @@ DEPENDENCIES
   rswag-specs
   rswag-ui
   rubocop-rails-omakase
+  shoulda-matchers
   tzinfo-data
 
 BUNDLED WITH

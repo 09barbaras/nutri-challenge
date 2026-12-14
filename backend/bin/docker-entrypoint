@@ -3,7 +3,10 @@
 # A server.pid left over from a previous run would stop Rails from starting.
 rm -f tmp/pids/server.pid
 
-# Create the database (and, once there are any, run migrations and seeds).
+# Create the database or run pending migrations; never resets it.
 bin/rails db:prepare
+
+# Seeds are create-only: adds new seed records, keeps existing ones.
+bin/rails db:seed
 
 exec "$@"

@@ -12,7 +12,7 @@ Needs only Docker.
 docker compose up
 ```
 
-- App: http://localhost:5173 (the search page; for now only its header)
+- App: http://localhost:5173 (the search page with the seeded nutritionists)
 - API: http://localhost:3000 (health check: `/api/v1/health`)
 
 ## Local development
@@ -25,11 +25,13 @@ Postgres runs in Docker:
 docker compose up db
 ```
 
-Backend (installs gems, prepares the database, starts the server on :3000):
+Backend (installs gems, prepares the database, adds seed data, starts the server on :3000):
 
 ```bash
 cd backend && bin/setup
 ```
+
+`bin/setup` runs pending migrations and adds any new seed records. It never changes records that already exist, so your local edits and records stay. Run it the first time and after a pull that changes the database or the seeds; otherwise `bin/rails server` is enough. For a clean copy of the seed data, run `bin/setup --reset`.
 
 Swagger UI for the API is at http://localhost:3000/api-docs (development only).
 

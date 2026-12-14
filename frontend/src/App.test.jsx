@@ -1,17 +1,21 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import App from './App'
+import { renderWithQuery } from './test/render.jsx'
 
 describe('App', () => {
   it('renders the header', () => {
-    render(<App />)
+    renderWithQuery(<App />)
 
     expect(screen.getByRole('banner')).toBeInTheDocument()
   })
 
-  it('renders an empty main column', () => {
-    render(<App />)
+  it('shows the nutritionists in the main column', async () => {
+    renderWithQuery(<App />)
 
-    expect(screen.getByRole('main')).toBeEmptyDOMElement()
+    expect(
+      await screen.findByRole('heading', { name: 'Ana Rodrigues' }),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('main')).toContainElement(screen.getByRole('list'))
   })
 })

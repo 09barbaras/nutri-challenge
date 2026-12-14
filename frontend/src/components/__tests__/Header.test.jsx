@@ -23,6 +23,12 @@ describe('Header', () => {
     expect(icon).toHaveAttribute('aria-hidden', 'true')
   })
 
+  it('leaves the search band to the search page', () => {
+    render(<Header />)
+
+    expect(screen.queryByTestId('search-band')).not.toBeInTheDocument()
+  })
+
   it('has no links yet', () => {
     render(<Header />)
 
