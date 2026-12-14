@@ -29,8 +29,8 @@ function App() {
 
   return (
     <main>
-      <h1>Hello</h1>
-      <p>{STATUS_TEXT[status]}</p>
+      <h1 className="text-2xl font-bold">Hello</h1>
+      <p className="text-sm">{STATUS_TEXT[status]}</p>
     </main>
   )
 }
