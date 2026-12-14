@@ -157,13 +157,13 @@ A guest finds nutritionists by name/service and location, nearest first. Core (F
 | **F1.5 Service dropdown** | Switches the price and location shown (frontend only) |
 | **F1.6 Name/service filter** | `NutritionistSearch`, `?q=`, name input + Search button (submit only), React Router, "Page not found" |
 | **F1.7 Pagination** | Pagy, 5 per page, 7-slot series with gaps; `?page=` |
-| **F1.8 Distance from Braga** | GiST index, `ST_Distance` ordering from a fixed Braga point (no input); each card's services matching first, then nearest first |
+| **F1.8 Distance from Braga** | GiST index, `ST_Distance` ordering from a fixed Braga point (no input); each card's services nearest first (matching first when found only through a service) |
 | **F1.9 Location input** *(extra mile, after F3)* | Location input, `Geo::ResolveOrigin`, "couldn't find" banner, distance line when found; `?location=` |
 | **F1.10 Crosshair** *(extra mile, after F3)* | Browser geolocation → `?lat=&lng=` |
 
 **Seeds** (grow with the sub-steps): about 15 nutritionists, about 10 locations across about 8 Portuguese cities (Braga, Porto, Lisboa, Coimbra, Leiria, Faro, Aveiro, Guimarães), with some locations **shared by several services**. Each nutritionist has 1–4 services with varied names (First appointment, Follow-up, Sports nutrition…), prices and durations. Coordinates are hard-coded; idempotent (keyed by `license_number`, `(address, city)`, `(nutritionist_id, name)`); no network calls.
 
-**Search rules:** the term matches the nutritionist's name **or** any service name as a substring, ignoring case and accents (`pg_trgm`, `unaccent`); typo tolerance is left to F5. A nutritionist's distance is the **minimum distance among their matching services' locations** (if only the name matched: the minimum over all their services). Ordered by distance ascending, then by name. On each card the services come matching first, then the rest, each nearest first, so a search that matched a service opens the card on that service.
+**Search rules:** the term matches the nutritionist's name **or** any service name as a substring, ignoring case and accents (`pg_trgm`, `unaccent`); typo tolerance is left to F5. A nutritionist's distance is the **minimum distance over all their services' locations**; when they were found **only through a service name**, the minimum over the matching services' locations. Ordered by distance ascending, then by name. On each card the services come nearest first; found only through a service name, the matching ones come first, so the card opens on the service the guest searched for.
 
 **Location rules:** `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout → **Braga** (fixed coordinates, no API call, never a 500). Cached for 30 days. The banner shows only when a typed location wasn't found; the distance shows only when it was found. The crosshair (F1.10) uses browser geolocation → sends lat/lng.
 

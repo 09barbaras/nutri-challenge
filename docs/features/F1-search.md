@@ -47,7 +47,8 @@ current one (F1.10) comes after F3.
 | Distance | **PostGIS** + `activerecord-postgis-adapter`; `locations.coords geography(Point, 4326) NOT NULL`, GiST index, `ST_Distance`. Image `postgis/postgis:17-3.5-alpine` |
 | PostGIS timing | Its own infra-only sub-step (F1.3), right before the first table that needs it |
 | Location scope | Distance ordering is core (the brief's search page: "ordered by distance", Braga by default), so F1.8 sorts from **Braga** with no input. The location input (geocoding, banner, distance line) and the crosshair are extra mile: F1.9 and F1.10, **after F3** |
-| Card service order | A card's services come **matching first, then the rest, each nearest first**. When the term matched a service name, the card opens on that service (it's what the guest searched for), not on a nearer non-matching one. Name-only match or no term → all services nearest first. The card already preselects the first service |
+| Card service order | Found **only through a service name** → the matching services first, then the rest, each nearest first: the card opens on the service the guest searched for, not on a nearer non-matching one. **Name matched** (even if a service matched too) or no term → all services nearest first. The card already preselects the first service |
+| Name match wins | When the term matches the nutritionist's name, their distance is to their nearest service of all, even if a service also matched. Only a nutritionist found through a service name alone is measured to that matching service |
 | Distance on card | Muted line under the location ("2.3 km away", `850 m` under 1 km), **only when the user's location was found** |
 | Origin banner | **Only when the location was not found**: "We couldn't find "xyz". Showing results near Braga." Blank or found → no banner |
 | Responsive | Desktop per mockup plus a simple mobile stack below `md`, built into each component |
@@ -61,10 +62,10 @@ current one (F1.10) comes after F3.
 | Nominatim | User-Agent `nutri-challenge/1.0 (+<repo URL>)`, overridable with `NOMINATIM_USER_AGENT`; `countrycodes: pt`; results cached 30 days |
 | No services | A nutritionist with no services is found by name and sorted last (PLAN rule, unchanged) |
 
-**Search rules** (PLAN §4, unchanged): the term matches the nutritionist's
-name **or** any service name. A nutritionist's distance is the minimum
-over their matching services' locations (only the name matched → minimum
-over all their services). Order: distance, then name. Blank location →
+**Search rules** (PLAN §4): the term matches the nutritionist's name
+**or** any service name. A nutritionist's distance is the minimum over
+all their services' locations; when they were found only through a
+service name, the minimum over the matching services' locations. Order: distance, then name. Blank location →
 origin Braga (fixed coordinates, no API call), same for not found or a
 Nominatim error/timeout; never a 500.
 
@@ -177,8 +178,8 @@ location.
 | # | Task | Files |
 | --- | --- | --- |
 | 8.1 | Migration: GiST index on `locations.coords` | `backend/db/migrate/*` |
-| 8.2 | Query specs first, then distance in `NutritionistSearch` from Braga: `ST_Distance` to the nearest **matching** service's location (name-only match or no term → nearest of all services), then name; no services → last | `backend/app/queries/nutritionist_search.rb`, `backend/spec/queries/nutritionist_search_spec.rb` |
-| 8.3 | Request spec first, then each nutritionist's `services` come matching first, then the rest, each nearest to Braga first (`?q=` aware); swagger description | `backend/app/controllers/**`, `backend/app/queries/**`, `backend/spec/requests/**`, `backend/swagger/v1/swagger.yaml` |
+| 8.2 | Query specs first, then distance in `NutritionistSearch` from Braga: `ST_Distance` to the nearest service's location (found only through a service name → nearest **matching** service), then name; no services → last | `backend/app/queries/nutritionist_search.rb`, `backend/spec/queries/nutritionist_search_spec.rb` |
+| 8.3 | Request spec first, then each nutritionist's `services` come nearest to Braga first; found only through a service name → matching services first (`?q=` aware); swagger description | `backend/app/controllers/**`, `backend/app/queries/**`, `backend/spec/requests/**`, `backend/swagger/v1/swagger.yaml` |
 
 **Check it yourself:** `http://localhost:5173` → Braga nutritionists
 first, then the farther cities; each card opens on its service nearest
