@@ -12,6 +12,8 @@ Needs only Docker.
 docker compose up
 ```
 
+After a pull that changes the backend's gems, rebuild the API image: `docker compose up --build`.
+
 - App: http://localhost:5173 (the search page with the seeded nutritionists)
 - API: http://localhost:3000 (health check: `/api/v1/health`)
 
@@ -19,11 +21,13 @@ docker compose up
 
 Prerequisites: Ruby 3.4.13 (rbenv, pinned in `backend/.ruby-version`), Node 24 (pinned in `.nvmrc`), Docker.
 
-Postgres runs in Docker:
+Postgres with PostGIS runs in Docker (`postgis/postgis:17-3.5-alpine`). That image has no arm64 build, so on Apple Silicon it runs emulated as amd64 (set in `docker-compose.yml`).
 
 ```bash
 docker compose up db
 ```
+
+Upgrading from a checkout before F1.3 (plain Postgres image)? Run `docker compose down` and then `docker compose up db` to pull the new image. Your existing data volume keeps working.
 
 Backend (installs gems, prepares the database, adds seed data, starts the server on :3000):
 
