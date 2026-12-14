@@ -9,6 +9,12 @@ import SearchPage from '../SearchPage'
 const url = `${API_URL}/api/v1/nutritionists`
 
 describe('SearchPage', () => {
+  it('shows the green search band above the results', () => {
+    renderWithQuery(<SearchPage />)
+
+    expect(screen.getByTestId('search-band')).toBeInTheDocument()
+  })
+
   it('shows 3 skeleton cards while loading, then the nutritionists', async () => {
     renderWithQuery(<SearchPage />)
 

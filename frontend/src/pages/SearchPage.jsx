@@ -32,7 +32,7 @@ function Message({ children }) {
   )
 }
 
-function SearchPage() {
+function Results() {
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['nutritionists'],
     queryFn: getNutritionists,
@@ -83,6 +83,19 @@ function SearchPage() {
         </li>
       ))}
     </ul>
+  )
+}
+
+// The green band holds the search controls (name in F1.6, location in
+// F1.8, crosshair in F1.9); it sits at its final height until then.
+function SearchPage() {
+  return (
+    <>
+      <div data-testid="search-band" className="h-30.5 bg-brand-600" />
+      <div className="mx-auto max-w-page px-4 py-6">
+        <Results />
+      </div>
+    </>
   )
 }
 
