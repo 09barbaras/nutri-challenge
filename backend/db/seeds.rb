@@ -1,7 +1,9 @@
-# Idempotent: every record is found by its natural key and updated in
-# place, so running `bin/rails db:seed` again changes nothing.
+# Create-only: each record is looked up by its natural key and created
+# when missing. Existing records are never changed, so local edits and
+# records created by hand survive. `bin/setup` runs this every time;
+# `bin/setup --reset` starts again from the seed data.
 
-NUTRITIONISTS = [
+nutritionists = [
   { license_number: "2963N", name: "Ana Rodrigues",     title: "Dietitian",    avatar: "avatar-02" },
   { license_number: "1847N", name: "João Ferreira",     title: "Nutritionist", avatar: "avatar-01" },
   { license_number: "3312N", name: "Marta Costa",       title: "Dietitian",    avatar: "avatar-11" },
@@ -17,15 +19,14 @@ NUTRITIONISTS = [
   { license_number: "4017N", name: "Mariana Ribeiro",   title: "Dietitian",    avatar: "avatar-15" },
   { license_number: "1732N", name: "Diogo Fernandes",   title: "Nutritionist", avatar: nil },
   { license_number: "3198N", name: "Joana Marques",     title: "Dietitian",    avatar: nil }
-].freeze
+]
 
-NUTRITIONISTS.each do |attrs|
-  nutritionist = Nutritionist.find_or_initialize_by(license_number: attrs[:license_number])
-  nutritionist.update!(
-    name: attrs[:name],
-    title: attrs[:title],
-    avatar_url: attrs[:avatar] && "/avatars/#{attrs[:avatar]}.svg"
-  )
+nutritionists.each do |attrs|
+  Nutritionist.find_or_create_by!(license_number: attrs[:license_number]) do |nutritionist|
+    nutritionist.name = attrs[:name]
+    nutritionist.title = attrs[:title]
+    nutritionist.avatar_url = attrs[:avatar] && "/avatars/#{attrs[:avatar]}.svg"
+  end
 end
 
 puts "Nutritionists: #{Nutritionist.count}"
