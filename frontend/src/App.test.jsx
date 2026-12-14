@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import App from './App'
 import { renderWithQuery } from './test/render.jsx'
@@ -17,5 +17,25 @@ describe('App', () => {
       await screen.findByRole('heading', { name: 'Ana Rodrigues' }),
     ).toBeInTheDocument()
     expect(screen.getByRole('main')).toContainElement(screen.getByRole('list'))
+  })
+
+  it('shows Page not found for an unknown path', () => {
+    renderWithQuery(<App />, { route: '/nope' })
+
+    expect(
+      screen.getByRole('heading', { name: 'Page not found' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByTestId('search-band')).not.toBeInTheDocument()
+  })
+
+  it('goes back to the search from Page not found', async () => {
+    renderWithQuery(<App />, { route: '/nope' })
+
+    fireEvent.click(screen.getByRole('link', { name: 'Back to search' }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Ana Rodrigues' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Page not found')).not.toBeInTheDocument()
   })
 })

@@ -1,4 +1,6 @@
+import { Route, Routes } from 'react-router'
 import Header from './components/Header'
+import NotFoundPage from './pages/NotFoundPage'
 import SearchPage from './pages/SearchPage'
 
 // App shell: logo row and page background. Each page lays out its own
@@ -8,7 +10,10 @@ function App() {
     <div className="min-h-screen bg-page-bg font-sans text-ink">
       <Header />
       <main>
-        <SearchPage />
+        <Routes>
+          <Route path="/" element={<SearchPage />} />
+          <Route path="*" element={<NotFoundPage />} />
+        </Routes>
       </main>
     </div>
   )
