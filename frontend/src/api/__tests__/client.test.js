@@ -1,11 +1,14 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
 import { API_URL, getNutritionists } from '../client.js'
-import { nutritionists, server } from '../../test/server.js'
+import { nutritionists, onePage, server } from '../../test/server.js'
 
 describe('getNutritionists', () => {
   it('returns the nutritionists from the API', async () => {
-    await expect(getNutritionists()).resolves.toEqual({ nutritionists })
+    await expect(getNutritionists()).resolves.toEqual({
+      nutritionists,
+      meta: onePage(2),
+    })
   })
 
   it('sends a trimmed search term as ?q=', async () => {
@@ -33,6 +36,22 @@ describe('getNutritionists', () => {
 
     await getNutritionists({ q: '   ' })
 
+    expect(search).toBe('')
+  })
+
+  it('sends ?page= from page 2 on, next to ?q=', async () => {
+    let search
+    server.use(
+      http.get(`${API_URL}/api/v1/nutritionists`, ({ request }) => {
+        search = new URL(request.url).search
+        return HttpResponse.json({ nutritionists: [] })
+      }),
+    )
+
+    await getNutritionists({ q: 'follow', page: 2 })
+    expect(search).toBe('?q=follow&page=2')
+
+    await getNutritionists({ q: '', page: 1 })
     expect(search).toBe('')
   })
 

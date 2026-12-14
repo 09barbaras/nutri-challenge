@@ -47,7 +47,7 @@ first, on a page that matches mockup 1.
 | Personal page | Labelled "Personal page" (brief), `aria-disabled`, title "Coming soon" |
 | Schedule appointment | Shown from F1.2 as `aria-disabled` "Coming soon"; F2.1 wires it |
 | Natural keys | `nutritionists.license_number` NOT NULL unique; `locations` unique `(address, city)`; `services` unique `(nutritionist_id, name)`. Seeds use `find_or_initialize_by` on them |
-| Pagination | Pagy, 5 per page, series with 7 slots (gaps only above 7 pages). `< 1 >` shown even with one page. Prev/next always shown and working; disabled at the ends. A new search resets to page 1 |
+| Pagination | Pagy, 5 per page, series with 7 slots (gaps only above 7 pages). `< 1 >` shown even with one page. Prev/next always shown and working; disabled at the ends. A new search resets to page 1. No matches → no links. `?page=` past the end → page 1. Changing page scrolls to the top |
 | Pagination API | `meta: {page, pages, count, series}`; the serializer maps Pagy's series to `[1, 2, {current: 3}, 4, "gap", 12]` |
 | States | Loading: 3 skeleton cards (old results stay, dimmed, during a new search). Empty: "No nutritionists found" (+ "Try another name or service." when there's a term). Error: "Something went wrong loading nutritionists." + **Try again** |
 | Not found | A catch-all route renders "Page not found" + "Back to search" (F1.6) |

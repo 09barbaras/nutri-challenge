@@ -47,9 +47,14 @@ export const nutritionists = [
   },
 ]
 
+// Pagination meta for a single page holding `count` nutritionists.
+export function onePage(count) {
+  return { page: 1, pages: 1, count, series: [{ current: 1 }] }
+}
+
 // Default handlers; a test overrides one with server.use(...).
 export const server = setupServer(
   http.get(`${API_URL}/api/v1/nutritionists`, () =>
-    HttpResponse.json({ nutritionists }),
+    HttpResponse.json({ nutritionists, meta: onePage(2) }),
   ),
 )

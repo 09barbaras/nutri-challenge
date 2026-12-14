@@ -10,10 +10,13 @@ export async function apiGet(path) {
   return response.json()
 }
 
-// Returns the whole body ({ nutritionists }); origin and meta join it later.
-// A blank q is left out, which lists everyone.
-export function getNutritionists({ q = '' } = {}) {
+// Returns the whole body ({ nutritionists, meta }); origin joins it later.
+// A blank q is left out, which lists everyone; so is page 1.
+export function getNutritionists({ q = '', page = 1 } = {}) {
+  const params = new URLSearchParams()
   const term = q.trim()
-  const query = term ? `?${new URLSearchParams({ q: term })}` : ''
+  if (term) params.set('q', term)
+  if (page > 1) params.set('page', page)
+  const query = params.size ? `?${params}` : ''
   return apiGet(`/api/v1/nutritionists${query}`)
 }
