@@ -90,7 +90,7 @@ nutritionists        id, name, title ("Dietitian"), license_number ("2963N"), av
 
 locations            id, name (optional, e.g. clinic name), address, city,
                      coords:geography(Point,4326) NOT NULL, timestamps
-                     UNIQUE (address, city); idx: GiST on coords
+                     UNIQUE (address, city)
 
 services             id, nutritionist_id FK, location_id FK, name,
                      price_cents:int, currency default 'EUR', duration_minutes:int, timestamps
@@ -157,7 +157,7 @@ A guest finds nutritionists by name/service and location, nearest first. Core (F
 | **F1.5 Service dropdown** | Switches the price and location shown (frontend only) |
 | **F1.6 Name/service filter** | `NutritionistSearch`, `?q=`, name input + Search button (submit only), React Router, "Page not found" |
 | **F1.7 Pagination** | Pagy, 5 per page, 7-slot series with gaps; `?page=` |
-| **F1.8 Distance from Braga** | GiST index, `ST_Distance` ordering from a fixed Braga point (no input); each card's services nearest first (matching first when found only through a service) |
+| **F1.8 Distance from Braga** | `ST_Distance` ordering from a fixed Braga point (no input); each card's services nearest first (matching first when found only through a service) |
 | **F1.9 Location input** *(extra mile, after F3)* | Location input, `Geo::ResolveOrigin`, "couldn't find" banner, distance line when found; `?location=` |
 | **F1.10 Crosshair** *(extra mile, after F3)* | Browser geolocation → `?lat=&lng=` |
 
