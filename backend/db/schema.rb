@@ -10,10 +10,20 @@
 #
 # It's strongly recommended that you check this file into your version control system.
 
-ActiveRecord::Schema[8.1].define(version: 2026_12_14_141543) do
+ActiveRecord::Schema[8.1].define(version: 2026_12_14_142322) do
   # These are extensions that must be enabled in order to support this database
   enable_extension "pg_catalog.plpgsql"
   enable_extension "postgis"
+
+  create_table "locations", force: :cascade do |t|
+    t.string "name"
+    t.string "address", null: false
+    t.string "city", null: false
+    t.geography "coords", limit: {srid: 4326, type: "st_point", geographic: true}, null: false
+    t.datetime "created_at", null: false
+    t.datetime "updated_at", null: false
+    t.index ["address", "city"], name: "index_locations_on_address_and_city", unique: true
+  end
 
   create_table "nutritionists", force: :cascade do |t|
     t.string "name", null: false
