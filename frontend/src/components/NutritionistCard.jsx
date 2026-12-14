@@ -1,7 +1,9 @@
 import { useId } from 'react'
+import { Banknote, Briefcase, MapPin } from 'lucide-react'
+import formatPrice from '../utils/formatPrice'
 
-// A search result, sized like mockup 1 at ~1000px. The services block
-// (name, price, location) joins it in F1.4.
+// A search result, sized like mockup 1 at ~1000px: identity and buttons
+// on top, the first service's location, name and price below.
 
 function initials(name) {
   const words = name.trim().split(/\s+/)
@@ -59,34 +61,100 @@ function ComingSoonButton({ className, children }) {
   )
 }
 
+// One labelled row of the service details. The label is for screen
+// readers; sighted users get the icon.
+function Detail({ label, icon: Icon, className = '', children }) {
+  return (
+    <div className={`flex gap-2 ${className}`}>
+      <dt className="sr-only">{label}</dt>
+      <Icon
+        aria-hidden="true"
+        className="mt-0.5 size-4 shrink-0 text-brand-500"
+        strokeWidth={1.5}
+      />
+      <dd>{children}</dd>
+    </div>
+  )
+}
+
+// The location's name leads when it has one; otherwise the address does.
+function LocationLines({ location }) {
+  const [first, ...rest] = [
+    location.name,
+    location.address,
+    location.city,
+  ].filter(Boolean)
+
+  return (
+    <>
+      <p className="font-semibold text-brand-text">{first}</p>
+      {rest.map((line, index) => (
+        <p key={index} className="mt-2 text-ink">
+          {line}
+        </p>
+      ))}
+    </>
+  )
+}
+
+function ServiceDetails({ service }) {
+  return (
+    // Mobile: one column. md+: location on the left spanning two rows,
+    // service and price stacked on the right, like the mockup.
+    <dl className="grid content-start gap-x-4 gap-y-2 text-xs md:grid-cols-2 md:grid-rows-[auto_1fr] md:pl-24">
+      <Detail
+        label="Location"
+        icon={MapPin}
+        className="mb-2 md:row-span-2 md:mb-0"
+      >
+        <LocationLines location={service.location} />
+      </Detail>
+      <Detail label="Service" icon={Briefcase} className="md:self-start">
+        <span className="text-ink">{service.name}</span>
+      </Detail>
+      <Detail label="Price" icon={Banknote} className="md:self-start">
+        <span className="text-ink">
+          {formatPrice(service.price_cents, service.currency)}
+        </span>
+      </Detail>
+    </dl>
+  )
+}
+
 function NutritionistCard({ nutritionist }) {
   const {
     name,
     title,
     license_number: licenseNumber,
     avatar_url: avatarUrl,
+    services = [],
   } = nutritionist
+  const [firstService] = services
 
   return (
-    <article className="flex flex-col gap-4 rounded-card bg-surface p-6 shadow-card md:flex-row md:items-start md:px-8">
-      <div className="flex flex-1 items-center gap-6">
-        <Avatar name={name} url={avatarUrl} />
-        <div>
-          <h2 className="text-xl text-brand-text">{name}</h2>
-          <p className="text-[13px] text-ink-muted">
-            {title} • {licenseNumber}
-          </p>
+    <article className="flex flex-col gap-6 rounded-card bg-surface p-6 shadow-card md:px-8">
+      <div className="flex flex-col gap-4 md:flex-row md:items-start">
+        <div className="flex flex-1 items-center gap-6">
+          <Avatar name={name} url={avatarUrl} />
+          <div>
+            <h2 className="text-xl text-brand-text">{name}</h2>
+            <p className="text-[13px] text-ink-muted">
+              {title} • {licenseNumber}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-2">
+          <ComingSoonButton className="bg-accent-tint text-accent-500">
+            Schedule appointment
+          </ComingSoonButton>
+          <ComingSoonButton className="bg-brand-tint text-brand-text">
+            Personal page
+          </ComingSoonButton>
         </div>
       </div>
 
-      <div className="flex flex-col gap-2">
-        <ComingSoonButton className="bg-accent-tint text-accent-500">
-          Schedule appointment
-        </ComingSoonButton>
-        <ComingSoonButton className="bg-brand-tint text-brand-text">
-          Personal page
-        </ComingSoonButton>
-      </div>
+      {firstService && <ServiceDetails service={firstService} />}
     </article>
   )
 }
