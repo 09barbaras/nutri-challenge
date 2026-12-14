@@ -2,12 +2,14 @@ require "swagger_helper"
 
 RSpec.describe "Nutritionists", type: :request do
   path "/api/v1/nutritionists" do
-    get "Lists nutritionists sorted by name" do
+    get "Lists nutritionists sorted by name, 5 per page" do
       tags "Nutritionists"
       produces "application/json"
       parameter name: :q, in: :query, type: :string, required: false,
                 description: "Matches the nutritionist's name or any service name " \
                              "(substring, ignoring case and accents). Blank or missing lists everyone."
+      parameter name: :page, in: :query, type: :integer, required: false,
+                description: "Page number, from 1. Missing or invalid means 1; past the last page returns an empty list."
 
       response "200", "Nutritionists listed" do
         schema type: :object,
@@ -48,9 +50,33 @@ RSpec.describe "Nutritionists", type: :request do
                      },
                      required: %w[id name title license_number avatar_url services]
                    }
+                 },
+                 meta: {
+                   type: :object,
+                   properties: {
+                     page: { type: :integer },
+                     pages: { type: :integer },
+                     count: { type: :integer },
+                     series: {
+                       type: :array,
+                       description: 'Up to 7 slots: page numbers, "gap", and the current page as {"current": n}.',
+                       items: {
+                         oneOf: [
+                           { type: :integer },
+                           { type: :string, enum: [ "gap" ] },
+                           {
+                             type: :object,
+                             properties: { current: { type: :integer } },
+                             required: [ "current" ]
+                           }
+                         ]
+                       }
+                     }
+                   },
+                   required: %w[page pages count series]
                  }
                },
-               required: [ "nutritionists" ]
+               required: %w[nutritionists meta]
 
         before do
           create(:nutritionist, name: "Rui Almeida", avatar_url: nil)
@@ -92,9 +118,58 @@ RSpec.describe "Nutritionists", type: :request do
         end
       end
 
+      response "200", "Second page" do
+        let(:page) { 2 }
+
+        before do
+          %w[Ana Bruno Carla Diogo Eva Filipa Gil].each { |name| create(:nutritionist, name:) }
+        end
+
+        run_test! do
+          body = response.parsed_body
+
+          expect(body["nutritionists"].pluck("name")).to eq(%w[Filipa Gil])
+          expect(body["meta"]).to eq("page" => 2, "pages" => 2, "count" => 7, "series" => [ 1, { "current" => 2 } ])
+        end
+      end
+
+      response "200", "Filtered and paginated" do
+        let(:q) { "follow" }
+
+        before do
+          6.times do |i|
+            create(:service, nutritionist: create(:nutritionist, name: "Follower #{i}"), name: "Diet plan")
+          end
+          create(:nutritionist, name: "Rui Lopes")
+        end
+
+        run_test! do
+          body = response.parsed_body
+
+          expect(body["nutritionists"].size).to eq(5)
+          expect(body["meta"]).to include("page" => 1, "pages" => 2, "count" => 6)
+        end
+      end
+
+      response "200", "Page past the last one" do
+        let(:page) { 9 }
+
+        before { create(:nutritionist) }
+
+        run_test! do
+          body = response.parsed_body
+
+          expect(body["nutritionists"]).to eq([])
+          expect(body["meta"]).to include("page" => 9, "pages" => 1, "count" => 1)
+        end
+      end
+
       response "200", "No nutritionists yet" do
         run_test! do
-          expect(response.parsed_body).to eq("nutritionists" => [])
+          expect(response.parsed_body).to eq(
+            "nutritionists" => [],
+            "meta" => { "page" => 1, "pages" => 1, "count" => 0, "series" => [ { "current" => 1 } ] }
+          )
         end
       end
     end

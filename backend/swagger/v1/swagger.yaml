@@ -38,7 +38,7 @@ paths:
                 - status
   "/api/v1/nutritionists":
     get:
-      summary: Lists nutritionists sorted by name
+      summary: Lists nutritionists sorted by name, 5 per page
       tags:
       - Nutritionists
       parameters:
@@ -49,6 +49,13 @@ paths:
           ignoring case and accents). Blank or missing lists everyone.
         schema:
           type: string
+      - name: page
+        in: query
+        required: false
+        description: Page number, from 1. Missing or invalid means 1; past the last
+          page returns an empty list.
+        schema:
+          type: integer
       responses:
         '200':
           description: No nutritionists yet
@@ -117,8 +124,39 @@ paths:
                       - license_number
                       - avatar_url
                       - services
+                  meta:
+                    type: object
+                    properties:
+                      page:
+                        type: integer
+                      pages:
+                        type: integer
+                      count:
+                        type: integer
+                      series:
+                        type: array
+                        description: 'Up to 7 slots: page numbers, "gap", and the
+                          current page as {"current": n}.'
+                        items:
+                          oneOf:
+                          - type: integer
+                          - type: string
+                            enum:
+                            - gap
+                          - type: object
+                            properties:
+                              current:
+                                type: integer
+                            required:
+                            - current
+                    required:
+                    - page
+                    - pages
+                    - count
+                    - series
                 required:
                 - nutritionists
+                - meta
 servers:
 - url: http://localhost:3000
   description: Local development
