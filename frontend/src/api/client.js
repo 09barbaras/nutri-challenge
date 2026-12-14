@@ -11,6 +11,9 @@ export async function apiGet(path) {
 }
 
 // Returns the whole body ({ nutritionists }); origin and meta join it later.
-export function getNutritionists() {
-  return apiGet('/api/v1/nutritionists')
+// A blank q is left out, which lists everyone.
+export function getNutritionists({ q = '' } = {}) {
+  const term = q.trim()
+  const query = term ? `?${new URLSearchParams({ q: term })}` : ''
+  return apiGet(`/api/v1/nutritionists${query}`)
 }

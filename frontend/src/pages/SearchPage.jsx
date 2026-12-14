@@ -1,6 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useSearchParams } from 'react-router'
 import { getNutritionists } from '../api/client.js'
 import NutritionistCard from '../components/NutritionistCard'
+import SearchBar from '../components/SearchBar'
 
 // Same box as NutritionistCard, with grey blocks where its content goes.
 function SkeletonCard() {
@@ -32,10 +34,13 @@ function Message({ children }) {
   )
 }
 
-function Results() {
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ['nutritionists'],
-    queryFn: getNutritionists,
+function Results({ q }) {
+  // keepPreviousData: during a new search the old results stay (dimmed)
+  // instead of falling back to the skeletons.
+  const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
+    queryKey: ['nutritionists', { q }],
+    queryFn: () => getNutritionists({ q }),
+    placeholderData: keepPreviousData,
   })
 
   if (isPending) {
@@ -71,29 +76,55 @@ function Results() {
     return (
       <Message>
         <p>No nutritionists found</p>
+        {q && (
+          <p className="text-sm text-ink-muted">Try another name or service.</p>
+        )}
       </Message>
     )
   }
 
   return (
-    <ul className="flex flex-col gap-4">
-      {data.nutritionists.map((nutritionist) => (
-        <li key={nutritionist.id}>
-          <NutritionistCard nutritionist={nutritionist} />
-        </li>
-      ))}
-    </ul>
+    <div
+      aria-busy={isPlaceholderData}
+      className={
+        isPlaceholderData ? 'opacity-50 transition-opacity' : undefined
+      }
+    >
+      <ul className="flex flex-col gap-4">
+        {data.nutritionists.map((nutritionist) => (
+          <li key={nutritionist.id}>
+            <NutritionistCard nutritionist={nutritionist} />
+          </li>
+        ))}
+      </ul>
+    </div>
   )
 }
 
 // The green band holds the search controls (name in F1.6, location in
-// F1.8, crosshair in F1.9); it sits at its final height until then.
+// F1.8, crosshair in F1.9). The term lives in ?q=, so reload and the
+// back button keep the search.
 function SearchPage() {
+  const [searchParams, setSearchParams] = useSearchParams()
+  const q = searchParams.get('q') ?? ''
+
+  function search(term) {
+    setSearchParams(term ? { q: term } : {})
+  }
+
   return (
     <>
-      <div data-testid="search-band" className="h-30.5 bg-brand-600" />
+      <div
+        data-testid="search-band"
+        className="flex min-h-30.5 items-center bg-brand-600 py-6"
+      >
+        <div className="mx-auto w-full max-w-page px-4">
+          {/* key: a new ?q= (e.g. the back button) resets the input to it */}
+          <SearchBar key={q} term={q} onSearch={search} />
+        </div>
+      </div>
       <div className="mx-auto max-w-page px-4 py-6">
-        <Results />
+        <Results q={q} />
       </div>
     </>
   )
