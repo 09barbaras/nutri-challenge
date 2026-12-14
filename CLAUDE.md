@@ -12,6 +12,17 @@ The challenge brief and mockups are in `docs/eng-full-stack-web-challenge-appoin
 - **Show evidence.** After a change, run the relevant tests/checks and show the output, then give the user the exact command or page to verify it themselves.
 - **Tests first for domain rules** (F5 create, F7 accept/reject).
 
+### Per-task flow
+
+Once a feature's task list is approved, each task goes:
+
+1. State the change in a few lines.
+2. User approves.
+3. Make it and give the verify command or page.
+4. User approves the commit.
+
+No repetition or long explanations unless the user asks.
+
 ## Git
 
 - Never commit or push without the user's approval.
