@@ -42,6 +42,9 @@ group :development, :test do
 
   # Test data factories [https://github.com/thoughtbot/factory_bot_rails]
   gem "factory_bot_rails"
+
+  # Fake data for factories [https://github.com/faker-ruby/faker]
+  gem "faker"
 end
 
 group :test do
