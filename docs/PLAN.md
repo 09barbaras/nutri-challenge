@@ -14,13 +14,13 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 
 | Area | Decision | Why |
 | --- | --- | --- |
-| Backend | Latest Rails 8.x in API-only mode (`--skip-solid --skip-kamal --skip-thruster --skip-test`, RSpec instead of Minitest) with rack-cors, **API under `/api/v1`**, JSON serializers: open (§2b Q-I) | Clean separation, easy to test with request specs |
+| Backend | Latest Rails 8.x in API-only mode (`--skip-solid --skip-kamal --skip-thruster --skip-test`, RSpec instead of Minitest) with rack-cors, **API under `/api/v1`**, JSON serializers with **Alba** (§2b Q-I) | Clean separation, easy to test with request specs |
 | Frontend | React + Vite as a standalone app in `frontend/`, fully separate from the Rails API in `backend/` (no `vite_ruby`). Same repo, but each has its own dependencies, config, Dockerfile, dev server and CI job, and they talk only over HTTP. **JavaScript (JSX)**, no TypeScript (§2b Q-A); Node 24 LTS pinned in `.nvmrc` | Behaves like two repos: either folder could move out unchanged |
-| Routing (FE) | React Router: `/` (search), `/nutritionists` (**impersonation picker**), `/nutritionists/:id/requests` | Easy manual testing; the header link "Are you a nutrition professional?" → `/nutritionists` |
+| Routing (FE) | React Router (added in F1.6, when URL state first needs it): `/` (search), `*` (page not found), `/nutritionists` (**impersonation picker**), `/nutritionists/:id/requests` | Easy manual testing; the header link "Are you a nutrition professional?" → `/nutritionists` arrives with that page in F3.1 |
 | Data fetching | TanStack Query | Caching and invalidation after accept/reject |
 | Styling | TailwindCSS **v4** (`@tailwindcss/vite`) with the exact colour tokens in §6, declared in an `@theme` block | Extra mile and design accuracy |
-| DB | PostgreSQL (extensions `pg_trgm`, `unaccent`; `btree_gist` / `citext` open in §2b) | — |
-| Geo | **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, cached in `Rails.cache`; distance computed in SQL from the origin | Realistic and cheap; seeds store lat/lng |
+| DB | PostgreSQL with **PostGIS** (`postgis/postgis` image, `activerecord-postgis-adapter`); extensions `postgis`, `pg_trgm`, `unaccent`; `btree_gist` / `citext` open in §2b | PostGIS is the industry standard for geo; a real `geography` column states "this is a place" in the schema |
+| Geo | **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, User-Agent overridable with `NOMINATIM_USER_AGENT`, cached in `Rails.cache` (`:file_store` until Redis in F3.4); distance with PostGIS `ST_Distance` from the origin | Realistic and cheap; seeds store hard-coded coordinates |
 | Search | A `NutritionistSearch` query object (Postgres) behind one interface; Elasticsearch adapter later (extra mile) | Core features are never blocked on Elasticsearch |
 | Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F3.4, not in F0 | User requirement: idempotent, retryable |
 | i18n | **The whole app is translated, EN + PT, language selector: open (§2b Q-J).** `react-i18next` handles every page and the modal; `rails-i18n` covers what Rails renders (emails, API validation messages) | Extra mile |
@@ -52,7 +52,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Q-F | Rails in Docker or locally | **Settled: hybrid.** Develop locally with Postgres in Docker; compose also runs `api` and `frontend` (and later `redis`/`sidekiq`) so reviewers can just run `docker compose up` | F0 ✅ |
 | Q-G | Request for a slot already accepted | Block at creation with 422 "slot unavailable" | F2.3 |
 | Q-H | Permission scoping | Accept/reject nested under the nutritionist; another nutritionist's request → 404; covered by request specs | F3 |
-| Q-I | JSON serialization approach | Options: plain Ruby serializer objects, Alba, Blueprinter or Jbuilder. Decide when the first endpoint is built | F1.2 |
+| Q-I | JSON serialization approach | **Settled: Alba.** Clean DSL for the nested nutritionist → services → location shape and computed fields like `distance_km` | F1 ✅ |
 | Q-J | Language selector: placement and form | Options: EN/PT toggle in the header, a dropdown in the footer, or browser detection only with no visible selector | F4 |
 
 ---
@@ -84,16 +84,19 @@ The logic lives in **service objects**, which wrap a transaction and return a re
 ### Data model
 
 ```
-nutritionists        id, name, title ("Dietitian"), license_number ("2963N"), timestamps
-                     idx: trigram on name
+nutritionists        id, name, title ("Dietitian"), license_number ("2963N"), avatar_url, timestamps
+                     UNIQUE license_number (natural key, NOT NULL)
+                     idx: trigram on unaccent(name)
 
 locations            id, name (optional, e.g. clinic name), address, city,
-                     latitude:decimal(10,6), longitude:decimal(10,6), timestamps
+                     coords:geography(Point,4326) NOT NULL, timestamps
+                     UNIQUE (address, city); idx: GiST on coords
 
 services             id, nutritionist_id FK, location_id FK, name,
                      price_cents:int, currency default 'EUR', duration_minutes:int, timestamps
                      CHECK duration_minutes > 0, CHECK price_cents >= 0
-                     idx: trigram on name, nutritionist_id, location_id
+                     UNIQUE (nutritionist_id, name)
+                     idx: trigram on unaccent(name), nutritionist_id, location_id
 
 appointment_requests id, nutritionist_id FK, service_id FK, guest_name, guest_email,
                      starts_at:timestamptz, ends_at:timestamptz,
@@ -119,7 +122,7 @@ Notes:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/v1/nutritionists?q=&location=&page=` | Search. Returns `origin` (`{name, lat, lng, fallback}`) and nutritionists with services, location and `distance_km` |
+| GET | `/api/v1/nutritionists?q=&location=&page=` (or `lat=&lng=`) | Search. Returns `origin` (`{name, lat, lng, fallback}`), nutritionists with services, location and `distance_km`, and `meta: {page, pages, count, series}` |
 | GET | `/api/v1/nutritionists` | Used by the impersonation picker |
 | POST | `/api/v1/appointment_requests` | `{service_id, guest_name, guest_email, starts_at, locale}` → 201 (plus `cancelled_previous` info) / 422 |
 | GET | `/api/v1/nutritionists/:id/appointment_requests?…` | Nutritionist view (filters depend on Q4) |
@@ -143,23 +146,29 @@ Built in sub-steps: F0.1 Rails API runs → F0.2 React app runs (static hello) �
 
 A guest finds nutritionists by name/service and location, nearest first.
 
+**Task list and decisions: [`docs/features/F1-search.md`](features/F1-search.md).**
+
 | Sub-step | Delivers |
 | --- | --- |
-| **F1.1 Layout & theme** | The §6 tokens locked into `@theme` (eyedropper check against the PDF), Nunito Sans, lucide-react. App shell: header (wordmark on the left; "Are you a nutrition professional? Get to know our software →" → `/nutritionists`) and the search band (name/service input, location input with a crosshair, orange **Search** button; not wired yet) |
-| **F1.2 List** | Tables `nutritionists`, `locations`, `services` + seeds. `GET /api/v1/nutritionists` (no filters, sorted by name). Cards: avatar, green name, "Dietitian • 2963N", location block (pin, location name/address, city), **service dropdown** that switches the price and location shown, **Schedule appointment** (inert until F2.1) and **Website** (placeholder) buttons. States: loading skeletons, empty, error with a retry. Settles Q-I |
-| **F1.3 Name/service filter** | `NutritionistSearch.new(q:).call`; `?q=` in the URL; Enter submits |
-| **F1.4 Pagination** | `pagy`, **5 per page**, numbered pagination; `?page=` in the URL |
-| **F1.5 Location & distance** | `Geo::ResolveOrigin`, distance ordering, "Showing results near Braga" on fallback; `?location=` in the URL |
+| **F1.1 Layout & theme** | §6 tokens in `@theme` (eyedropper check), Nunito Sans (`@fontsource`), lucide-react. Header with the "Nutri" logo and the empty search band at its final height. No header link until F3.1 |
+| **F1.2 Nutritionists list** | `nutritionists` table + seeds, bundled SVG avatars, `GET /api/v1/nutritionists` (Alba), cards with avatar, name, meta and two `aria-disabled` "Coming soon" buttons; loading, empty and error states |
+| **F1.3 PostGIS** | Infra only: `postgis/postgis` image (compose + CI), adapter gem, extension, one spec |
+| **F1.4 Services & locations** | Both tables + seeds; the card shows the first service's name, price and location |
+| **F1.5 Service dropdown** | Switches the price and location shown (frontend only) |
+| **F1.6 Name/service filter** | `NutritionistSearch`, `?q=`, name input + Search button (submit only), React Router, "Page not found" |
+| **F1.7 Pagination** | Pagy, 5 per page, 7-slot series with gaps; `?page=` |
+| **F1.8 Location & distance** | Location input, `Geo::ResolveOrigin`, `ST_Distance` ordering, "couldn't find" banner, distance line when found; `?location=` |
+| **F1.9 Crosshair** | Browser geolocation → `?lat=&lng=` |
 
-**Seeds** (grow with the sub-steps): about 15 nutritionists, about 10 locations across about 8 Portuguese cities (Braga, Porto, Lisboa, Coimbra, Leiria, Faro, Aveiro, Guimarães), with some locations **shared by several services**. Each nutritionist has 1–4 services with varied names (First appointment, Follow-up, Sports nutrition…), prices and durations. Lat/lng are hard-coded; idempotent; no network calls.
+**Seeds** (grow with the sub-steps): about 15 nutritionists, about 10 locations across about 8 Portuguese cities (Braga, Porto, Lisboa, Coimbra, Leiria, Faro, Aveiro, Guimarães), with some locations **shared by several services**. Each nutritionist has 1–4 services with varied names (First appointment, Follow-up, Sports nutrition…), prices and durations. Coordinates are hard-coded; idempotent (keyed by `license_number`, `(address, city)`, `(nutritionist_id, name)`); no network calls.
 
-**Search rules:** the term matches the nutritionist's name **or** any service name, ignoring case and accents (`pg_trgm`, `unaccent`). A nutritionist's distance is the **minimum distance among their matching services' locations** (if only the name matched: the minimum over all their services). Ordered by distance ascending, then by name.
+**Search rules:** the term matches the nutritionist's name **or** any service name as a substring, ignoring case and accents (`pg_trgm`, `unaccent`); typo tolerance is left to F5. A nutritionist's distance is the **minimum distance among their matching services' locations** (if only the name matched: the minimum over all their services). Ordered by distance ascending, then by name.
 
-**Location rules:** `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout → **Braga** (fixed coordinates, no API call, never a 500). Cached for 30 days. *Optional:* the crosshair icon uses browser geolocation → sends lat/lng.
+**Location rules:** `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout → **Braga** (fixed coordinates, no API call, never a 500). Cached for 30 days. The banner shows only when a typed location wasn't found; the distance shows only when it was found. The crosshair (F1.9) uses browser geolocation → sends lat/lng.
 
 **Edge cases:** an empty `q` returns everyone; accents; no duplicates when both the name and a service match; escaping `%` and `_`; a nutritionist with no services is found by name and sorted last; a page out of range returns an empty list; whitespace location; a foreign city → fallback; typos; Nominatim rate limit (cache plus a custom User-Agent); truncation; locale-aware prices; responsive. *(The mockup's "FOLLOW-UP" pill is dropped: nothing explains it.)*
 
-**AC:** a side-by-side comparison with the mockup at 1280px; the URL round-trips the search; "follow" returns only nutritionists with a matching service, nearest first; `db:seed` runs twice without duplicates; request specs use Geocoder's test lookup.
+**AC:** a side-by-side comparison with the mockup at 1280px (agreed differences listed in the F1 doc); the URL round-trips the search; "follow" returns only nutritionists with a matching service, nearest first; `db:seed` runs twice without duplicates; request specs use Geocoder's test lookup.
 
 ### F2 — Request appointment
 
@@ -167,7 +176,7 @@ A guest asks for an appointment from a card. **Tests first** for the domain rule
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F2.1 Modal & create** | Table `appointment_requests`. The modal opens from a card with the selected service preselected. Fields: name, email, date and time (**UX per Q3**). `POST /api/v1/appointment_requests` → 201 creates a `pending` request / 422 with inline errors. Success state: "Request sent…" |
+| **F2.1 Modal & create** | Table `appointment_requests`. Wires the card's **Schedule appointment** button (an `aria-disabled` placeholder since F1.2). The modal opens from a card with the selected service preselected. Fields: name, email, date and time (**UX per Q3**). `POST /api/v1/appointment_requests` → 201 creates a `pending` request / 422 with inline errors. Success state: "Request sent…" |
 | **F2.2 One pending per guest** | Per Q1: the guest's existing pending request(s) become `cancelled` (no email) and the success state warns about it. Partial unique index on `guest_email` where pending |
 | **F2.3 Slot already accepted** | Block at creation with 422 "slot unavailable" (Q-G) |
 | **F2.4 Race protection** | Two submissions at once for the same email (Q-D) |
@@ -186,7 +195,7 @@ A nutritionist accepts or rejects requests; the guest gets an email. **Tests fir
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F3.1 Picker & requests page** | `/nutritionists`: an impersonation picker (seeded nutritionists → their requests). `/nutritionists/:id/requests`: the mockup's panel ("Pending Requests", carousel arrows, 3 cards per view, share/history icons); **view model per Q4**. Each card shows guest initials, name, service, the date ("21st December 2025"), the time and **Answer request**. `GET /api/v1/nutritionists/:id/appointment_requests`. Seeds add pending/accepted requests |
+| **F3.1 Picker & requests page** | The header link "Are you a nutrition professional? Get to know our software →" → `/nutritionists`. `/nutritionists`: an impersonation picker (seeded nutritionists → their requests). `/nutritionists/:id/requests`: the mockup's panel ("Pending Requests", carousel arrows, 3 cards per view, share/history icons); **view model per Q4**. Each card shows guest initials, name, service, the date ("21st December 2025"), the time and **Answer request**. `GET /api/v1/nutritionists/:id/appointment_requests`. Seeds add pending/accepted requests |
 | **F3.2 Reject** | `Reject`: pending → rejected, `answered_at`. The card leaves the list |
 | **F3.3 Accept** | `Accept`: in a transaction, lock the nutritionist row → verify the request is `pending` and theirs → set `accepted` and `answered_at` → **auto-reject the other overlapping pending requests**. `btree_gist` exclusion constraint (Q-C). Overlapping cards disappear |
 | **F3.4 Email the guest** | Sidekiq + Redis (+ compose services), `NotifyGuestJob` (retries) → `AppointmentRequestMailer#accepted/#rejected` (HTML and text, with the nutritionist, service, location and date/time). Enqueued after commit for **each** answered request, auto-rejected ones included; cancelled ones get none. Idempotency per Q-E. Dev: `/letter_opener` and `/sidekiq` |
@@ -253,7 +262,7 @@ The values are approximate, read from the mockup images. Confirm them with an ey
 - **Typography:** Nunito Sans (light 300 / regular 400 / semibold 600). Names are about 20px regular; meta text 12–13px; the requests title about 18px light.
 - **Shape:** cards with a 4px radius; search cards have a soft shadow; request cards have a border and no shadow; inputs are about 44px tall with no border and a soft shadow.
 - **Icons:** lucide-react (map-pin, briefcase, banknote, calendar, clock, crosshair, chevrons, share-2, history).
-- **Logo:** a heart mark plus a text wordmark in white, in the top-left of the header.
+- **Logo:** a lucide `heart` plus the "Nutri" wordmark in white, in the top-left of the header (sized like the mockup's; not the mockup's brand).
 - **Requests page layout:** a white panel; the title plus an 11px subtitle; outlined square icon buttons at the top right; **3 cards per row**. Each card has a green avatar circle, name, service, green calendar/clock icons with the date and time, and a footer split by a border holding a centred "Answer request". Empty carousel slots show skeleton placeholders (reused for loading).
 
 ---
@@ -261,7 +270,7 @@ The values are approximate, read from the mockup images. Confirm them with an ey
 ## 7. Milestones
 
 1. F0 skeleton ✅
-2. F1 Search (F1.1 → F1.5)
+2. F1 Search (F1.1 → F1.9)
 3. F2 Request appointment (F2.1 → F2.4)
 4. F3 Answer request (F3.1 → F3.4) → **submittable** (README kept current along the way)
 5. F4 i18n, F5 Elasticsearch (time permitting)
