@@ -19,7 +19,13 @@ After a pull that changes the backend's gems, rebuild the API image: `docker com
 
 ## Local development
 
-Prerequisites: Ruby 3.4.13 (rbenv, pinned in `backend/.ruby-version`), Node 24 (pinned in `.nvmrc`), Docker.
+Prerequisites: Ruby 3.4.13 (rbenv, pinned in `backend/.ruby-version`), Node 24 (pinned in `.nvmrc`), Docker, and the Postgres client tools (`pg_dump`, `psql`; no server).
+
+The schema lives in `backend/db/structure.sql`, which Rails writes with `pg_dump` and loads with `psql`. On macOS:
+
+```bash
+brew install libpq && echo 'export PATH="$(brew --prefix libpq)/bin:$PATH"' >> ~/.zshrc
+```
 
 Postgres with PostGIS runs in Docker (`postgis/postgis:17-3.5-alpine`). That image has no arm64 build, so on Apple Silicon it runs emulated as amd64 (set in `docker-compose.yml`).
 
