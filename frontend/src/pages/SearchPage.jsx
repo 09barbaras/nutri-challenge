@@ -99,7 +99,10 @@ function Results({ q, page, hrefFor }) {
     >
       <ul className="flex flex-col gap-4">
         {data.nutritionists.map((nutritionist) => (
-          <li key={nutritionist.id}>
+          // The key holds the first service too: when a new search puts
+          // another service first, the card starts over on it instead of
+          // keeping the service picked before.
+          <li key={`${nutritionist.id}-${nutritionist.services[0]?.id}`}>
             <NutritionistCard nutritionist={nutritionist} />
           </li>
         ))}
