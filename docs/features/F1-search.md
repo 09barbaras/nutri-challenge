@@ -3,25 +3,30 @@
 Status: **task list for approval** · One branch and PR per sub-step:
 `f1.1-layout`, `f1.2-nutritionists-list`, `f1.3-postgis`,
 `f1.4-services-locations`, `f1.5-service-dropdown`, `f1.6-name-filter`,
-`f1.7-pagination`, `f1.8-location-distance`, `f1.9-crosshair`, each
-branched from `main` after the previous one is merged. The README is
+`f1.7-pagination`, `f1.8-braga-distance`, each branched from `main`
+after the previous one is merged. **F1.9 (location input) and F1.10
+(crosshair) are the extra mile and wait until F2 and F3 are done**
+(`f1.9-location-input`, `f1.10-crosshair`). The README is
 updated in every sub-step that changes setup, running or behaviour.
 
 ## Goal
 
-A guest finds nutritionists by name or service and by location, nearest
-first, on a page that matches mockup 1.
+A guest finds nutritionists by name or service, nearest to Braga first,
+on a page that matches mockup 1. Typing a location (F1.9) or using the
+current one (F1.10) comes after F3.
 
 **Acceptance criteria**
 
 - Side-by-side with the mockup at 1280px matches, apart from the agreed
   differences: own logo ("Nutri"), "Personal page" label, no "FOLLOW-UP"
-  pill, distance line, no header link until F3.1.
-- The URL round-trips the search (`?q=`, `?location=`, `?page=`).
+  pill, no location input or crosshair until F1.9/F1.10, no header link
+  until F3.1.
+- The URL round-trips the search (`?q=`, `?page=`).
 - "follow" returns only nutritionists with a matching service, nearest
-  first.
+  to Braga first, each card showing its nearest matching service.
 - `bin/rails db:seed` runs twice without duplicates.
-- Request specs use Geocoder's `:test` lookup (no network).
+- F1.9 adds: `?location=` round-trips; request specs use Geocoder's
+  `:test` lookup (no network).
 
 ## Decisions (from the F1 grilling)
 
@@ -31,16 +36,18 @@ first, on a page that matches mockup 1.
 | Font | `@fontsource/nunito-sans`, weights 300/400/600 only, bundled (no Google Fonts call) |
 | Header link | "Are you a nutrition professional?…" is **left out** until the nutritionists page exists (F3.1) |
 | Router | React Router arrives with the first sub-step that needs URL state (F1.6) |
-| Search band | Each control arrives with its behaviour: name input + Search in F1.6, location input in F1.8, crosshair in F1.9. F1.1 ships the empty band at its final height |
+| Search band | Each control arrives with its behaviour: name input + Search in F1.6, location input in F1.9, crosshair in F1.10. F1.1 ships the empty band at its final height |
 | Q-I | **Alba** for JSON serialization |
 | Avatars | Bundled SVG illustrations in `backend/public/avatars/`, `nutritionists.avatar_url` points at them; initials circle when null |
 | Price | Formatted on the frontend with `Intl.NumberFormat` (EN: `€25.00`), API sends `price_cents` + `currency` |
 | Matching | Substring match, ignoring case and accents (`unaccent` + `ILIKE`, `%`/`_` escaped, trigram GIN indexes). **No typo tolerance in Postgres**: that's F5's job |
 | Submit | Search runs on Enter or the Search button only (no live search) |
-| Crosshair | Browser geolocation in its own sub-step (F1.9) |
+| Crosshair | Browser geolocation in its own sub-step (F1.10) |
 | Geo cache | `Rails.cache` = `:file_store` (`tmp/cache`) in dev/Docker, `:null_store` in tests; switches to Redis in F3.4 |
 | Distance | **PostGIS** + `activerecord-postgis-adapter`; `locations.coords geography(Point, 4326) NOT NULL`, GiST index, `ST_Distance`. Image `postgis/postgis:17-3.5-alpine` |
 | PostGIS timing | Its own infra-only sub-step (F1.3), right before the first table that needs it |
+| Location scope | Distance ordering is core (the brief's search page: "ordered by distance", Braga by default), so F1.8 sorts from **Braga** with no input. The location input (geocoding, banner, distance line) and the crosshair are extra mile: F1.9 and F1.10, **after F3** |
+| Card service order | A card's services come **matching first, then the rest, each nearest first**. When the term matched a service name, the card opens on that service (it's what the guest searched for), not on a nearer non-matching one. Name-only match or no term → all services nearest first. The card already preselects the first service |
 | Distance on card | Muted line under the location ("2.3 km away", `850 m` under 1 km), **only when the user's location was found** |
 | Origin banner | **Only when the location was not found**: "We couldn't find "xyz". Showing results near Braga." Blank or found → no banner |
 | Responsive | Desktop per mockup plus a simple mobile stack below `md`, built into each component |
@@ -161,30 +168,46 @@ button restores the previous search; `/nope` → "Page not found".
 **Check it yourself:** `http://localhost:5173` → 5 cards and `< 1 2 3 >`;
 page 2 → URL has `?page=2`, reload keeps it; search again → back to page 1.
 
-## F1.8 — Location & distance
+## F1.8 — Distance from Braga
+
+Core: results nearest to Braga first, no location input. The Braga
+point is a fixed constant (no API call); F1.9 replaces it with the typed
+location.
 
 | # | Task | Files |
 | --- | --- | --- |
-| 8.1 | Add `geocoder` (Nominatim, `countrycodes: pt`, timeout, User-Agent from `NOMINATIM_USER_AGENT` with a default) and `webmock`; `:test` lookup in specs | `backend/Gemfile`, `backend/config/initializers/geocoder.rb`, `backend/spec/support/**`, `.env.example` |
-| 8.2 | `Rails.cache`: `:file_store` in development, `:null_store` in test | `backend/config/environments/*.rb` |
-| 8.3 | Specs first, then `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`: blank → Braga (no call), found → place, not found / error / timeout → Braga with `fallback: true`; cached 30 days | `backend/app/services/geo/resolve_origin.rb`, `backend/spec/services/geo/resolve_origin_spec.rb` |
-| 8.4 | Migration: GiST index on `locations.coords` | `backend/db/migrate/*` |
-| 8.5 | Query specs first, then distance in `NutritionistSearch` (`ST_Distance`, min over matching services, then name; no services → last) | `backend/app/queries/nutritionist_search.rb`, `backend/spec/queries/nutritionist_search_spec.rb` |
-| 8.6 | `?location=`; response adds `origin` (`name`, `fallback`, plus `query` for the banner) and `distance_km` per nutritionist (null when blank/fallback); request specs; swaggerize | `backend/app/controllers/**`, `backend/app/serializers/*`, `backend/spec/requests/**`, `backend/swagger/v1/swagger.yaml` |
-| 8.7 | Tests first, then the location input in the band (part of the same submit); "couldn't find" banner on fallback with input; distance line on cards when a location was found | `frontend/src/components/SearchBar.jsx`, `frontend/src/components/OriginBanner.jsx`, `frontend/src/components/NutritionistCard.jsx`, `…/__tests__/*` |
-| 8.8 | README: Nominatim note and `NOMINATIM_USER_AGENT` | `README.md` |
+| 8.1 | Migration: GiST index on `locations.coords` | `backend/db/migrate/*` |
+| 8.2 | Query specs first, then distance in `NutritionistSearch` from Braga: `ST_Distance` to the nearest **matching** service's location (name-only match or no term → nearest of all services), then name; no services → last | `backend/app/queries/nutritionist_search.rb`, `backend/spec/queries/nutritionist_search_spec.rb` |
+| 8.3 | Request spec first, then each nutritionist's `services` come matching first, then the rest, each nearest to Braga first (`?q=` aware); swagger description | `backend/app/controllers/**`, `backend/app/queries/**`, `backend/spec/requests/**`, `backend/swagger/v1/swagger.yaml` |
 
-**Check it yourself:** search with location empty → sorted from Braga,
-no banner, no distance; "Lisboa" → order changes, distances shown;
+**Check it yourself:** `http://localhost:5173` → Braga nutritionists
+first, then the farther cities; each card opens on its service nearest
+to Braga. Search "follow" → each card opens on its follow-up service,
+even when another of its services is nearer. Paging keeps the order.
+
+## F1.9 — Location input (extra mile, after F3)
+
+| # | Task | Files |
+| --- | --- | --- |
+| 9.1 | Add `geocoder` (Nominatim, `countrycodes: pt`, timeout, User-Agent from `NOMINATIM_USER_AGENT` with a default) and `webmock`; `:test` lookup in specs | `backend/Gemfile`, `backend/config/initializers/geocoder.rb`, `backend/spec/support/**`, `.env.example` |
+| 9.2 | `Rails.cache`: `:file_store` in development, `:null_store` in test | `backend/config/environments/*.rb` |
+| 9.3 | Specs first, then `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`: blank → Braga (no call), found → place, not found / error / timeout → Braga with `fallback: true`; cached 30 days | `backend/app/services/geo/resolve_origin.rb`, `backend/spec/services/geo/resolve_origin_spec.rb` |
+| 9.4 | `NutritionistSearch` takes the origin from `ResolveOrigin` instead of the fixed Braga point (F1.8) | `backend/app/queries/nutritionist_search.rb`, `backend/spec/queries/nutritionist_search_spec.rb` |
+| 9.5 | `?location=`; response adds `origin` (`name`, `fallback`, plus `query` for the banner) and `distance_km` per nutritionist (null when blank/fallback); request specs; swaggerize | `backend/app/controllers/**`, `backend/app/serializers/*`, `backend/spec/requests/**`, `backend/swagger/v1/swagger.yaml` |
+| 9.6 | Tests first, then the location input in the band (part of the same submit); "couldn't find" banner on fallback with input; distance line on cards when a location was found | `frontend/src/components/SearchBar.jsx`, `frontend/src/components/OriginBanner.jsx`, `frontend/src/components/NutritionistCard.jsx`, `…/__tests__/*` |
+| 9.7 | README: Nominatim note and `NOMINATIM_USER_AGENT` | `README.md` |
+
+**Check it yourself:** search with location empty → sorted from Braga
+(as in F1.8), no banner, no distance; "Lisboa" → order changes, distances shown;
 "Atlantis" → "We couldn't find "Atlantis"…" banner, Braga order, no
 distance.
 
-## F1.9 — Crosshair (current location)
+## F1.10 — Crosshair (current location, extra mile, after F3)
 
 | # | Task | Files |
 | --- | --- | --- |
-| 9.1 | API accepts `?lat=&lng=` instead of `?location=` (no geocoding; invalid → Braga fallback); request spec; swaggerize | `backend/app/services/geo/resolve_origin.rb`, `backend/app/controllers/**`, `backend/spec/**`, `backend/swagger/v1/swagger.yaml` |
-| 9.2 | Tests first, then the crosshair button: asks the browser for the position, sets `?lat=&lng=` and shows "Current location" in the field; denied/failed → small inline message, nothing else changes | `frontend/src/components/SearchBar.jsx`, `…/__tests__/*` |
+| 10.1 | API accepts `?lat=&lng=` instead of `?location=` (no geocoding; invalid → Braga fallback); request spec; swaggerize | `backend/app/services/geo/resolve_origin.rb`, `backend/app/controllers/**`, `backend/spec/**`, `backend/swagger/v1/swagger.yaml` |
+| 10.2 | Tests first, then the crosshair button: asks the browser for the position, sets `?lat=&lng=` and shows "Current location" in the field; denied/failed → small inline message, nothing else changes | `frontend/src/components/SearchBar.jsx`, `…/__tests__/*` |
 
 **Check it yourself:** click the crosshair → allow → results sorted from
 you, with distances; deny → inline message.
@@ -196,4 +219,5 @@ you, with distances; deny → inline message.
 - [ ] Every F1.x check above passes and is shown with its output
 - [ ] Side-by-side with mockup 1 at 1280px, differences only as listed
 - [ ] Backend and frontend workflows green on every sub-step PR
-- [ ] All nine sub-step PRs merged to `main` with your approval
+- [ ] F1.1–F1.8 PRs merged to `main` with your approval (F1.9 and
+      F1.10 after F3)
