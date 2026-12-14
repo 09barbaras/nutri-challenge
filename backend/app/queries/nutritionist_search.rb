@@ -8,6 +8,10 @@
 # found only through a service name, it is to the nearest service that
 # matched instead. Ties go by name; nutritionists with no services come
 # last.
+#
+# with_services loads each nutritionist's services in the same spirit:
+# nearest first, and the matching ones first when the nutritionist was
+# found only through a service name (so the card opens on it).
 class NutritionistSearch
   MATCH = "immutable_unaccent(%s) ILIKE immutable_unaccent(:pattern)".freeze
 
@@ -23,6 +27,15 @@ class NutritionistSearch
       .where(matching_ids)
       .joins("LEFT JOIN (#{distances.to_sql}) distances ON distances.nutritionist_id = nutritionists.id")
       .order(Arel.sql("#{distance} ASC NULLS LAST"), :name)
+  end
+
+  # Loads the nutritionists (e.g. one page of #call) with their services
+  # and locations, the services in card order.
+  def with_services(nutritionists)
+    nutritionists.to_a.tap do |records|
+      ActiveRecord::Associations::Preloader.new(records:, associations: :services, scope: service_order).call
+      ActiveRecord::Associations::Preloader.new(records: records.flat_map(&:services), associations: :location).call
+    end
   end
 
   private
@@ -58,10 +71,25 @@ class NutritionistSearch
     Nutritionist.arel_table[:id].in(Arel::Nodes::Union.new(by_name.arel, by_service.arel))
   end
 
+  def meters
+    Service.sanitize_sql_array([ "ST_Distance(locations.coords, ST_GeogFromText(?))", ORIGIN ])
+  end
+
+  # Matching services first only for nutritionists found through a
+  # service name alone; then nearest; then by name.
+  def service_order
+    order = [ Arel.sql(meters), :name ]
+    unless @q.empty?
+      order.unshift(Arel.sql("CASE WHEN #{service_matches} AND NOT #{name_matches} THEN 0 ELSE 1 END"))
+    end
+
+    # reorder: replaces the association's default order(:name).
+    Service.joins(:location, :nutritionist).reorder(*order)
+  end
+
   # Per nutritionist: the nearest service overall, and the nearest
   # service that matched q (NULL when none did, or q is blank).
   def distances
-    meters = Service.sanitize_sql_array([ "ST_Distance(locations.coords, ST_GeogFromText(?))", ORIGIN ])
     matching = @q.empty? ? "NULL::float" : "MIN(#{meters}) FILTER (WHERE #{service_matches})"
 
     Service.joins(:location).group(:nutritionist_id)

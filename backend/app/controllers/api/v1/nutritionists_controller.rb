@@ -4,9 +4,10 @@ module Api
       include Pagy::Method
 
       def index
-        pagy, nutritionists = pagy(NutritionistSearch.new(q: params[:q]).call)
+        search = NutritionistSearch.new(q: params[:q])
+        pagy, nutritionists = pagy(search.call)
         serialized = NutritionistSerializer.new(
-          nutritionists.includes(services: :location), params: { base_url: request.base_url }
+          search.with_services(nutritionists), params: { base_url: request.base_url }
         ).to_h
 
         render json: { nutritionists: serialized, meta: PaginationSerializer.new(pagy).to_h }
