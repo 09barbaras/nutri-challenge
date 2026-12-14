@@ -242,22 +242,24 @@ Write the tests first for the domain rules (F2, F3). Backend coverage ≥ 90% (`
 
 ## 6. Theme / design tokens (from the mockups)
 
-The values are approximate, read from the mockup images. Confirm them with an eyedropper on the PDF in F1.1, then lock them into the `@theme` block (Tailwind v4, `frontend/src/styles/theme.css`) as named tokens.
+Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into the `@theme` block (Tailwind v4, `frontend/src/styles/theme.css`) as named tokens. The mockup's header greens (`brand-500`, `brand-600`) are a faint left-to-right gradient; the tokens are the solid centre values.
 
-| Token | Hex | Used for |
+| Token | Value | Used for |
 | --- | --- | --- |
-| `brand-500` | `#6CC197` | Header top bar (logo row) |
-| `brand-600` | `#5AAE8A` | Header search band |
-| `brand-text` | `#3FA57A` | Nutritionist name, location name, "Answer request", icons |
-| `brand-tint` | `#DDF2E7` | "Website" button bg, active pagination page |
-| `accent-500` | `#E0976D` | "Search" button bg |
-| `accent-tint` | `#F8E1D8` | "Schedule appointment" button bg (text `accent-500`) |
-| `page-bg` | `#F7F7F7` | Page background |
+| `brand-500` | `#46BA8C` | Header top bar (logo row) |
+| `brand-600` | `#3CB288` | Header search band |
+| `brand-text` | `#1AA380` | Nutritionist name, location name, "Answer request", icons |
+| `brand-tint` | `#DDF9EF` | "Website" button bg, active pagination page |
+| `accent-500` | `#E4966C` | "Search" button bg |
+| `accent-tint` | `#F8E5E0` | "Schedule appointment" button bg (text `accent-500`) |
+| `page-bg` | `#F9F9FA` | Page background |
 | `surface` | `#FFFFFF` | Cards, inputs, panels |
 | `border` | `#E6E6E6` | Request cards, panel border, icon buttons |
-| `ink` | `#4A4A4A` | Primary text |
-| `ink-muted` | `#9B9B9B` | Meta text, placeholders |
+| `ink` | `#55585A` | Primary text |
+| `ink-muted` | `#707B90` | Meta text |
+| `placeholder` | `#C1C5CF` | Input placeholders |
 | `skeleton` | `#EFEFEF` | Loading placeholders |
+| `container-page` | `57rem` | Content column max width (703/775 of the mockup's width, at ~1000px) |
 
 - **Typography:** Nunito Sans (light 300 / regular 400 / semibold 600). Names are about 20px regular; meta text 12–13px; the requests title about 18px light.
 - **Shape:** cards with a 4px radius; search cards have a soft shadow; request cards have a border and no shadow; inputs are about 44px tall with no border and a soft shadow.
