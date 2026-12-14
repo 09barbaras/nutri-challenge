@@ -8,11 +8,73 @@ const withAvatar = {
   title: 'Dietitian',
   license_number: '2963N',
   avatar_url: 'http://localhost:3000/avatars/avatar-02.svg',
+  services: [
+    {
+      id: 1,
+      name: 'First appointment',
+      price_cents: 4500,
+      currency: 'EUR',
+      duration_minutes: 60,
+      location: {
+        name: 'Clínica Nutri Braga',
+        address: 'Avenida da Liberdade 120',
+        city: 'Braga',
+      },
+    },
+    {
+      id: 2,
+      name: 'Follow-up',
+      price_cents: 3000,
+      currency: 'EUR',
+      duration_minutes: 30,
+      location: { name: null, address: 'Rua do Raio 1', city: 'Porto' },
+    },
+  ],
 }
 
 const withoutAvatar = { ...withAvatar, avatar_url: null }
 
+// Looks up a <dd> by its (visually hidden) <dt> label.
+function detail(label) {
+  const term = screen.getByText(label, { selector: 'dt' })
+  return term.parentElement.querySelector('dd')
+}
+
 describe('NutritionistCard', () => {
+  it("shows the first service's name, price and location", () => {
+    render(<NutritionistCard nutritionist={withAvatar} />)
+
+    expect(detail('Service')).toHaveTextContent('First appointment')
+    expect(detail('Price')).toHaveTextContent('€45.00')
+    expect(detail('Location')).toHaveTextContent(
+      'Clínica Nutri BragaAvenida da Liberdade 120Braga',
+    )
+    expect(screen.queryByText('Follow-up')).not.toBeInTheDocument()
+  })
+
+  it('shows the address first when the location has no name', () => {
+    const [, followUp] = withAvatar.services
+    render(
+      <NutritionistCard
+        nutritionist={{ ...withAvatar, services: [followUp] }}
+      />,
+    )
+
+    const lines = [...detail('Location').children].map((el) => el.textContent)
+    expect(lines).toEqual(['Rua do Raio 1', 'Porto'])
+  })
+
+  it('shows no service details when there are no services', () => {
+    render(<NutritionistCard nutritionist={{ ...withAvatar, services: [] }} />)
+
+    expect(
+      screen.getByRole('heading', { name: 'Ana Rodrigues' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Service')).not.toBeInTheDocument()
+    expect(screen.queryByText('Price')).not.toBeInTheDocument()
+    expect(screen.queryByText('Location')).not.toBeInTheDocument()
+  })
+
   it('shows the name as a heading and the title with the licence number', () => {
     render(<NutritionistCard nutritionist={withAvatar} />)
 

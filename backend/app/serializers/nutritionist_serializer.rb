@@ -8,4 +8,6 @@ class NutritionistSerializer
   attribute :avatar_url do |nutritionist|
     nutritionist.avatar_url && "#{params[:base_url]}#{nutritionist.avatar_url}"
   end
+
+  many :services, resource: ServiceSerializer
 end

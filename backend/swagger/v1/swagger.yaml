@@ -66,12 +66,49 @@ paths:
                           type: string
                           format: uri
                           nullable: true
+                        services:
+                          type: array
+                          items:
+                            type: object
+                            properties:
+                              id:
+                                type: integer
+                              name:
+                                type: string
+                              price_cents:
+                                type: integer
+                              currency:
+                                type: string
+                              duration_minutes:
+                                type: integer
+                              location:
+                                type: object
+                                properties:
+                                  name:
+                                    type: string
+                                    nullable: true
+                                  address:
+                                    type: string
+                                  city:
+                                    type: string
+                                required:
+                                - name
+                                - address
+                                - city
+                            required:
+                            - id
+                            - name
+                            - price_cents
+                            - currency
+                            - duration_minutes
+                            - location
                       required:
                       - id
                       - name
                       - title
                       - license_number
                       - avatar_url
+                      - services
                 required:
                 - nutritionists
 servers:

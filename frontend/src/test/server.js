@@ -9,6 +9,20 @@ export const nutritionists = [
     title: 'Dietitian',
     license_number: '2963N',
     avatar_url: `${API_URL}/avatars/avatar-02.svg`,
+    services: [
+      {
+        id: 1,
+        name: 'First appointment',
+        price_cents: 4500,
+        currency: 'EUR',
+        duration_minutes: 60,
+        location: {
+          name: 'Clínica Nutri Braga',
+          address: 'Avenida da Liberdade 120',
+          city: 'Braga',
+        },
+      },
+    ],
   },
   {
     id: 2,
@@ -16,6 +30,20 @@ export const nutritionists = [
     title: 'Nutritionist',
     license_number: '2210N',
     avatar_url: null,
+    services: [
+      {
+        id: 2,
+        name: 'Sports nutrition',
+        price_cents: 6000,
+        currency: 'EUR',
+        duration_minutes: 75,
+        location: {
+          name: null,
+          address: 'Rua Nova de Santa Cruz 210',
+          city: 'Braga',
+        },
+      },
+    ],
   },
 ]
 

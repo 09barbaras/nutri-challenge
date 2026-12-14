@@ -9,7 +9,14 @@ RSpec.describe NutritionistSerializer do
     let(:nutritionist) { create(:nutritionist, avatar_url: "/avatars/avatar-02.svg") }
 
     it "returns only the public fields" do
-      expect(json.keys).to contain_exactly("id", "name", "title", "license_number", "avatar_url")
+      expect(json.keys).to contain_exactly("id", "name", "title", "license_number", "avatar_url", "services")
+    end
+
+    it "nests the services sorted by name" do
+      create(:service, nutritionist: nutritionist, name: "Sports nutrition")
+      create(:service, nutritionist: nutritionist, name: "Follow-up")
+
+      expect(json["services"].pluck("name")).to eq([ "Follow-up", "Sports nutrition" ])
     end
 
     it "returns the field values" do
