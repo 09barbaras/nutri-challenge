@@ -38,7 +38,7 @@ paths:
                 - status
   "/api/v1/nutritionists":
     get:
-      summary: Lists nutritionists sorted by name, 5 per page
+      summary: Lists nutritionists nearest to Braga first, 5 per page
       tags:
       - Nutritionists
       parameters:
@@ -83,6 +83,9 @@ paths:
                           nullable: true
                         services:
                           type: array
+                          description: Nearest to Braga first. When the nutritionist
+                            was found only through a service name, the matching services
+                            come first.
                           items:
                             type: object
                             properties:

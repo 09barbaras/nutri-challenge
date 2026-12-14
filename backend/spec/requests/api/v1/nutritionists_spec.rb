@@ -2,7 +2,7 @@ require "swagger_helper"
 
 RSpec.describe "Nutritionists", type: :request do
   path "/api/v1/nutritionists" do
-    get "Lists nutritionists sorted by name, 5 per page" do
+    get "Lists nutritionists nearest to Braga first, 5 per page" do
       tags "Nutritionists"
       produces "application/json"
       parameter name: :q, in: :query, type: :string, required: false,
@@ -26,6 +26,8 @@ RSpec.describe "Nutritionists", type: :request do
                        avatar_url: { type: :string, format: :uri, nullable: true },
                        services: {
                          type: :array,
+                         description: "Nearest to Braga first. When the nutritionist was found only " \
+                                      "through a service name, the matching services come first.",
                          items: {
                            type: :object,
                            properties: {
@@ -114,7 +116,8 @@ RSpec.describe "Nutritionists", type: :request do
           nutritionists = response.parsed_body["nutritionists"]
 
           expect(nutritionists.pluck("name")).to eq([ "Ana Costa", "João Silva" ])
-          expect(nutritionists.first["services"].pluck("name")).to eq([ "Follow-up", "Joao's method" ])
+          # Ana is found only through "Joao's method", so it comes first.
+          expect(nutritionists.first["services"].pluck("name")).to eq([ "Joao's method", "Follow-up" ])
         end
       end
 
@@ -172,6 +175,47 @@ RSpec.describe "Nutritionists", type: :request do
           )
         end
       end
+    end
+  end
+
+  describe "service order on each card" do
+    def location_at(city, lng, lat)
+      create(:location, city:, coords: RGeo::Geographic.spherical_factory(srid: 4326).point(lng, lat))
+    end
+
+    let(:braga) { location_at("Braga", -8.4220, 41.5470) }
+    let(:porto) { location_at("Porto", -8.6291, 41.1579) }
+    let(:lisboa) { location_at("Lisboa", -9.1393, 38.7223) }
+
+    def services_of(name, q: nil)
+      get "/api/v1/nutritionists", params: { q: }
+      response.parsed_body["nutritionists"].find { |n| n["name"] == name }["services"]
+                                           .map { |s| "#{s["name"]}@#{s["location"]["city"]}" }
+    end
+
+    before do
+      nutritionist = create(:nutritionist, name: "Ana Sport")
+      create(:service, nutritionist:, name: "First appointment", location: porto)
+      create(:service, nutritionist:, name: "Sports nutrition", location: lisboa)
+      create(:service, nutritionist:, name: "Weight management", location: braga)
+    end
+
+    it "lists services nearest to Braga first when there is no term" do
+      expect(services_of("Ana Sport")).to eq(
+        [ "Weight management@Braga", "First appointment@Porto", "Sports nutrition@Lisboa" ]
+      )
+    end
+
+    it "lists the matching services first when found only through a service name" do
+      expect(services_of("Ana Sport", q: "nutrition")).to eq(
+        [ "Sports nutrition@Lisboa", "Weight management@Braga", "First appointment@Porto" ]
+      )
+    end
+
+    it "lists services nearest first when the name matched, even if a service matched too" do
+      expect(services_of("Ana Sport", q: "sport")).to eq(
+        [ "Weight management@Braga", "First appointment@Porto", "Sports nutrition@Lisboa" ]
+      )
     end
   end
 

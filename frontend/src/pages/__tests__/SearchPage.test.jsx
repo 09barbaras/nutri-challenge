@@ -258,6 +258,36 @@ describe('SearchPage', () => {
     expect(screen.queryByText('No nutritionists found')).not.toBeInTheDocument()
   })
 
+  it('opens each card on its new first service after a new search', async () => {
+    const [first, followUp] = [
+      { ...nutritionists[0].services[0], id: 1, name: 'First appointment' },
+      { ...nutritionists[0].services[0], id: 2, name: 'Follow-up' },
+    ]
+    server.use(
+      http.get(url, ({ request }) => {
+        const q = new URL(request.url).searchParams.get('q')
+        // The API puts the matching service first.
+        const services = q === 'follow' ? [followUp, first] : [first, followUp]
+        return HttpResponse.json({
+          nutritionists: [{ ...nutritionists[0], services }],
+          meta: onePage(1),
+        })
+      }),
+    )
+    renderWithQuery(<SearchPage />)
+    expect(
+      await screen.findByRole('combobox', { name: 'Service' }),
+    ).toHaveDisplayValue('First appointment')
+
+    searchFor('follow')
+
+    await vi.waitFor(() =>
+      expect(
+        screen.getByRole('combobox', { name: 'Service' }),
+      ).toHaveDisplayValue('Follow-up'),
+    )
+  })
+
   it('keeps the old results, dimmed, while a new search loads', async () => {
     renderWithQuery(<SearchPage />)
     await screen.findByRole('heading', { name: 'Ana Rodrigues' })

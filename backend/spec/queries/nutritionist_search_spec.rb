@@ -62,4 +62,73 @@ RSpec.describe NutritionistSearch do
   it "returns no one when nothing matches" do
     expect(search("xyz")).to be_empty
   end
+
+  describe "distance from Braga" do
+    def location_at(city, lng, lat)
+      create(:location, city:, coords: RGeo::Geographic.spherical_factory(srid: 4326).point(lng, lat))
+    end
+
+    let(:braga) { location_at("Braga", -8.4220, 41.5470) }
+    let(:porto) { location_at("Porto", -8.6291, 41.1579) }
+    let(:lisboa) { location_at("Lisboa", -9.1393, 38.7223) }
+
+    # Fresh nutritionists, so the ones above (at the factory's Braga
+    # point) don't get in the way.
+    before { Nutritionist.destroy_all }
+
+    def nutritionist(name, *services)
+      create(:nutritionist, name:).tap do |n|
+        services.each { |service_name, location| create(:service, nutritionist: n, name: service_name, location:) }
+      end
+    end
+
+    it "sorts nearest first, by the nearest of each nutritionist's services" do
+      lisbon = nutritionist("Alice", [ "First appointment", lisboa ])
+      oporto = nutritionist("Bruno", [ "First appointment", porto ])
+      both = nutritionist("Zé", [ "First appointment", lisboa ], [ "Follow-up", braga ])
+
+      expect(search(nil)).to eq([ both, oporto, lisbon ])
+    end
+
+    it "breaks distance ties by name" do
+      carla = nutritionist("Carla", [ "First appointment", braga ])
+      bia = nutritionist("Bia", [ "Follow-up", braga ])
+
+      expect(search(nil)).to eq([ bia, carla ])
+    end
+
+    it "puts nutritionists with no services last" do
+      none = nutritionist("Aaron")
+      far = nutritionist("Zoe", [ "First appointment", lisboa ])
+
+      expect(search(nil)).to eq([ far, none ])
+      expect(search("a")).to eq([ far, none ])
+    end
+
+    it "measures to the nearest matching service when the term matches a service" do
+      ana = nutritionist("Ana", [ "Follow-up", lisboa ], [ "First appointment", braga ])
+      rui = nutritionist("Rui", [ "Follow-up", porto ])
+
+      expect(search(nil)).to eq([ ana, rui ])
+      expect(search("follow")).to eq([ rui, ana ])
+    end
+
+    it "measures to the nearest of all services when only the name matches" do
+      silva = nutritionist("Ana Silva", [ "Follow-up", lisboa ], [ "First appointment", braga ])
+      other = nutritionist("Rui Silva", [ "Follow-up", porto ])
+
+      expect(search("silva")).to eq([ silva, other ])
+    end
+
+    it "measures to the nearest of all services when both the name and a service match" do
+      zara = nutritionist("Zara Sport", [ "Sports nutrition", lisboa ], [ "First appointment", porto ])
+      rui = nutritionist("Rui", [ "Sports nutrition", lisboa ], [ "First appointment", braga ])
+      miguel = nutritionist("Miguel", [ "Sports nutrition", braga ], [ "First appointment", lisboa ])
+
+      # Miguel: matching service in Braga. Zara: name matched, nearest
+      # service in Porto. Rui: matching service in Lisboa. (Measured to
+      # her matching service, Zara would tie with Rui and sort after him.)
+      expect(search("sport")).to eq([ miguel, zara, rui ])
+    end
+  end
 end
