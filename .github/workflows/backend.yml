@@ -34,5 +34,6 @@ jobs:
           bundler-cache: true # caches installed gems
       - run: bin/rubocop
       - run: bin/brakeman --no-pager
-      - run: bin/rails db:prepare
+      # Loads the schema only; db:prepare would also seed a new database.
+      - run: bin/rails db:test:prepare
       - run: bundle exec rspec
