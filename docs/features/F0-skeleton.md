@@ -1,6 +1,6 @@
 # F0 — Project skeleton
 
-Status: **task list approved** · One branch and PR per sub-step:
+Status: **done once the F0.5 PR is merged** · One branch and PR per sub-step:
 `f0.1-rails-api`, `f0.2-react-app`, `f0.3-connect`, `f0.4-tailwind`,
 `f0.5-docker`, each branched from `main` after the previous one is merged.
 CI arrives with the app it checks, so every PR is checked from the first.
@@ -157,7 +157,9 @@ Open `http://localhost:5173` → "API: ok".
 
 ## Done when
 
-- [ ] Every F0.x check above passes and is shown with its output
-- [ ] `docker compose up` on a clean checkout → "API: ok" at `localhost:5173`
+- [x] Every F0.x check above passes and is shown with its output
+- [x] `docker compose up` on a clean checkout → "API: ok" at `localhost:5173`
+  (local-only files are kept out of the images by `.dockerignore`)
 - [ ] Backend and frontend workflows green on every sub-step PR
+  (F0.1–F0.4 green; F0.5 pending its PR)
 - [ ] All five sub-step PRs merged to `main` with your approval
