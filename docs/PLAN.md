@@ -35,9 +35,9 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 
 | # | Topic | Answer / decision |
 | --- | --- | --- |
-| Q1 | One pending request per guest | **Applies across all nutritionists.** We choose how to handle the old one. **Current direction:** the old pending request(s) become `cancelled`, with **no email**; the success message in the modal warns "Your previous pending request with X was cancelled." *To be finalised in F2 grilling.* |
+| Q1 | One pending request per guest | **Applies across all nutritionists.** **Settled in F2:** the old pending request(s) become `cancelled`, with **no email**; the success screen confirms the new request, then adds "This replaces your pending request with X (date)." |
 | Q2 | Online services | **Not considered by them; the mockup is just an example. Out of core scope.** Every service has a location. *Optional, last (F6) if time is left:* online services, **excluded from location searches**. |
-| Q3 | Free date/time vs slots | **Our call. To be decided in F2 grilling**, aiming for the best UX within limited time. Options: free date+time picker with validation; free date + fixed time grid (e.g. 30-min steps within fixed hours); real availability (working hours + taken slots greyed out). |
+| Q3 | Free date/time vs slots | **Settled in F2:** a date (`react-day-picker`) plus a fixed 30-min time grid. Weekdays only, from 09:00, must end by 19:00, up to 6 months ahead. No availability calendar; taken slots are caught at submit (Q-G). |
 | Q4 | What the nutritionist page shows | **Our call. To be decided in F3 grilling.** Options: (a) all future requests with status filter pills (Pending / Accepted / Rejected / All); (b) a Pending view plus an "Answered" tab; (c) future requests plus a "History" of past ones. "History" can mean past, answered or both, so this needs pinning down. |
 
 ## 2b. Technical points still open (settle in feature grilling)
@@ -45,12 +45,12 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | # | Point | Recommendation | Settled in |
 | --- | --- | --- | --- |
 | Q-A | TypeScript or JavaScript | **Settled: JavaScript (JSX).** The brief only requires a JS framework; Oxlint (the Vite template's linter) and Prettier cover code quality | F0 ✅ |
-| Q-B | `citext` for emails | Drop it; use Rails `normalizes :guest_email` (strip + downcase) and a plain string | F2 |
+| Q-B | `citext` for emails | **Settled:** no `citext`; `patients.email` is a plain string with `normalizes :email` (strip + downcase) and a unique index | F2 ✅ |
 | Q-C | `btree_gist` exclusion constraint (no overlapping *accepted* requests at DB level) | Keep: one migration line, a strong DB-design point | F3.3 |
-| Q-D | Race on create (same email, two submissions at once) | Advisory lock per email inside the transaction; the unique index is a safety net → 409 | F2.4 |
+| Q-D | Race on create (same email, two submissions at once) | **Settled:** `Patient.create_or_find_by!`, then a row lock on the patient (`lock!`) inside the transaction; the partial unique index is a safety net → 409 | F2.5 ✅ |
 | Q-E | Email idempotency | `notified_at:timestamptz` on `appointment_requests`; `NotifyGuestJob` locks the row → skips if `notified_at` is set → `deliver_now` → sets `notified_at`; Sidekiq retries. At-least-once is the accepted trade-off | F3.4 |
 | Q-F | Rails in Docker or locally | **Settled: hybrid.** Develop locally with Postgres in Docker; compose also runs `api` and `frontend` (and later `redis`/`sidekiq`) so reviewers can just run `docker compose up` | F0 ✅ |
-| Q-G | Request for a slot already accepted | Block at creation with 422 "slot unavailable" | F2.3 |
+| Q-G | Request for a slot already accepted | **Settled:** 422 "This time is no longer available" on overlap (`[)`) with an accepted request; pending overlaps allowed | F2.6 ✅ |
 | Q-H | Permission scoping | Accept/reject nested under the nutritionist; another nutritionist's request → 404; covered by request specs | F3 |
 | Q-I | JSON serialization approach | **Settled: Alba.** Clean DSL for the nested nutritionist → services → location shape and computed fields like `distance_km` | F1 ✅ |
 | Q-J | Language selector: placement and form | Options: EN/PT toggle in the header, a dropdown in the footer, or browser detection only with no visible selector | F4 |
@@ -61,7 +61,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 
 ```
 backend/                   Rails API-only app (own Gemfile, Dockerfile, CI job)
-  app/models/              nutritionist, location, service, appointment_request
+  app/models/              nutritionist, location, service, patient, appointment_request
   app/queries/             nutritionist_search.rb  (+ search/elastic_adapter.rb later)
   app/services/            appointment_requests/create.rb, accept.rb, reject.rb
   app/services/            geo/resolve_origin.rb   (query string → lat/lng, falls back to Braga)
@@ -98,12 +98,15 @@ services             id, nutritionist_id FK, location_id FK, name,
                      UNIQUE (nutritionist_id, name)
                      idx: trigram on unaccent(name), nutritionist_id, location_id
 
-appointment_requests id, nutritionist_id FK, service_id FK, guest_name, guest_email,
+patients             id, name, email, timestamps
+                     UNIQUE email (stored normalised: strip + downcase)
+
+appointment_requests id, patient_id FK, nutritionist_id FK, service_id FK,
                      starts_at:timestamptz, ends_at:timestamptz,
-                     status enum (pending|accepted|rejected|cancelled),
-                     answered_at, notified_at, locale, timestamps
+                     status Postgres enum (pending|accepted|rejected|cancelled),
+                     answered_at, notified_at, timestamps                  (locale added in F4)
                      CHECK ends_at > starts_at
-                     UNIQUE INDEX (guest_email) WHERE status='pending'      ← one pending per guest, DB-enforced
+                     UNIQUE INDEX (patient_id) WHERE status='pending'       ← one pending per guest, DB-enforced
                      EXCLUDE USING gist (nutritionist_id WITH =, tstzrange(starts_at,ends_at) WITH &&)
                           WHERE status='accepted'                           ← pending Q-C
                      idx: (nutritionist_id, status, starts_at)
@@ -115,7 +118,7 @@ Notes:
 - `nutritionist_id` is denormalised on `appointment_requests` because the nutritionist page and the overlap rule both query by it. A validation ensures it matches `service.nutritionist_id`.
 - The card's **service dropdown** switches the price and the location shown.
 - There is no `website_url`: the "Website" button is the non-functional "Personal Page" placeholder.
-- guest_email and guest_name vs patients table TBD. Could be a patient table because this could evolve in a way for patients to login and manage their appointments. This needs to scale.
+- **Guests are `patients`** (found or created by email; the name is updated to the newest one typed), so patient login can come later without a data change.
 - **Auto-rejected requests also get the "rejected" email.** Cancelled ones (Q1) get none.
 
 ### API
@@ -124,7 +127,7 @@ Notes:
 | --- | --- | --- |
 | GET | `/api/v1/nutritionists?q=&location=&page=` (or `lat=&lng=`) | Search. Returns `origin` (`{name, lat, lng, fallback}`), nutritionists with services, location and `distance_km`, and `meta: {page, pages, count, series}` |
 | GET | `/api/v1/nutritionists` | Used by the impersonation picker |
-| POST | `/api/v1/appointment_requests` | `{service_id, guest_name, guest_email, starts_at, locale}` → 201 (plus `cancelled_previous` info) / 422 |
+| POST | `/api/v1/appointment_requests` | `{service_id, guest_name, guest_email, starts_at}` → 201 (plus `replaced: {nutritionist_name, starts_at}` or `null`) / 422 / 409 |
 | GET | `/api/v1/nutritionists/:id/appointment_requests?…` | Nutritionist view (filters depend on Q4) |
 | PATCH | `/api/v1/nutritionists/:nid/appointment_requests/:id/accept` · `/reject` | Decisions; 404 if not theirs, 409 if not pending |
 
@@ -175,20 +178,22 @@ A guest finds nutritionists by name/service and location, nearest first. Core (F
 
 A guest asks for an appointment from a card. **Tests first** for the domain rules.
 
+**Task list and decisions: [`docs/features/F2-request-appointment.md`](features/F2-request-appointment.md).**
+
 | Sub-step | Delivers |
 | --- | --- |
-| **F2.1 Modal & create** | Table `appointment_requests`. Wires the card's **Schedule appointment** button (an `aria-disabled` placeholder since F1.2). The modal opens from a card with the selected service preselected. Fields: name, email, date and time (**UX per Q3**). `POST /api/v1/appointment_requests` → 201 creates a `pending` request / 422 with inline errors. Success state: "Request sent…" |
-| **F2.2 One pending per guest** | Per Q1: the guest's existing pending request(s) become `cancelled` (no email) and the success state warns about it. Partial unique index on `guest_email` where pending |
-| **F2.3 Slot already accepted** | Block at creation with 422 "slot unavailable" (Q-G) |
-| **F2.4 Race protection** | Two submissions at once for the same email (Q-D) |
+| **F2.1 Create API** | Tables `patients` and `appointment_requests` (status enum, `answered_at`, `notified_at`). `POST /api/v1/appointment_requests` → 201 `pending` / 422. Grid rules checked server-side. Checked in Swagger |
+| **F2.2 Modal** | Wires the card's **Schedule appointment** button. The modal opens with the selected service fixed. Name, email, date, time (free inputs for now), all required; 422 inline; success "Request sent to …" |
+| **F2.3 Day picker + time grid** | `react-day-picker` (weekdays, today to 6 months) and the 30-min grid (from 09:00, ends by 19:00, past slots hidden) |
+| **F2.4 Replace pending** | Per Q1: the patient's pending request(s) become `cancelled` (no email); `replaced` in the 201 and "This replaces…" on the success screen. Partial unique index on `patient_id` where pending |
+| **F2.5 Race protection** | `create_or_find_by!` + patient row lock (Q-D); index violation → 409 |
+| **F2.6 Slot already accepted** | 422 on overlap with an accepted request (Q-G); seeds add accepted requests to try it |
 
-**Validations:** name required (≤ 100 characters); email valid and normalised (Q-B); `starts_at` in the future (plus the Q3 rules); the service exists; `ends_at` = start + duration.
+**Validations:** name required (≤ 100 characters); email valid and normalised (Q-B); `starts_at` on the grid (Q3); the service exists; `ends_at` = start + duration.
 
-**Edge cases:** double submit; the same guest with the same or another nutritionist; earlier accepted requests don't block a new one; email casing; the modal's Escape, overlay click and focus trap; values kept after a 422.
+**Edge cases:** double submit; the same guest with the same or another nutritionist; earlier accepted requests don't block a new one; email casing; a returning guest with a new name; today with no slots left; the modal's Escape, overlay click and focus; values kept after a 422.
 
-**Open for grilling:** Q1, Q3, Q-B, Q-D, Q-G; guest columns vs a patients table (§3 notes).
-
-**AC:** only one pending request per email afterwards; 422 errors are shown inline.
+**AC:** only one pending request per email afterwards; 422 errors are shown inline; an accepted slot can't be requested.
 
 ### F3 — Answer request (match mockup 2)
 
@@ -274,7 +279,7 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 
 1. F0 skeleton ✅
 2. F1 Search (F1.1 → F1.8)
-3. F2 Request appointment (F2.1 → F2.4)
+3. F2 Request appointment (F2.1 → F2.6)
 4. F3 Answer request (F3.1 → F3.4) → **submittable** (README kept current along the way)
 5. F1.9 location input, F1.10 crosshair (extra mile)
 6. F4 i18n, F5 Elasticsearch (time permitting)
