@@ -19,7 +19,7 @@ function SearchBar({ term = '', onSearch }) {
         <input
           type="search"
           aria-label="Name or service"
-          placeholder="Name, service, online appointment…"
+          placeholder="Name, service…"
           value={value}
           onChange={(event) => setValue(event.target.value)}
           className="h-11 min-w-0 rounded-card md:flex-1 bg-surface px-5 text-sm text-ink placeholder:text-placeholder"

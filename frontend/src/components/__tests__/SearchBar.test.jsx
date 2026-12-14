@@ -7,13 +7,10 @@ function input() {
 }
 
 describe('SearchBar', () => {
-  it('shows the name input with the mockup placeholder and a Search button', () => {
+  it('shows the name input with its placeholder and a Search button', () => {
     render(<SearchBar onSearch={() => {}} />)
 
-    expect(input()).toHaveAttribute(
-      'placeholder',
-      'Name, service, online appointment…',
-    )
+    expect(input()).toHaveAttribute('placeholder', 'Name, service…')
     expect(screen.getByRole('button', { name: 'Search' })).toBeInTheDocument()
   })
 
