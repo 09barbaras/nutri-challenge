@@ -1,7 +1,8 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { useSearchParams } from 'react-router'
+import { Navigate, useSearchParams } from 'react-router'
 import { getNutritionists } from '../api/client.js'
 import NutritionistCard from '../components/NutritionistCard'
+import Pagination from '../components/Pagination'
 import SearchBar from '../components/SearchBar'
 
 // Same box as NutritionistCard, with grey blocks where its content goes.
@@ -34,12 +35,12 @@ function Message({ children }) {
   )
 }
 
-function Results({ q }) {
+function Results({ q, page, hrefFor }) {
   // keepPreviousData: during a new search the old results stay (dimmed)
   // instead of falling back to the skeletons.
   const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
-    queryKey: ['nutritionists', { q }],
-    queryFn: () => getNutritionists({ q }),
+    queryKey: ['nutritionists', { q, page }],
+    queryFn: () => getNutritionists({ q, page }),
     placeholderData: keepPreviousData,
   })
 
@@ -72,6 +73,12 @@ function Results({ q }) {
     )
   }
 
+  // A ?page= past the last page (an old link, fewer results now) goes
+  // to page 1 instead of an empty list.
+  if (data.meta.page > data.meta.pages) {
+    return <Navigate to={hrefFor(1)} replace />
+  }
+
   if (data.nutritionists.length === 0) {
     return (
       <Message>
@@ -97,19 +104,43 @@ function Results({ q }) {
           </li>
         ))}
       </ul>
+      <div className="mt-8">
+        <Pagination
+          page={data.meta.page}
+          pages={data.meta.pages}
+          series={data.meta.series}
+          hrefFor={hrefFor}
+        />
+      </div>
     </div>
   )
 }
 
+// ?page= as a page number; missing or invalid means 1.
+function pageFrom(searchParams) {
+  const page = Number.parseInt(searchParams.get('page'), 10)
+  return page >= 1 ? page : 1
+}
+
 // The green band holds the search controls (name in F1.6, location in
-// F1.8, crosshair in F1.9). The term lives in ?q=, so reload and the
-// back button keep the search.
+// F1.8, crosshair in F1.9). The term lives in ?q= and the page in
+// ?page=, so reload and the back button keep both.
 function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const q = searchParams.get('q') ?? ''
+  const page = pageFrom(searchParams)
 
+  // A new search starts again at page 1 (no ?page=).
   function search(term) {
     setSearchParams(term ? { q: term } : {})
+  }
+
+  // The current search at another page; page 1 leaves ?page= out.
+  function hrefFor(target) {
+    const params = new URLSearchParams(searchParams)
+    if (target > 1) params.set('page', target)
+    else params.delete('page')
+    return { search: params.size ? `?${params}` : '' }
   }
 
   return (
@@ -124,7 +155,7 @@ function SearchPage() {
         </div>
       </div>
       <div className="mx-auto max-w-page px-4 py-6">
-        <Results q={q} />
+        <Results q={q} page={page} hrefFor={hrefFor} />
       </div>
     </>
   )

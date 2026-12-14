@@ -1,10 +1,10 @@
-import { fireEvent, screen } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { useLocation } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { API_URL } from '../../api/client.js'
 import { renderWithQuery } from '../../test/render.jsx'
-import { nutritionists, server } from '../../test/server.js'
+import { nutritionists, onePage, server } from '../../test/server.js'
 import SearchPage from '../SearchPage'
 
 const url = `${API_URL}/api/v1/nutritionists`
@@ -20,11 +20,31 @@ function recordQueries() {
   server.use(
     http.get(url, ({ request }) => {
       queries.push(new URL(request.url).searchParams.get('q'))
-      return HttpResponse.json({ nutritionists })
+      return HttpResponse.json({ nutritionists, meta: onePage(2) })
     }),
   )
   return queries
 }
+
+// Serves page `page` of 3, recording the ?page= each request sent.
+function recordPages() {
+  const pages = []
+  server.use(
+    http.get(url, ({ request }) => {
+      const sent = new URL(request.url).searchParams.get('page')
+      pages.push(sent)
+      const page = Number(sent ?? 1)
+      const series = [1, 2, 3].map((n) => (n === page ? { current: n } : n))
+      return HttpResponse.json({
+        nutritionists: page <= 3 ? nutritionists : [],
+        meta: { page, pages: 3, count: 12, series },
+      })
+    }),
+  )
+  return pages
+}
+
+const noOne = { nutritionists: [], meta: onePage(0) }
 
 function searchFor(term) {
   fireEvent.change(screen.getByRole('searchbox', { name: 'Name or service' }), {
@@ -68,7 +88,7 @@ describe('SearchPage', () => {
   })
 
   it('shows an empty state when there are no nutritionists', async () => {
-    server.use(http.get(url, () => HttpResponse.json({ nutritionists: [] })))
+    server.use(http.get(url, () => HttpResponse.json(noOne)))
 
     renderWithQuery(<SearchPage />)
 
@@ -82,7 +102,7 @@ describe('SearchPage', () => {
   })
 
   it('suggests another term when a search finds no one', async () => {
-    server.use(http.get(url, () => HttpResponse.json({ nutritionists: [] })))
+    server.use(http.get(url, () => HttpResponse.json(noOne)))
 
     renderWithQuery(<SearchPage />, { route: '/?q=xyz' })
 
@@ -135,6 +155,107 @@ describe('SearchPage', () => {
     searchFor('   ')
 
     expect(screen.getByTestId('url-search')).toBeEmptyDOMElement()
+  })
+
+  it('shows the page links under the results', async () => {
+    recordPages()
+
+    renderWithQuery(<SearchPage />)
+
+    const nav = await screen.findByRole('navigation', { name: 'Pagination' })
+    expect(nav).toHaveTextContent('123')
+  })
+
+  it('shows no page links when no one matches', async () => {
+    server.use(http.get(url, () => HttpResponse.json(noOne)))
+
+    renderWithQuery(<SearchPage />, { route: '/?q=xyz' })
+
+    await screen.findByText('No nutritionists found')
+    expect(
+      screen.queryByRole('navigation', { name: 'Pagination' }),
+    ).not.toBeInTheDocument()
+  })
+
+  it('fetches the ?page= from the URL', async () => {
+    const pages = recordPages()
+
+    renderWithQuery(<SearchPage />, { route: '/?q=follow&page=2' })
+
+    const nav = await screen.findByRole('navigation', { name: 'Pagination' })
+    expect(pages).toEqual(['2'])
+    expect(within(nav).getByText('2')).toHaveAttribute('aria-current', 'page')
+  })
+
+  it('puts the clicked page in ?page=, keeping ?q=', async () => {
+    const pages = recordPages()
+    renderWithQuery(
+      <>
+        <SearchPage />
+        <Search />
+      </>,
+      { route: '/?q=follow' },
+    )
+    const nav = await screen.findByRole('navigation', { name: 'Pagination' })
+
+    fireEvent.click(within(nav).getByRole('link', { name: '2' }))
+
+    expect(screen.getByTestId('url-search')).toHaveTextContent(
+      '?q=follow&page=2',
+    )
+    await vi.waitFor(() => expect(pages).toEqual([null, '2']))
+  })
+
+  it('drops ?page= when going back to page 1', async () => {
+    const pages = recordPages()
+    renderWithQuery(
+      <>
+        <SearchPage />
+        <Search />
+      </>,
+      { route: '/?q=follow&page=2' },
+    )
+    const nav = await screen.findByRole('navigation', { name: 'Pagination' })
+
+    fireEvent.click(within(nav).getByRole('link', { name: '1' }))
+
+    expect(screen.getByTestId('url-search')).toHaveTextContent('?q=follow')
+    await vi.waitFor(() => expect(pages).toEqual(['2', null]))
+  })
+
+  it('drops ?page= on a new search', async () => {
+    const pages = recordPages()
+    renderWithQuery(
+      <>
+        <SearchPage />
+        <Search />
+      </>,
+      { route: '/?q=follow&page=2' },
+    )
+    await screen.findByRole('navigation', { name: 'Pagination' })
+
+    searchFor('ana')
+
+    expect(screen.getByTestId('url-search')).toHaveTextContent('?q=ana')
+    await vi.waitFor(() => expect(pages).toEqual(['2', null]))
+  })
+
+  it('goes to page 1 when ?page= is past the last page', async () => {
+    const pages = recordPages()
+    renderWithQuery(
+      <>
+        <SearchPage />
+        <Search />
+      </>,
+      { route: '/?q=follow&page=9' },
+    )
+
+    await vi.waitFor(() =>
+      expect(screen.getByTestId('url-search')).toHaveTextContent('?q=follow'),
+    )
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+    expect(pages).toEqual(['9', null])
+    expect(screen.queryByText('No nutritionists found')).not.toBeInTheDocument()
   })
 
   it('keeps the old results, dimmed, while a new search loads', async () => {
