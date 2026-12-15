@@ -83,6 +83,35 @@ nutritionists.each do |attrs|
   end
 end
 
+# Accepted requests on the next two weekdays (Lisbon), so "This time is no
+# longer available" can be tried before nutritionists can accept (F3).
+# Keyed by patient + start: a later run adds new upcoming ones and leaves
+# the older ones as history.
+seed_patients = (1..3).map do |n|
+  Patient.find_or_create_by!(email: "seed-guest-#{n}@example.com") { |patient| patient.name = "Seed Guest #{n}" }
+end
+
+next_weekdays = (Date.current + 1..).lazy.reject { |day| day.saturday? || day.sunday? }.first(2)
+
+[
+  [ "1847N", seed_patients[0], next_weekdays[0], 10 ],
+  [ "1847N", seed_patients[1], next_weekdays[1], 14 ],
+  [ "2210N", seed_patients[2], next_weekdays[0], 10 ],
+  [ "2210N", seed_patients[0], next_weekdays[1], 14 ]
+].each do |license_number, patient, day, hour|
+  service = Nutritionist.find_by!(license_number:).services.order(:id).first
+  starts_at = Time.zone.local(day.year, day.month, day.day, hour)
+
+  AppointmentRequest.find_or_create_by!(patient:, starts_at:) do |request|
+    request.service = service
+    request.nutritionist = service.nutritionist
+    request.ends_at = starts_at + service.duration_minutes.minutes
+    request.status = :accepted
+    request.answered_at = Time.current
+  end
+end
+
 puts "Nutritionists: #{Nutritionist.count}"
 puts "Locations: #{Location.count}"
 puts "Services: #{Service.count}"
+puts "Accepted requests: #{AppointmentRequest.accepted.count}"
