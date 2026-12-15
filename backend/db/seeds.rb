@@ -91,7 +91,7 @@ seed_patients = (1..3).map do |n|
   Patient.find_or_create_by!(email: "seed-guest-#{n}@example.com") { |patient| patient.name = "Seed Guest #{n}" }
 end
 
-next_weekdays = (Date.current + 1..).lazy.reject { |day| day.saturday? || day.sunday? }.first(2)
+next_weekdays = (Date.current + 1..).lazy.reject { |day| day.saturday? || day.sunday? }.first(5)
 
 [
   [ "1847N", seed_patients[0], next_weekdays[0], 10 ],
@@ -111,7 +111,40 @@ next_weekdays = (Date.current + 1..).lazy.reject { |day| day.saturday? || day.su
   end
 end
 
+# Pending requests for the nutritionist pages (F3), on the 3rd to 5th
+# weekdays so none overlaps the accepted ones above. 1847N gets enough for
+# 3 carousel pages, an overlapping group of 3 (accepting one rejects the
+# other two), a back-to-back pair (accepting one keeps the other) and one
+# already past (hidden). Each guest has one pending request, found by
+# patient: a later run moves it to the new dates instead of adding one.
+previous_weekday = (Date.current - 1).downto(Date.current - 7).find { |day| !day.saturday? && !day.sunday? }
+w2, w3, w4 = next_weekdays.last(3)
+
+[
+  [ 4, "1847N", "First appointment", w2, 10, 0 ],
+  [ 5, "1847N", "Sports nutrition", w2, 10, 0 ],
+  [ 6, "1847N", "Follow-up", w2, 10, 30 ],
+  [ 7, "1847N", "First appointment", w2, 14, 0 ],
+  [ 8, "1847N", "First appointment", w2, 15, 0 ],
+  [ 9, "1847N", "Follow-up", w3, 9, 0 ],
+  [ 10, "1847N", "First appointment", w4, 11, 0 ],
+  [ 11, "1847N", "First appointment", previous_weekday, 10, 0 ],
+  [ 12, "2210N", "Sports nutrition", w3, 10, 0 ],
+  [ 13, "2210N", "Sports nutrition", w4, 15, 0 ],
+  [ 14, "4421N", "Follow-up", w2, 9, 0 ]
+].each do |n, license_number, service_name, day, hour, minute|
+  patient = Patient.find_or_create_by!(email: "seed-guest-#{n}@example.com") { |guest| guest.name = "Seed Guest #{n}" }
+  service = Nutritionist.find_by!(license_number:).services.find_by!(name: service_name)
+  starts_at = Time.zone.local(day.year, day.month, day.day, hour, minute)
+
+  AppointmentRequest.pending.find_or_initialize_by(patient:).update!(
+    service:, nutritionist: service.nutritionist,
+    starts_at:, ends_at: starts_at + service.duration_minutes.minutes
+  )
+end
+
 puts "Nutritionists: #{Nutritionist.count}"
 puts "Locations: #{Location.count}"
 puts "Services: #{Service.count}"
 puts "Accepted requests: #{AppointmentRequest.accepted.count}"
+puts "Pending requests: #{AppointmentRequest.pending.count}"
