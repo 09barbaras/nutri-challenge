@@ -12,11 +12,12 @@ RSpec.describe NutritionistSerializer do
       expect(json.keys).to contain_exactly("id", "name", "title", "license_number", "avatar_url", "services")
     end
 
-    it "nests the services sorted by name" do
+    # The order comes from NutritionistSearch (nearest first), not the serializer.
+    it "nests the services" do
       create(:service, nutritionist: nutritionist, name: "Sports nutrition")
       create(:service, nutritionist: nutritionist, name: "Follow-up")
 
-      expect(json["services"].pluck("name")).to eq([ "Follow-up", "Sports nutrition" ])
+      expect(json["services"].pluck("name")).to contain_exactly("Follow-up", "Sports nutrition")
     end
 
     it "returns the field values" do
