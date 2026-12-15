@@ -52,9 +52,30 @@ export function onePage(count) {
   return { page: 1, pages: 1, count, series: [{ current: 1 }] }
 }
 
+// GET /api/v1/nutritionists/picker: one busy nutritionist, one with none.
+export const pickerNutritionists = [
+  {
+    id: 1,
+    name: 'Ana Rodrigues',
+    title: 'Dietitian',
+    pending_count: 2,
+    avatar_url: `${API_URL}/avatars/avatar-02.svg`,
+  },
+  {
+    id: 2,
+    name: 'Rui Almeida',
+    title: 'Nutritionist',
+    pending_count: 0,
+    avatar_url: null,
+  },
+]
+
 // Default handlers; a test overrides one with server.use(...).
 export const server = setupServer(
   http.get(`${API_URL}/api/v1/nutritionists`, () =>
     HttpResponse.json({ nutritionists, meta: onePage(2) }),
+  ),
+  http.get(`${API_URL}/api/v1/nutritionists/picker`, () =>
+    HttpResponse.json({ nutritionists: pickerNutritionists }),
   ),
 )

@@ -1,7 +1,12 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { API_URL, getNutritionists } from '../client.js'
-import { nutritionists, onePage, server } from '../../test/server.js'
+import { API_URL, getNutritionistPicker, getNutritionists } from '../client.js'
+import {
+  nutritionists,
+  onePage,
+  pickerNutritionists,
+  server,
+} from '../../test/server.js'
 
 describe('getNutritionists', () => {
   it('returns the nutritionists from the API', async () => {
@@ -65,6 +70,25 @@ describe('getNutritionists', () => {
 
     await expect(getNutritionists()).rejects.toThrow(
       'GET /api/v1/nutritionists failed with 500',
+    )
+  })
+})
+
+describe('getNutritionistPicker', () => {
+  it('returns every nutritionist with their pending count', async () => {
+    await expect(getNutritionistPicker()).resolves.toEqual(pickerNutritionists)
+  })
+
+  it('throws when the API fails', async () => {
+    server.use(
+      http.get(
+        `${API_URL}/api/v1/nutritionists/picker`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    )
+
+    await expect(getNutritionistPicker()).rejects.toThrow(
+      'GET /api/v1/nutritionists/picker failed with 500',
     )
   })
 })
