@@ -1,6 +1,6 @@
 # F1 — Search (match mockup 1)
 
-Status: **task list for approval** · One branch and PR per sub-step:
+Status: **core done** (F1.1–F1.8); F1.9 and F1.10 are extra mile, still to do · One branch and PR per sub-step:
 `f1.1-layout`, `f1.2-nutritionists-list`, `f1.3-postgis`,
 `f1.4-services-locations`, `f1.5-service-dropdown`, `f1.6-name-filter`,
 `f1.7-pagination`, `f1.8-braga-distance`, each branched from `main`
@@ -216,8 +216,8 @@ you, with distances; deny → inline message.
 
 ## Done when
 
-- [ ] Every F1.x check above passes and is shown with its output
-- [ ] Side-by-side with mockup 1 at 1280px, differences only as listed
-- [ ] Backend and frontend workflows green on every sub-step PR
-- [ ] F1.1–F1.8 PRs merged to `main` with your approval (F1.9 and
+- [x] Every F1.x check above passes and is shown with its output (F1.1–F1.8)
+- [x] Side-by-side with mockup 1 at 1280px, differences only as listed
+- [x] Backend and frontend workflows green on every sub-step PR
+- [x] F1.1–F1.8 PRs merged to `main` with your approval (F1.9 and
       F1.10 after F3)
