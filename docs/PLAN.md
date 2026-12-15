@@ -47,7 +47,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Q-A | TypeScript or JavaScript | **Settled: JavaScript (JSX).** The brief only requires a JS framework; Oxlint (the Vite template's linter) and Prettier cover code quality | F0 ✅ |
 | Q-B | `citext` for emails | **Settled:** no `citext`; `patients.email` is a plain string with `normalizes :email` (strip + downcase) and a unique index | F2 ✅ |
 | Q-C | `btree_gist` exclusion constraint (no overlapping *accepted* requests at DB level) | Keep: one migration line, a strong DB-design point | F3.3 |
-| Q-D | Race on create (same email, two submissions at once) | **Settled:** `Patient.create_or_find_by!`, then a row lock on the patient (`lock!`) inside the transaction; the partial unique index is a safety net → 409 | F2.5 ✅ |
+| Q-D | Race on create (same email, two submissions at once) | **Settled:** a Postgres advisory lock on the normalised email (`pg_advisory_xact_lock`) at the start of the transaction, then find or create the patient; the partial unique index is a safety net → 409 | F2.5 ✅ |
 | Q-E | Email idempotency | `notified_at:timestamptz` on `appointment_requests`; `NotifyGuestJob` locks the row → skips if `notified_at` is set → `deliver_now` → sets `notified_at`; Sidekiq retries. At-least-once is the accepted trade-off | F3.4 |
 | Q-F | Rails in Docker or locally | **Settled: hybrid.** Develop locally with Postgres in Docker; compose also runs `api` and `frontend` (and later `redis`/`sidekiq`) so reviewers can just run `docker compose up` | F0 ✅ |
 | Q-G | Request for a slot already accepted | **Settled:** 422 "This time is no longer available" on overlap (`[)`) with an accepted request; pending overlaps allowed | F2.6 ✅ |
@@ -186,7 +186,7 @@ A guest asks for an appointment from a card. **Tests first** for the domain rule
 | **F2.2 Modal** | Wires the card's **Schedule appointment** button. The modal opens with the selected service fixed. Name, email, date, time (free inputs for now), all required; 422 inline; success "Request sent to …" |
 | **F2.3 Day picker + time rules** | `@daypicker/react` inline calendar (weekdays, today to 6 months) and the 30-min dropdown (from 09:00, ends by 19:00, past slots hidden) |
 | **F2.4 Replace pending** | Per Q1: the patient's pending request(s) become `cancelled` (no email); `replaced` in the 201 and "This replaces…" on the success screen. Partial unique index on `patient_id` where pending |
-| **F2.5 Race protection** | `create_or_find_by!` + patient row lock (Q-D); index violation → 409 |
+| **F2.5 Race protection** | Advisory lock on the email (Q-D); index violation → 409 |
 | **F2.6 Slot already accepted** | 422 on overlap with an accepted request (Q-G); seeds add accepted requests to try it |
 
 **Validations:** name required (≤ 100 characters); email valid and normalised (Q-B); `starts_at` on the grid (Q3); the service exists; `ends_at` = start + duration.

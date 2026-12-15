@@ -32,7 +32,7 @@ module AppointmentRequests
       return failure if @errors.any?
 
       ActiveRecord::Base.transaction do
-        patient.save!
+        patient = lock_patient(patient.email, patient.name)
         replaced = cancel_pending(patient)
         request = AppointmentRequest.create!(
           patient:, service: @service, nutritionist: @service.nutritionist,
@@ -47,6 +47,16 @@ module AppointmentRequests
     def find_patient
       Patient.find_or_initialize_by(email: @patient_attributes[:email])
              .tap { |patient| patient.name = @patient_attributes[:name] }
+    end
+
+    # Two submits with the same (normalised) email run one after the other:
+    # the advisory lock, released at commit or rollback, makes the second
+    # wait, then it finds the patient the first one saved.
+    def lock_patient(email, name)
+      Patient.connection.execute(
+        Patient.sanitize_sql([ "SELECT pg_advisory_xact_lock(hashtext(?))", email ])
+      )
+      Patient.find_or_initialize_by(email:).tap { |patient| patient.update!(name:) }
     end
 
     def cancel_pending(patient)

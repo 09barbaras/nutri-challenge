@@ -36,7 +36,7 @@ guest's earlier pending one.
 | Q1 One pending | Required by the brief. The patient's earlier pending request(s) become **`cancelled`**, with **no email**. The 201 returns `replaced: {nutritionist_name, starts_at}` (or `null`) |
 | Success copy | "**Request sent to Dr. Ana Silva**" · service · date and time · "We'll email you at ana@x.com when it's answered." Plus, only when something was replaced: "This replaces your pending request with Dr. Rui Costa (Tue, 15 Dec at 09:00)." Same nutritionist: "This replaces your previous pending request (…)." No warning before submit (would leak whether an email has requests) |
 | Q-G Slot taken | 422 "This time is no longer available. Pick another." when the range **overlaps an accepted request** of that nutritionist (half-open `[)`, so back-to-back is fine). Overlap with other guests' **pending** requests is allowed: the nutritionist chooses in F3 |
-| Q-D Race | `Patient.create_or_find_by!(email:)` (safe through the unique index), then one transaction: **`patient.lock!`** (row lock, `SELECT … FOR UPDATE`) → cancel pending → overlap check → insert. Only the same patient's submits wait; other guests run in parallel. The partial unique index stays as a safety net → **409** |
+| Q-D Race | One transaction: **`pg_advisory_xact_lock(hashtext(email))`** on the normalised email → find or create the patient → cancel pending → overlap check → insert. The lock is released at commit or rollback, so a failed insert leaves no patient behind. Only the same email's submits wait; other guests run in parallel. (`create_or_find_by!` was dropped: the model's uniqueness validation raises before it can fall back.) The partial unique index stays as a safety net → **409** |
 | Modal | Header: nutritionist, service, price, location (service **fixed**: change it on the card). Name, email, inline calendar, time dropdown (enabled once a date is picked). **All fields required.** The button is disabled while sending. Success replaces the form, with **Close** |
 | Modal element | Native `<dialog>` + `showModal()`, styled with Tailwind (`backdrop:` for the overlay). No library: the browser handles Escape, focus and the inert page; a backdrop click closes it too. Tests polyfill `showModal`/`close` (jsdom lacks them) |
 | Status | **Postgres enum** `appointment_request_status` with all 4 values (`pending accepted rejected cancelled`) from F2.1 |
@@ -135,7 +135,7 @@ success screen shows "This replaces…"; `bin/rails runner
 
 | # | Task | Files |
 | --- | --- | --- |
-| 5.1 | Specs first (two threads, same email → one pending; different emails → both run), then `Patient.create_or_find_by!` and `patient.lock!` at the start of the transaction | `backend/app/services/appointment_requests/create.rb`, `backend/spec/services/appointment_requests/create_concurrency_spec.rb` |
+| 5.1 | Specs first (two threads, same email → one pending; different emails → both run), then an advisory lock on the email at the start of the transaction | `backend/app/services/appointment_requests/create.rb`, `backend/spec/services/appointment_requests/create_concurrency_spec.rb` |
 | 5.2 | `ActiveRecord::RecordNotUnique` on the pending index → 409; rswag spec; the modal shows "Something went wrong. Please try again." | `backend/app/controllers/api/v1/appointment_requests_controller.rb`, `backend/spec/requests/**`, `backend/swagger/v1/swagger.yaml`, `frontend/src/components/AppointmentModal.jsx`, `…/__tests__/*` |
 
 **Check it yourself:** `bundle exec rspec spec/services/appointment_requests`
