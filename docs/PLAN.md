@@ -16,13 +16,13 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | --- | --- | --- |
 | Backend | Latest Rails 8.x in API-only mode (`--skip-solid --skip-kamal --skip-thruster --skip-test`, RSpec instead of Minitest) with rack-cors, **API under `/api/v1`**, JSON serializers with **Alba** (§2b Q-I) | Clean separation, easy to test with request specs |
 | Frontend | React + Vite as a standalone app in `frontend/`, fully separate from the Rails API in `backend/` (no `vite_ruby`). Same repo, but each has its own dependencies, config, Dockerfile, dev server and CI job, and they talk only over HTTP. **JavaScript (JSX)**, no TypeScript (§2b Q-A); Node 24 LTS pinned in `.nvmrc` | Behaves like two repos: either folder could move out unchanged |
-| Routing (FE) | React Router (added in F1.6, when URL state first needs it): `/` (search), `*` (page not found), `/nutritionists` (**impersonation picker**), `/nutritionists/:id/requests` | Easy manual testing; the header link "Are you a nutrition professional?" → `/nutritionists` arrives with that page in F3.1 |
+| Routing (FE) | React Router (added in F1.6, when URL state first needs it): `/` (search), `*` (page not found), `/nutritionists` (**impersonation picker**), `/nutritionists/:id/requests` | Easy manual testing; the header link "Are you a nutrition professional?" → `/nutritionists` arrives with that page in F3.1, on guest pages only; the logo always links to `/` |
 | Data fetching | TanStack Query | Caching and invalidation after accept/reject |
 | Styling | TailwindCSS **v4** (`@tailwindcss/vite`) with the exact colour tokens in §6, declared in an `@theme` block | Extra mile and design accuracy |
-| DB | PostgreSQL with **PostGIS** (`postgis/postgis` image, `activerecord-postgis-adapter`); extensions `postgis`, `pg_trgm`, `unaccent`; `btree_gist` / `citext` open in §2b | PostGIS is the industry standard for geo; a real `geography` column states "this is a place" in the schema |
-| Geo | **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, User-Agent overridable with `NOMINATIM_USER_AGENT`, cached in `Rails.cache` (`:file_store` until Redis in F3.4); distance with PostGIS `ST_Distance` from the origin | Realistic and cheap; seeds store hard-coded coordinates |
+| DB | PostgreSQL with **PostGIS** (`postgis/postgis` image, `activerecord-postgis-adapter`); extensions `postgis`, `pg_trgm`, `unaccent`; `btree_gist` from F3.4 (Q-C); no `citext` (Q-B) | PostGIS is the industry standard for geo; a real `geography` column states "this is a place" in the schema |
+| Geo | **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, User-Agent overridable with `NOMINATIM_USER_AGENT`, cached in `Rails.cache` (`:file_store`; moving it to Redis is optional, with F1.9); distance with PostGIS `ST_Distance` from the origin | Realistic and cheap; seeds store hard-coded coordinates |
 | Search | A `NutritionistSearch` query object (Postgres) behind one interface; Elasticsearch adapter later (extra mile) | Core features are never blocked on Elasticsearch |
-| Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F3.4, not in F0 | User requirement: idempotent, retryable |
+| Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F3.5, not in F0; Redis is used for Sidekiq only | User requirement: idempotent, retryable |
 | i18n | **The whole app is translated, EN + PT, language selector: open (§2b Q-J).** `react-i18next` handles every page and the modal; `rails-i18n` covers what Rails renders (emails, API validation messages) | Extra mile |
 | API docs | **rswag**: API request specs double as OpenAPI docs; Swagger UI at `/api-docs`. Added in F0.3 with the first `/api/v1` endpoint | Docs can't drift from the code; reviewers can explore the API in the browser |
 | Pagination | `pagy`, **5 per page** (seeds give about 3 pages) | Matches the mockup's pagination |
@@ -38,7 +38,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Q1 | One pending request per guest | **Applies across all nutritionists.** **Settled in F2:** the old pending request(s) become `cancelled`, with **no email**; the success screen confirms the new request, then adds "This replaces your pending request with X (date)." |
 | Q2 | Online services | **Not considered by them; the mockup is just an example. Out of core scope.** Every service has a location. *Optional, last (F6) if time is left:* online services, **excluded from location searches**. |
 | Q3 | Free date/time vs slots | **Settled in F2:** a date (inline `@daypicker/react` calendar) plus a fixed 30-min time dropdown. Weekdays only, from 09:00, must end by 19:00, up to 6 months ahead. No availability calendar; taken slots are caught at submit (Q-G). |
-| Q4 | What the nutritionist page shows | **Our call. To be decided in F3 grilling.** Options: (a) all future requests with status filter pills (Pending / Accepted / Rejected / All); (b) a Pending view plus an "Answered" tab; (c) future requests plus a "History" of past ones. "History" can mean past, answered or both, so this needs pinning down. |
+| Q4 | What the nutritionist page shows | **Settled in F3:** **future pending requests only**, soonest first, 3 per page (the brief's page is "Pending Appointment Requests"). A past pending request is hidden, and answering it → 422 "This request has expired." The history icon shows "Coming soon"; an answered-requests view is extra mile (F3.7). |
 
 ## 2b. Technical points still open (settle in feature grilling)
 
@@ -46,12 +46,12 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | --- | --- | --- | --- |
 | Q-A | TypeScript or JavaScript | **Settled: JavaScript (JSX).** The brief only requires a JS framework; Oxlint (the Vite template's linter) and Prettier cover code quality | F0 ✅ |
 | Q-B | `citext` for emails | **Settled:** no `citext`; `patients.email` is a plain string with `normalizes :email` (strip + downcase) and a unique index | F2 ✅ |
-| Q-C | `btree_gist` exclusion constraint (no overlapping *accepted* requests at DB level) | Keep: one migration line, a strong DB-design point | F3.3 |
+| Q-C | `btree_gist` exclusion constraint (no overlapping *accepted* requests at DB level) | **Settled:** added as a safety net behind Accept's lock; a violation → 409 "This time was just taken." | F3.4 ✅ |
 | Q-D | Race on create (same email, two submissions at once) | **Settled:** a Postgres advisory lock on the normalised email (`pg_advisory_xact_lock`) at the start of the transaction, then find or create the patient; the partial unique index is a safety net → 409 | F2.5 ✅ |
-| Q-E | Email idempotency | `notified_at:timestamptz` on `appointment_requests`; `NotifyGuestJob` locks the row → skips if `notified_at` is set → `deliver_now` → sets `notified_at`; Sidekiq retries. At-least-once is the accepted trade-off | F3.4 |
+| Q-E | Email idempotency | **Settled:** `NotifyGuestJob` reloads the request → skips if `notified_at` is set → `deliver_now` → sets `notified_at`. **No row lock** (retries never overlap; a lock wouldn't stop the sent-then-crashed duplicate). 5 retries, enqueued after commit. At-least-once is the accepted trade-off | F3.5 ✅ |
 | Q-F | Rails in Docker or locally | **Settled: hybrid.** Develop locally with Postgres in Docker; compose also runs `api` and `frontend` (and later `redis`/`sidekiq`) so reviewers can just run `docker compose up` | F0 ✅ |
 | Q-G | Request for a slot already accepted | **Settled:** 422 "This time is no longer available" on overlap (`[)`) with an accepted request; pending overlaps allowed. `Create` locks the nutritionist `FOR SHARE` so it can't race `Accept`'s `FOR UPDATE` | F2.6 ✅ |
-| Q-H | Permission scoping | Accept/reject nested under the nutritionist; another nutritionist's request → 404; covered by request specs | F3 |
+| Q-H | Permission scoping | **Settled:** accept/reject nested under the nutritionist and looked up through it. Order: 404 (missing or not theirs) → 409 already answered → 422 expired → 200; covered by request specs | F3 ✅ |
 | Q-I | JSON serialization approach | **Settled: Alba.** Clean DSL for the nested nutritionist → services → location shape and computed fields like `distance_km` | F1 ✅ |
 | Q-J | Language selector: placement and form | Options: EN/PT toggle in the header, a dropdown in the footer, or browser detection only with no visible selector | F4 |
 
@@ -73,7 +73,7 @@ backend/                   Rails API-only app (own Gemfile, Dockerfile, CI job)
 frontend/                  Vite + React app (own package.json, Dockerfile, CI job)
   src/                     pages/, components/, api/ (client; base URL from VITE_API_URL), i18n/, styles/
   src/**/__tests__         Vitest + React Testing Library + MSW
-  e2e/                     browser end-to-end tests against the running stack
+  e2e/                     Playwright end-to-end tests against the running stack (F3.6)
 docker-compose.yml         db, redis, api, sidekiq, frontend
 ```
 
@@ -108,7 +108,7 @@ appointment_requests id, patient_id FK, nutritionist_id FK, service_id FK,
                      CHECK ends_at > starts_at
                      UNIQUE INDEX (patient_id) WHERE status='pending'       ← one pending per guest, DB-enforced
                      EXCLUDE USING gist (nutritionist_id WITH =, tstzrange(starts_at,ends_at) WITH &&)
-                          WHERE status='accepted'                           ← pending Q-C
+                          WHERE status='accepted'                           ← Q-C, btree_gist, F3.4
                      idx: (nutritionist_id, status, starts_at)
 ```
 
@@ -126,10 +126,10 @@ Notes:
 | Method | Path | Purpose |
 | --- | --- | --- |
 | GET | `/api/v1/nutritionists?q=&location=&page=` (or `lat=&lng=`) | Search. Returns `origin` (`{name, lat, lng, fallback}`), nutritionists with services, location and `distance_km`, and `meta: {page, pages, count, series}` |
-| GET | `/api/v1/nutritionists` | Used by the impersonation picker |
+| GET | `/api/v1/nutritionists/picker` | Only for picking a nutritionist to impersonate: all nutritionists by name, with their future `pending_count` |
 | POST | `/api/v1/appointment_requests` | `{service_id, starts_at, patient: {name, email}}` → 201 (plus `replaced: {nutritionist_name, starts_at}` or `null`) / 422 / 409 |
-| GET | `/api/v1/nutritionists/:id/appointment_requests?…` | Nutritionist view (filters depend on Q4) |
-| PATCH | `/api/v1/nutritionists/:nid/appointment_requests/:id/accept` · `/reject` | Decisions; 404 if not theirs, 409 if not pending |
+| GET | `/api/v1/nutritionists/:id/appointment_requests?page=` | Nutritionist view: future pending, soonest first, 3 per page, each with `overlapping_pending_count`; `meta` has the nutritionist's name; 404 for an unknown nutritionist |
+| PATCH | `/api/v1/nutritionists/:nid/appointment_requests/:id/accept` · `/reject` | Decisions: 404 if missing or not theirs → 409 if already answered → 422 if expired → 200 (Accept adds `auto_rejected_ids`) |
 
 ---
 
@@ -201,16 +201,21 @@ A nutritionist accepts or rejects requests; the guest gets an email. **Tests fir
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F3.1 Picker & requests page** | The header link "Are you a nutrition professional? Get to know our software →" → `/nutritionists`. `/nutritionists`: an impersonation picker (seeded nutritionists → their requests). `/nutritionists/:id/requests`: the mockup's panel ("Pending Requests", carousel arrows, 3 cards per view, share/history icons); **view model per Q4**. Each card shows guest initials, name, service, the date ("21st December 2025"), the time and **Answer request**. `GET /api/v1/nutritionists/:id/appointment_requests`. Seeds add pending/accepted requests |
-| **F3.2 Reject** | `Reject`: pending → rejected, `answered_at`. The card leaves the list |
-| **F3.3 Accept** | `Accept`: in a transaction, lock the nutritionist row (`FOR UPDATE`, which waits for `Create`'s `FOR SHARE`, F2.6) → verify the request is `pending` and theirs → set `accepted` and `answered_at` → **auto-reject the other overlapping pending requests**. `btree_gist` exclusion constraint (Q-C). Overlapping cards disappear |
-| **F3.4 Email the guest** | Sidekiq + Redis (+ compose services), `NotifyGuestJob` (retries) → `AppointmentRequestMailer#accepted/#rejected` (HTML and text, with the nutritionist, service, location and date/time). Enqueued after commit for **each** answered request, auto-rejected ones included; cancelled ones get none. Idempotency per Q-E. Dev: `/letter_opener` and `/sidekiq` |
+**Task list and decisions: [`docs/features/F3-answer-request.md`](features/F3-answer-request.md).**
 
-**Edge cases:** adjacent ranges don't overlap (`[)`); concurrent accepts → 409; not pending → 409; another nutritionist's request → 404 (Q-H); cancelled requests are never touched; a rollback enqueues nothing; empty list; a 409 in the UI → toast and refetch.
+| Sub-step | Delivers |
+| --- | --- |
+| **F3.1 Picker** | The header link "Are you a nutrition professional? Get to know our software →" (guest pages only) → `/nutritionists`: an impersonation picker with each nutritionist's pending count, from its own `GET /api/v1/nutritionists/picker` |
+| **F3.2 Requests list** | `/nutritionists/:id/requests`: the mockup's panel, future pending only (Q4), server pages of 3 behind the arrows, cards with initials, name, service, "21st December 2025", "9:30 am"; skeleton, empty and loading states; "Viewing as … · Switch nutritionist"; history "Coming soon", no share icon. Seeds add pending requests on top of F2.6's accepted ones |
+| **F3.3 Reject** | `Reject` as one conditional update (no lock). **Answer request** opens a modal (guest details, Reject); 404/409/422 shown in it; toast; refetch |
+| **F3.4 Accept** | `Accept`: lock the nutritionist `FOR UPDATE` (waits for `Create`'s `FOR SHARE`, F2.6) → conditional update to `accepted` → **auto-reject the other overlapping pending requests**. `btree_gist` exclusion constraint (Q-C). The modal warns how many will be rejected; overlapping cards disappear |
+| **F3.5 Email the guest** | Sidekiq + Redis (+ compose services), `NotifyGuestJob` (5 retries) → `AppointmentRequestMailer#accepted/#rejected` (HTML and text). Enqueued after commit for **each** answered request, auto-rejected ones included; cancelled ones get none. Idempotency per Q-E. Dev: `/letter_opener` and `/sidekiq` |
+| **F3.6 E2E** | Playwright in `frontend/e2e/` against the compose stack: search → schedule, and accept → overlaps vanish → emails; own CI job |
+| **F3.7 History** *(extra mile, after F1.10, before F6)* | The history icon shows the answered requests; grilled when reached |
 
-**Open for grilling:** Q4, Q-C, Q-E, Q-H.
+**Edge cases:** adjacent ranges don't overlap (`[)`); concurrent accepts → 409; Accept vs Reject on one request → one wins, the other 409; not pending → 409; past → 422; another nutritionist's request → 404 (Q-H); cancelled requests are never touched; a rollback enqueues nothing; empty list.
 
-**AC:** accept/reject updates without a reload; overlaps vanish; specs cover overlap, adjacency, other nutritionists, permissions and the auto-rejected email jobs; job specs: sends once, skips if already notified, retries on failure.
+**AC:** accept/reject updates without a reload; overlaps vanish; specs cover overlap, adjacency, other nutritionists, permissions and the auto-rejected email jobs; job specs: sends once, skips if already notified, retries on failure; the two E2E flows pass.
 
 ### F4 — i18n EN/PT (extra mile)
 
@@ -239,7 +244,7 @@ Only if time is left. `services.online` flag, `location_id` nullable when online
 | Request (API) | RSpec request specs, in rswag format (they generate the OpenAPI docs) | Status codes, JSON shape, 404/409/422, pagination, **permission scoping** |
 | Jobs/Mailer | RSpec + `Sidekiq::Testing` | Content, locale, idempotency, retries, enqueued after commit |
 | Frontend | Vitest + React Testing Library + MSW | Card service switching, modal, requests list mutations, i18n |
-| E2E | 2–3 Capybara system specs (Cuprite) | Search → schedule; accept → overlap disappears → email job |
+| E2E | Playwright in `frontend/e2e/` against the compose stack (F3.6; Capybara can't drive the separate Vite app) | Search → schedule; accept → overlap disappears → emails |
 | External | Geocoder `:test` lookup + `webmock` | Deterministic |
 
 Write the tests first for the domain rules (F2, F3). Backend coverage ≥ 90% (`simplecov`). CI runs RuboCop, Brakeman, RSpec, Oxlint, Prettier and Vitest.
@@ -280,8 +285,8 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 1. F0 skeleton ✅
 2. F1 Search (F1.1 → F1.8)
 3. F2 Request appointment (F2.1 → F2.6)
-4. F3 Answer request (F3.1 → F3.4) → **submittable** (README kept current along the way)
-5. F1.9 location input, F1.10 crosshair (extra mile)
+4. F3 Answer request (F3.1 → F3.6) → **submittable** (README kept current along the way)
+5. F1.9 location input, F1.10 crosshair, F3.7 history (extra mile)
 6. F4 i18n, F5 Elasticsearch (time permitting)
 7. F6 online services (optional, last)
 
@@ -290,6 +295,6 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 - Start the app per the README → `http://localhost:5173` (API on :3000)
 - Search "follow" → results sorted by distance from Braga, each card on its follow-up service; 5 per page. After F1.9: with "Lisboa" → the order changes and distances show; "Atlantis" → the "couldn't find" banner
 - Schedule as `test@example.com` twice → the second success message warns about the cancelled request; only one pending request exists
-- `/nutritionists` → pick a nutritionist → accept one of two overlapping requests → the other disappears; `/letter_opener` shows both emails; the job doesn't resend on a retry
+- `/nutritionists` → pick 1847N → accept one of the overlapping group → the other two disappear (the back-to-back one stays); `/letter_opener` shows 1 confirmed + 2 declined emails; the job doesn't resend on a retry
 - Switch to PT → the UI and new emails are in Portuguese
 - `bundle exec rspec && npm test` and CI are green
