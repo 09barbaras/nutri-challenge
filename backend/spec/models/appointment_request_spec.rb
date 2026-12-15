@@ -36,6 +36,20 @@ RSpec.describe AppointmentRequest, type: :model do
     expect(request.errors[:ends_at]).to include("must be after the start")
   end
 
+  describe ".upcoming_pending" do
+    it "returns pending requests that start in the future, soonest first" do
+      later = create(:appointment_request, starts_at: 2.weeks.from_now.change(hour: 10))
+      sooner = create(:appointment_request, starts_at: 1.week.from_now.change(hour: 10))
+      past = create(:appointment_request)
+      past.update_columns(starts_at: 1.hour.ago, ends_at: 30.minutes.ago)
+      create(:appointment_request, status: :accepted)
+      create(:appointment_request, status: :rejected)
+      create(:appointment_request, status: :cancelled)
+
+      expect(AppointmentRequest.upcoming_pending).to eq([ sooner, later ])
+    end
+  end
+
   describe "database constraints" do
     let(:request) { create(:appointment_request) }
 

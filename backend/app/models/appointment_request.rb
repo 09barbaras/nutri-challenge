@@ -7,6 +7,10 @@ class AppointmentRequest < ApplicationRecord
     pending: "pending", accepted: "accepted", rejected: "rejected", cancelled: "cancelled"
   }, default: :pending, validate: true
 
+  # What a nutritionist still has to answer: a pending request whose time
+  # has passed is hidden (and can't be answered), so it isn't counted.
+  scope :upcoming_pending, -> { pending.where(starts_at: Time.current..).order(:starts_at) }
+
   validates :starts_at, :ends_at, presence: true
   validate :ends_after_start
   validate :nutritionist_matches_service
