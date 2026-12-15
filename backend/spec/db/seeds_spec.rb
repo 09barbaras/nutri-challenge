@@ -57,6 +57,17 @@ RSpec.describe "db/seeds.rb" do
       AppointmentRequest.upcoming_pending.where(nutritionist: Nutritionist.find_by!(license_number:))
     end
 
+    it "gives the seed guests real first and last names, also on an existing database" do
+      create(:patient, email: "seed-guest-1@example.com", name: "Seed Guest 1")
+
+      seed
+
+      names = Patient.where("email LIKE 'seed-guest-%'").pluck(:name)
+      expect(names.size).to eq(14)
+      expect(names).to all(match(/\A\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+\z/))
+      expect(names.uniq.size).to eq(14)
+    end
+
     it "gives 1847N seven upcoming ones (3 carousel pages) and one already past" do
       seed
 

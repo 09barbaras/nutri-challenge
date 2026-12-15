@@ -87,9 +87,20 @@ end
 # longer available" can be tried before nutritionists can accept (F3).
 # Keyed by patient + start: a later run adds new upcoming ones and leaves
 # the older ones as history.
-seed_patients = (1..3).map do |n|
-  Patient.find_or_create_by!(email: "seed-guest-#{n}@example.com") { |patient| patient.name = "Seed Guest #{n}" }
+# Seed guests have real names (their initials show on request cards);
+# the email keys them, so a run also renames guests seeded before.
+seed_guest_names = [
+  "Marta Sousa", "Tiago Martins", "Inês Carvalho", "Pedro Gomes", "Sofia Ribeiro",
+  "Miguel Santos", "Beatriz Costa", "Duarte Pinto", "Carolina Alves", "Rafael Moreira",
+  "Leonor Teixeira", "Gonçalo Rocha", "Mariana Freitas", "Diogo Cardoso"
+]
+seed_guest = lambda do |n|
+  Patient.find_or_initialize_by(email: "seed-guest-#{n}@example.com").tap do |guest|
+    guest.update!(name: seed_guest_names.fetch(n - 1))
+  end
 end
+
+seed_patients = (1..3).map { |n| seed_guest.call(n) }
 
 next_weekdays = (Date.current + 1..).lazy.reject { |day| day.saturday? || day.sunday? }.first(5)
 
@@ -133,7 +144,7 @@ w2, w3, w4 = next_weekdays.last(3)
   [ 13, "2210N", "Sports nutrition", w4, 15, 0 ],
   [ 14, "4421N", "Follow-up", w2, 9, 0 ]
 ].each do |n, license_number, service_name, day, hour, minute|
-  patient = Patient.find_or_create_by!(email: "seed-guest-#{n}@example.com") { |guest| guest.name = "Seed Guest #{n}" }
+  patient = seed_guest.call(n)
   service = Nutritionist.find_by!(license_number:).services.find_by!(name: service_name)
   starts_at = Time.zone.local(day.year, day.month, day.day, hour, minute)
 

@@ -27,6 +27,13 @@ As a nutritionist:
 
 4. Click **Are you a nutrition professional?** at the top right (or open http://localhost:5173/nutritionists).
 5. Pick a nutritionist. There's no sign-in: the picker lets you act as anyone. The pending count shows who has requests waiting (after `bin/rails db:seed`).
+6. Pick **João Ferreira**: three pages of pending requests, soonest first. Use the arrows to page through. Requests that already started are hidden.
+
+Demo data from `bin/rails db:seed` (dates are relative to the day you seed; a later run moves them forward):
+
+- **João Ferreira:** an overlapping group of three on the 3rd weekday from today at 10:00, a back-to-back pair at 14:00–15:00 and 15:00–16:00, two more later on, and one from the last weekday that is hidden.
+- **Rui Almeida:** two pending requests. **Catarina Lopes:** one.
+- Accepted requests on the next two weekdays block those times for new requests.
 
 ## Local development
 
