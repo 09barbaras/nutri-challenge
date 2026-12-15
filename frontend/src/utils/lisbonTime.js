@@ -33,11 +33,14 @@ const formatter = new Intl.DateTimeFormat('en-GB', {
 })
 
 // "2026-12-16T10:30:00+00:00" → "Wed, 16 Dec 2026 at 10:30"
-export function formatLisbon(iso) {
+// ({ year: false } → "Wed, 16 Dec at 10:30")
+export function formatLisbon(iso, { year = true } = {}) {
   const parts = Object.fromEntries(
     formatter
       .formatToParts(new Date(iso))
       .map(({ type, value }) => [type, value]),
   )
-  return `${parts.weekday}, ${parts.day} ${parts.month} ${parts.year} at ${parts.hour}:${parts.minute}`
+  const date = `${parts.weekday}, ${parts.day} ${parts.month}`
+  const time = `${parts.hour}:${parts.minute}`
+  return year ? `${date} ${parts.year} at ${time}` : `${date} at ${time}`
 }

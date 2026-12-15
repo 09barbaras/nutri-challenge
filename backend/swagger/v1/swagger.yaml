@@ -13,7 +13,8 @@ paths:
         by email (stored lowercased; the name is updated to the one sent). `starts_at`
         must be on the grid, in Lisbon time: a weekday, on the hour or half hour,
         from 09:00, ending by 19:00 (start + the service''s duration), in the future
-        and at most 6 months ahead.'
+        and at most 6 months ahead. A patient has one pending request at most: an
+        earlier pending request is cancelled (no email is sent) and returned as `replaced`.'
       parameters: []
       responses:
         '201':
@@ -63,8 +64,26 @@ paths:
                     - service_id
                     - nutritionist_id
                     - patient
+                  replaced:
+                    type: object
+                    nullable: true
+                    description: The patient's earlier pending request, now cancelled;
+                      null if there was none.
+                    properties:
+                      nutritionist_id:
+                        type: integer
+                      nutritionist_name:
+                        type: string
+                      starts_at:
+                        type: string
+                        format: date-time
+                    required:
+                    - nutritionist_id
+                    - nutritionist_name
+                    - starts_at
                 required:
                 - appointment_request
+                - replaced
         '422':
           description: Empty body
           content:

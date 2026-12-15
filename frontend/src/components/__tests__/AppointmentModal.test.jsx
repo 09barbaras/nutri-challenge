@@ -246,6 +246,50 @@ describe('AppointmentModal', () => {
       "We'll email you at ana@example.com when it's answered.",
     )
     expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+    expect(dialog).not.toHaveTextContent('This replaces')
+  })
+
+  describe('when the request replaced a pending one', () => {
+    const sendReplacing = async (replaced) => {
+      respondWith(201, {
+        appointment_request: {
+          id: 9,
+          starts_at: '2026-12-16T10:30:00+00:00',
+          patient: { name: 'Ana Silva', email: 'ana@example.com' },
+        },
+        replaced,
+      })
+      renderModal()
+      fill()
+      submit()
+      await screen.findByRole('heading', {
+        name: 'Request sent to Ana Rodrigues',
+      })
+    }
+
+    it('names the other nutritionist and the old time', async () => {
+      await sendReplacing({
+        nutritionist_id: 2,
+        nutritionist_name: 'Rui Almeida',
+        starts_at: '2026-12-15T09:00:00+00:00',
+      })
+
+      expect(screen.getByRole('dialog')).toHaveTextContent(
+        'This replaces your pending request with Rui Almeida (Tue, 15 Dec at 09:00).',
+      )
+    })
+
+    it('says "previous" for the same nutritionist', async () => {
+      await sendReplacing({
+        nutritionist_id: 1,
+        nutritionist_name: 'Ana Rodrigues',
+        starts_at: '2026-12-15T09:00:00+00:00',
+      })
+
+      expect(screen.getByRole('dialog')).toHaveTextContent(
+        'This replaces your previous pending request (Tue, 15 Dec at 09:00).',
+      )
+    })
   })
 
   it('disables the button while sending', async () => {
