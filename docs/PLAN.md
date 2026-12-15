@@ -127,7 +127,7 @@ Notes:
 | --- | --- | --- |
 | GET | `/api/v1/nutritionists?q=&location=&page=` (or `lat=&lng=`) | Search. Returns `origin` (`{name, lat, lng, fallback}`), nutritionists with services, location and `distance_km`, and `meta: {page, pages, count, series}` |
 | GET | `/api/v1/nutritionists` | Used by the impersonation picker |
-| POST | `/api/v1/appointment_requests` | `{service_id, guest_name, guest_email, starts_at}` → 201 (plus `replaced: {nutritionist_name, starts_at}` or `null`) / 422 / 409 |
+| POST | `/api/v1/appointment_requests` | `{service_id, starts_at, patient: {name, email}}` → 201 (plus `replaced: {nutritionist_name, starts_at}` or `null`) / 422 / 409 |
 | GET | `/api/v1/nutritionists/:id/appointment_requests?…` | Nutritionist view (filters depend on Q4) |
 | PATCH | `/api/v1/nutritionists/:nid/appointment_requests/:id/accept` · `/reject` | Decisions; 404 if not theirs, 409 if not pending |
 
