@@ -19,6 +19,17 @@ describe('App', () => {
     expect(screen.getByRole('main')).toContainElement(screen.getByRole('list'))
   })
 
+  it('shows the nutritionist picker at /nutritionists', async () => {
+    renderWithQuery(<App />, { route: '/nutritionists' })
+
+    expect(
+      screen.getByRole('heading', { name: 'Choose a nutritionist' }),
+    ).toBeInTheDocument()
+    expect(
+      await screen.findByRole('link', { name: /Ana Rodrigues/ }),
+    ).toHaveAttribute('href', '/nutritionists/1/requests')
+  })
+
   it('shows Page not found for an unknown path', () => {
     renderWithQuery(<App />, { route: '/nope' })
 

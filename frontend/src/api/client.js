@@ -21,6 +21,13 @@ export function getNutritionists({ q = '', page = 1 } = {}) {
   return apiGet(`/api/v1/nutritionists${query}`)
 }
 
+// The impersonation picker: every nutritionist by name, each with
+// pending_count (their upcoming pending requests).
+export async function getNutritionistPicker() {
+  const { nutritionists } = await apiGet('/api/v1/nutritionists/picker')
+  return nutritionists
+}
+
 // A 422 from the API: `errors` maps each field to its messages
 // (patient ones as "patient.name"), so a form can show them inline.
 export class ValidationError extends Error {

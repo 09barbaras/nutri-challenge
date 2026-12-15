@@ -2,40 +2,12 @@ import { useId, useState } from 'react'
 import { Banknote, Briefcase, MapPin } from 'lucide-react'
 import formatPrice from '../utils/formatPrice'
 import AppointmentModal from './AppointmentModal'
+import Avatar from './Avatar'
 import ServiceSelect from './ServiceSelect'
 
 // A search result, sized like mockup 1 at ~1000px: identity and buttons
 // on top, the selected service's location, name and price below (the
 // first service until the guest picks another).
-
-function initials(name) {
-  const words = name.trim().split(/\s+/)
-  const first = words[0]?.[0] ?? ''
-  const last = words.length > 1 ? words[words.length - 1][0] : ''
-  return (first + last).toUpperCase()
-}
-
-function Avatar({ name, url }) {
-  if (url) {
-    // Decorative: the name is right next to it.
-    return (
-      <img
-        src={url}
-        alt=""
-        className="size-18 shrink-0 rounded-full object-cover"
-      />
-    )
-  }
-
-  return (
-    <span
-      aria-hidden="true"
-      className="flex size-18 shrink-0 items-center justify-center rounded-full bg-brand-tint text-xl font-semibold text-brand-text"
-    >
-      {initials(name)}
-    </span>
-  )
-}
 
 // Focusable but inert until the feature behind it exists (Personal page
 // has none yet). A styled tooltip shows on hover and on keyboard focus, and

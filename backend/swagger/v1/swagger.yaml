@@ -176,6 +176,48 @@ paths:
                     - error
                 required:
                 - status
+  "/api/v1/nutritionists/picker":
+    get:
+      summary: Lists every nutritionist to pick one to impersonate
+      tags:
+      - Nutritionists
+      description: 'Only exists for the impersonation picker at /nutritionists: the
+        app has no authentication (per the brief), so a visitor picks which nutritionist
+        to act as. Sorted by name, not paginated.'
+      responses:
+        '200':
+          description: Nutritionists listed with their pending count
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nutritionists:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        name:
+                          type: string
+                        title:
+                          type: string
+                        avatar_url:
+                          type: string
+                          format: uri
+                          nullable: true
+                        pending_count:
+                          type: integer
+                          description: Pending requests that start in the future
+                      required:
+                      - id
+                      - name
+                      - title
+                      - avatar_url
+                      - pending_count
+                required:
+                - nutritionists
   "/api/v1/nutritionists":
     get:
       summary: Lists nutritionists nearest to Braga first, 5 per page

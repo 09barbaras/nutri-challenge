@@ -9,6 +9,7 @@ Rails.application.routes.draw do
     namespace :v1 do
       get "health", to: "health#show"
       get "nutritionists", to: "nutritionists#index"
+      get "nutritionists/picker", to: "nutritionists/picker#index"
       post "appointment_requests", to: "appointment_requests#create"
     end
   end

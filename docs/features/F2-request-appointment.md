@@ -1,6 +1,6 @@
 # F2 — Request appointment
 
-Status: **task list for approval** · One branch and PR per sub-step:
+Status: **done** · One branch and PR per sub-step:
 `f2.1-create-api`, `f2.2-modal`, `f2.3-date-time-picker`,
 `f2.4-replace-pending`, `f2.5-race-protection`, `f2.6-slot-taken`,
 each branched from `main` after the previous one is merged. The README
@@ -158,6 +158,6 @@ slot right after it → 201.
 
 ## Done when
 
-- [ ] Every F2.x check above passes and is shown with its output
-- [ ] Backend and frontend workflows green on every sub-step PR
-- [ ] F2.1–F2.6 PRs merged to `main` with your approval
+- [x] Every F2.x check above passes and is shown with its output
+- [x] Backend and frontend workflows green on every sub-step PR
+- [x] F2.1–F2.6 PRs merged to `main` with your approval
