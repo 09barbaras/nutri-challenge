@@ -1,10 +1,12 @@
 module AppointmentRequests
   # A guest asks for an appointment: find or create the patient by email
   # (updating their name), check the slot rules and insert a pending request.
+  # A patient has one pending request at most: an earlier one is cancelled
+  # (without an email) and returned as `replaced`.
   # Errors are keyed by field (patient ones as "patient.name") so the form can
   # show them inline.
   class Create
-    Result = Data.define(:appointment_request, :errors) do
+    Result = Data.define(:appointment_request, :replaced, :errors) do
       def success? = errors.empty?
     end
 
@@ -29,14 +31,15 @@ module AppointmentRequests
       check_slot(starts_at)
       return failure if @errors.any?
 
-      request = ActiveRecord::Base.transaction do
+      ActiveRecord::Base.transaction do
         patient.save!
-        AppointmentRequest.create!(
+        replaced = cancel_pending(patient)
+        request = AppointmentRequest.create!(
           patient:, service: @service, nutritionist: @service.nutritionist,
           starts_at:, ends_at: starts_at + @service.duration_minutes.minutes
         )
+        Result.new(appointment_request: request, replaced:, errors: {})
       end
-      Result.new(appointment_request: request, errors: {})
     end
 
     private
@@ -44,6 +47,10 @@ module AppointmentRequests
     def find_patient
       Patient.find_or_initialize_by(email: @patient_attributes[:email])
              .tap { |patient| patient.name = @patient_attributes[:name] }
+    end
+
+    def cancel_pending(patient)
+      patient.appointment_requests.pending.lock.first&.tap(&:cancelled!)
     end
 
     def parse_starts_at
@@ -75,7 +82,7 @@ module AppointmentRequests
     end
 
     def failure
-      Result.new(appointment_request: nil, errors: @errors.to_h)
+      Result.new(appointment_request: nil, replaced: nil, errors: @errors.to_h)
     end
   end
 end

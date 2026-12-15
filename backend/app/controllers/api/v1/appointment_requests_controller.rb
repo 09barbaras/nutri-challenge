@@ -9,8 +9,10 @@ module Api
         )
 
         if result.success?
-          render json: { appointment_request: AppointmentRequestSerializer.new(result.appointment_request).to_h },
-                 status: :created
+          render json: {
+            appointment_request: AppointmentRequestSerializer.new(result.appointment_request).to_h,
+            replaced: result.replaced && ReplacedRequestSerializer.new(result.replaced).to_h
+          }, status: :created
         else
           render json: { errors: result.errors }, status: :unprocessable_content
         end

@@ -50,6 +50,63 @@ RSpec.describe AppointmentRequests::Create do
     end
   end
 
+  context "when the patient already has a pending request" do
+    let(:patient) { create(:patient, email: "ana@example.com") }
+    let!(:old_request) { create(:appointment_request, patient:) }
+
+    it "cancels it and returns it as replaced" do
+      result = call
+
+      expect(result).to be_success
+      expect(old_request.reload).to be_cancelled
+      expect(result.replaced).to eq(old_request)
+      expect(result.appointment_request).to be_pending
+    end
+
+    it "does it for the same nutritionist too" do
+      result = call(service_id: create(:service, name: "First consultation", nutritionist: old_request.nutritionist).id)
+
+      expect(old_request.reload).to be_cancelled
+      expect(result.replaced).to eq(old_request)
+    end
+
+    it "sends no email for the cancelled request" do
+      call
+
+      expect(old_request.reload.notified_at).to be_nil
+    end
+
+    it "cancels nothing when the new request is invalid" do
+      result = call(starts_at: "")
+
+      expect(result.replaced).to be_nil
+      expect(old_request.reload).to be_pending
+    end
+
+    it "leaves another patient's pending request alone" do
+      other = create(:appointment_request)
+
+      call
+
+      expect(other.reload).to be_pending
+    end
+  end
+
+  context "when the patient has no pending request" do
+    it "replaces nothing" do
+      expect(call.replaced).to be_nil
+    end
+
+    it "leaves an earlier accepted request alone" do
+      accepted = create(:appointment_request, patient: create(:patient, email: "ana@example.com"), status: :accepted)
+
+      result = call
+
+      expect(result.replaced).to be_nil
+      expect(accepted.reload).to be_accepted
+    end
+  end
+
   context "with invalid input" do
     it "reports a blank name and an invalid email under patient.*" do
       result = call_as(name: "", email: "nope")

@@ -388,6 +388,13 @@ CREATE INDEX index_appointment_requests_on_service_id ON public.appointment_requ
 
 
 --
+-- Name: index_appointment_requests_one_pending_per_patient; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_appointment_requests_one_pending_per_patient ON public.appointment_requests USING btree (patient_id) WHERE (status = 'pending'::public.appointment_request_status);
+
+
+--
 -- Name: index_locations_on_address_and_city; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -483,6 +490,7 @@ ALTER TABLE ONLY public.services
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261215140000'),
 ('20261215100457'),
 ('20261215100424'),
 ('20261214160000'),

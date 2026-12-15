@@ -15,7 +15,8 @@ RSpec.describe "Appointment requests", type: :request do
                   "(stored lowercased; the name is updated to the one sent). `starts_at` must be on " \
                   "the grid, in Lisbon time: a weekday, on the hour or half hour, from 09:00, " \
                   "ending by 19:00 (start + the service's duration), in the future and at most " \
-                  "6 months ahead."
+                  "6 months ahead. A patient has one pending request at most: an earlier pending " \
+                  "request is cancelled (no email is sent) and returned as `replaced`."
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: {
@@ -52,26 +53,60 @@ RSpec.describe "Appointment requests", type: :request do
                      }
                    },
                    required: %w[id status starts_at ends_at service_id nutritionist_id patient]
+                 },
+                 replaced: {
+                   type: :object,
+                   nullable: true,
+                   description: "The patient's earlier pending request, now cancelled; null if there was none.",
+                   properties: {
+                     nutritionist_id: { type: :integer },
+                     nutritionist_name: { type: :string },
+                     starts_at: { type: :string, format: "date-time" }
+                   },
+                   required: %w[nutritionist_id nutritionist_name starts_at]
                  }
                },
-               required: [ "appointment_request" ]
+               required: %w[appointment_request replaced]
 
         let(:body) do
           { service_id: service.id, starts_at: "2026-12-16T10:30:00+00:00",
             patient: { name: "Ana Silva", email: "Ana@Example.com" } }
         end
 
-        run_test! do
-          request = response.parsed_body["appointment_request"]
+        context "when the patient has no pending request" do
+          run_test! do
+            request = response.parsed_body["appointment_request"]
 
-          expect(request).to include(
-            "status" => "pending",
-            "starts_at" => "2026-12-16T10:30:00+00:00",
-            "ends_at" => "2026-12-16T11:30:00+00:00",
-            "nutritionist_id" => service.nutritionist_id,
-            "patient" => { "name" => "Ana Silva", "email" => "ana@example.com" }
-          )
-          expect(AppointmentRequest.count).to eq(1)
+            expect(request).to include(
+              "status" => "pending",
+              "starts_at" => "2026-12-16T10:30:00+00:00",
+              "ends_at" => "2026-12-16T11:30:00+00:00",
+              "nutritionist_id" => service.nutritionist_id,
+              "patient" => { "name" => "Ana Silva", "email" => "ana@example.com" }
+            )
+            expect(AppointmentRequest.count).to eq(1)
+            expect(response.parsed_body["replaced"]).to be_nil
+          end
+        end
+
+        context "when the patient has a pending request" do
+          let(:other_nutritionist) { create(:nutritionist, name: "Rui Almeida") }
+          let!(:old_request) do
+            create(:appointment_request,
+                   patient: create(:patient, email: "ana@example.com"),
+                   service: create(:service, nutritionist: other_nutritionist),
+                   starts_at: Time.zone.local(2026, 12, 17, 9, 0),
+                   ends_at: Time.zone.local(2026, 12, 17, 9, 45))
+          end
+
+          run_test! do
+            expect(response.parsed_body["replaced"]).to eq(
+              "nutritionist_id" => other_nutritionist.id,
+              "nutritionist_name" => "Rui Almeida",
+              "starts_at" => "2026-12-17T09:00:00+00:00"
+            )
+            expect(old_request.reload).to be_cancelled
+          end
         end
       end
 
@@ -91,12 +126,22 @@ RSpec.describe "Appointment requests", type: :request do
             patient: { name: "", email: "ana@example.com" } }
         end
 
-        run_test! do
-          expect(response.parsed_body["errors"]).to eq(
-            "patient.name" => [ "can't be blank" ],
-            "starts_at" => [ "must be on a weekday" ]
-          )
-          expect(AppointmentRequest.count).to eq(0)
+        context "when the patient has no pending request" do
+          run_test! do
+            expect(response.parsed_body["errors"]).to eq(
+              "patient.name" => [ "can't be blank" ],
+              "starts_at" => [ "must be on a weekday" ]
+            )
+            expect(AppointmentRequest.count).to eq(0)
+          end
+        end
+
+        context "when the patient has a pending request" do
+          let!(:old_request) { create(:appointment_request, patient: create(:patient, email: "ana@example.com")) }
+
+          run_test! do
+            expect(old_request.reload).to be_pending
+          end
         end
       end
 

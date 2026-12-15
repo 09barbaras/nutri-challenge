@@ -48,5 +48,16 @@ RSpec.describe AppointmentRequest, type: :model do
       expect { request.update_column(:status, "maybe") }
         .to raise_error(ActiveRecord::StatementInvalid, /appointment_request_status/)
     end
+
+    it "rejects a second pending request for the same patient" do
+      expect { create(:appointment_request, patient: request.patient) }
+        .to raise_error(ActiveRecord::RecordNotUnique, /index_appointment_requests_one_pending_per_patient/)
+    end
+
+    it "allows a new pending request once the old one is no longer pending" do
+      request.cancelled!
+
+      expect { create(:appointment_request, patient: request.patient) }.not_to raise_error
+    end
   end
 end
