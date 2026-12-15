@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
-import { Route, Routes, useLocation } from 'react-router'
+import { Link, Route, Routes, useLocation } from 'react-router'
 import { describe, expect, it } from 'vitest'
 import { API_URL } from '../../api/client.js'
 import { renderWithQuery } from '../../test/render.jsx'
@@ -11,7 +11,12 @@ const url = `${API_URL}/api/v1/nutritionists/:id/appointment_requests`
 const [first, second] = nutritionistRequests.appointment_requests
 
 function Search() {
-  return <output data-testid="url-search">{useLocation().search}</output>
+  return (
+    <>
+      <output data-testid="url-search">{useLocation().search}</output>
+      <Link to="/nutritionists/3/requests">Go to nutritionist 3</Link>
+    </>
+  )
 }
 
 function renderPage(route = '/nutritionists/1/requests') {
@@ -149,6 +154,25 @@ describe('NutritionistRequestsPage', () => {
 
     expect(await screen.findByText('No pending requests')).toBeInTheDocument()
     expect(screen.getAllByTestId('request-skeleton')).toHaveLength(3)
+  })
+
+  it("doesn't show the previous nutritionist's requests while another loads", async () => {
+    server.use(
+      http.get(url, async ({ params }) => {
+        if (params.id === '3') await delay('infinite')
+        return HttpResponse.json(nutritionistRequests)
+      }),
+    )
+    renderPage()
+    await screen.findByText(first.patient.name)
+
+    fireEvent.click(screen.getByRole('link', { name: 'Go to nutritionist 3' }))
+
+    expect(
+      await screen.findByRole('region', { name: 'Loading requests' }),
+    ).toBeInTheDocument()
+    expect(screen.queryByText(first.patient.name)).not.toBeInTheDocument()
+    expect(screen.queryByText(/viewing as/i)).not.toBeInTheDocument()
   })
 
   it('shows skeleton cards while loading', () => {

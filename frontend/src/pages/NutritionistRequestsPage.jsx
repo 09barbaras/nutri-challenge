@@ -1,4 +1,4 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useQuery } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, History } from 'lucide-react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { getAppointmentRequests } from '../api/client.js'
@@ -118,11 +118,13 @@ function NutritionistRequestsPage() {
   const [searchParams] = useSearchParams()
   const page = pageFrom(searchParams)
 
-  // keepPreviousData: the current page stays (dimmed) while the next loads.
+  // The current page stays (dimmed) while the next one loads, but only for
+  // the same nutritionist: another one starts from the skeletons.
   const query = useQuery({
     queryKey: ['appointment-requests', id, page],
     queryFn: () => getAppointmentRequests(id, { page }),
-    placeholderData: keepPreviousData,
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === id ? previous : undefined,
   })
   const { data, error } = query
 
