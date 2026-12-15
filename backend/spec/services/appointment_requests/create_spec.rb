@@ -107,6 +107,61 @@ RSpec.describe AppointmentRequests::Create do
     end
   end
 
+  context "when the time overlaps an accepted request" do
+    # The new request runs 10:30–11:15 on Wednesday 16 December.
+    def accepted(from, to, nutritionist: service.nutritionist, status: :accepted)
+      create(:appointment_request, status:,
+                                   service: create(:service, name: "Other #{from}", nutritionist:),
+                                   starts_at: Time.zone.local(2026, 12, 16, *from),
+                                   ends_at: Time.zone.local(2026, 12, 16, *to))
+    end
+
+    let(:taken) { { starts_at: [ "This time is no longer available. Please pick another." ] } }
+
+    it "reports the time as taken" do
+      accepted([ 10, 0 ], [ 11, 0 ])
+
+      expect(call.errors).to eq(taken)
+    end
+
+    it "reports a range that only starts inside the new one as taken" do
+      accepted([ 11, 0 ], [ 11, 30 ])
+
+      expect(call.errors).to eq(taken)
+    end
+
+    it "saves nothing and keeps the patient's pending request" do
+      patient = create(:patient, name: "Ana S.", email: "ana@example.com")
+      pending = create(:appointment_request, patient:)
+      accepted([ 10, 0 ], [ 11, 0 ])
+
+      expect { call }.not_to change(AppointmentRequest, :count)
+      expect(pending.reload).to be_pending
+      expect(patient.reload.name).to eq("Ana S.")
+    end
+
+    it "allows back-to-back requests" do
+      accepted([ 9, 45 ], [ 10, 30 ])
+      accepted([ 11, 15 ], [ 12, 0 ])
+
+      expect(call).to be_success
+    end
+
+    it "ignores another nutritionist's accepted request" do
+      accepted([ 10, 0 ], [ 11, 0 ], nutritionist: create(:nutritionist))
+
+      expect(call).to be_success
+    end
+
+    it "ignores requests that aren't accepted" do
+      accepted([ 10, 0 ], [ 11, 0 ], status: :pending)
+      accepted([ 10, 30 ], [ 11, 0 ], status: :rejected)
+      accepted([ 10, 45 ], [ 11, 15 ], status: :cancelled)
+
+      expect(call).to be_success
+    end
+  end
+
   context "with invalid input" do
     it "reports a blank name and an invalid email under patient.*" do
       result = call_as(name: "", email: "nope")

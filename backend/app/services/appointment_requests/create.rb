@@ -2,7 +2,8 @@ module AppointmentRequests
   # A guest asks for an appointment: find or create the patient by email
   # (updating their name), check the slot rules and insert a pending request.
   # A patient has one pending request at most: an earlier one is cancelled
-  # (without an email) and returned as `replaced`.
+  # (without an email) and returned as `replaced`. A time that overlaps an
+  # accepted request of the nutritionist is refused.
   # Errors are keyed by field (patient ones as "patient.name") so the form can
   # show them inline.
   class Create
@@ -31,15 +32,24 @@ module AppointmentRequests
       check_slot(starts_at)
       return failure if @errors.any?
 
+      ends_at = starts_at + @service.duration_minutes.minutes
       ActiveRecord::Base.transaction do
         patient = lock_patient(patient.email, patient.name)
+        # Guests share this lock, so they don't wait for each other; an Accept
+        # (FOR UPDATE) waits for them and they wait for it. Taken before the
+        # old pending request is touched, so it can't deadlock with Accept.
+        @service.nutritionist.lock!("FOR SHARE")
+        if taken?(starts_at, ends_at)
+          @errors[:starts_at] << "This time is no longer available. Please pick another."
+          raise ActiveRecord::Rollback
+        end
+
         replaced = cancel_pending(patient)
         request = AppointmentRequest.create!(
-          patient:, service: @service, nutritionist: @service.nutritionist,
-          starts_at:, ends_at: starts_at + @service.duration_minutes.minutes
+          patient:, service: @service, nutritionist: @service.nutritionist, starts_at:, ends_at:
         )
         Result.new(appointment_request: request, replaced:, errors: {})
-      end
+      end || failure
     end
 
     private
@@ -57,6 +67,15 @@ module AppointmentRequests
         Patient.sanitize_sql([ "SELECT pg_advisory_xact_lock(hashtext(?))", email ])
       )
       Patient.find_or_initialize_by(email:).tap { |patient| patient.update!(name:) }
+    end
+
+    # Overlaps an accepted request of this nutritionist; ranges are half-open,
+    # so back-to-back appointments don't overlap.
+    def taken?(starts_at, ends_at)
+      AppointmentRequest.accepted
+                        .where(nutritionist_id: @service.nutritionist_id)
+                        .where("starts_at < ? AND ends_at > ?", ends_at, starts_at)
+                        .exists?
     end
 
     def cancel_pending(patient)
