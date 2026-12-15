@@ -1,0 +1,52 @@
+require "rails_helper"
+
+RSpec.describe AppointmentRequest, type: :model do
+  subject { build(:appointment_request) }
+
+  it { is_expected.to belong_to(:patient) }
+  it { is_expected.to belong_to(:nutritionist) }
+  it { is_expected.to belong_to(:service) }
+
+  it { is_expected.to validate_presence_of(:starts_at) }
+  it { is_expected.to validate_presence_of(:ends_at) }
+  it { is_expected.to have_db_index([ :nutritionist_id, :status, :starts_at ]) }
+
+  it do
+    is_expected.to define_enum_for(:status)
+      .with_values(pending: "pending", accepted: "accepted", rejected: "rejected", cancelled: "cancelled")
+      .backed_by_column_of_type(:enum)
+  end
+
+  it "starts as pending" do
+    expect(AppointmentRequest.new).to be_pending
+  end
+
+  it "rejects a nutritionist other than the service's" do
+    request = build(:appointment_request, nutritionist: create(:nutritionist))
+
+    expect(request).not_to be_valid
+    expect(request.errors[:nutritionist]).to include("must match the service's nutritionist")
+  end
+
+  it "rejects an end before the start" do
+    request = build(:appointment_request)
+    request.ends_at = request.starts_at
+
+    expect(request).not_to be_valid
+    expect(request.errors[:ends_at]).to include("must be after the start")
+  end
+
+  describe "database constraints" do
+    let(:request) { create(:appointment_request) }
+
+    it "rejects an end not after the start" do
+      expect { request.update_column(:ends_at, request.starts_at) }
+        .to raise_error(ActiveRecord::CheckViolation, /appointment_requests_ends_after_start/)
+    end
+
+    it "rejects an unknown status" do
+      expect { request.update_column(:status, "maybe") }
+        .to raise_error(ActiveRecord::StatementInvalid, /appointment_request_status/)
+    end
+  end
+end
