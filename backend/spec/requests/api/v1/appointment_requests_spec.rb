@@ -16,7 +16,8 @@ RSpec.describe "Appointment requests", type: :request do
                   "the grid, in Lisbon time: a weekday, on the hour or half hour, from 09:00, " \
                   "ending by 19:00 (start + the service's duration), in the future and at most " \
                   "6 months ahead. A patient has one pending request at most: an earlier pending " \
-                  "request is cancelled (no email is sent) and returned as `replaced`."
+                  "request is cancelled (no email is sent) and returned as `replaced`. A time that " \
+                  "overlaps an accepted request of the nutritionist is refused (back-to-back is fine)."
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: {
@@ -142,6 +143,26 @@ RSpec.describe "Appointment requests", type: :request do
           run_test! do
             expect(old_request.reload).to be_pending
           end
+        end
+      end
+
+      response "422", "Time overlaps an accepted request" do
+        let!(:accepted) do
+          create(:appointment_request, status: :accepted,
+                                       service: create(:service, name: "First consultation",
+                                                                 nutritionist: service.nutritionist),
+                                       starts_at: Time.zone.local(2026, 12, 16, 10, 0),
+                                       ends_at: Time.zone.local(2026, 12, 16, 11, 0))
+        end
+        let(:body) do
+          { service_id: service.id, starts_at: "2026-12-16T10:30:00+00:00",
+            patient: { name: "Ana Silva", email: "ana@example.com" } }
+        end
+
+        run_test! do
+          expect(response.parsed_body["errors"])
+            .to eq("starts_at" => [ "This time is no longer available. Please pick another." ])
+          expect(AppointmentRequest.count).to eq(1)
         end
       end
 
