@@ -53,30 +53,7 @@ RSpec.describe "Nutritionists", type: :request do
                      required: %w[id name title license_number avatar_url services]
                    }
                  },
-                 meta: {
-                   type: :object,
-                   properties: {
-                     page: { type: :integer },
-                     pages: { type: :integer },
-                     count: { type: :integer },
-                     series: {
-                       type: :array,
-                       description: 'Up to 7 slots: page numbers, "gap", and the current page as {"current": n}.',
-                       items: {
-                         oneOf: [
-                           { type: :integer },
-                           { type: :string, enum: [ "gap" ] },
-                           {
-                             type: :object,
-                             properties: { current: { type: :integer } },
-                             required: [ "current" ]
-                           }
-                         ]
-                       }
-                     }
-                   },
-                   required: %w[page pages count series]
-                 }
+                 meta: { "$ref" => "#/components/schemas/pagination" }
                },
                required: %w[nutritionists meta]
 
