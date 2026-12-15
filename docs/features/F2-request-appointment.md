@@ -38,6 +38,7 @@ guest's earlier pending one.
 | Q-G Slot taken | 422 "This time is no longer available. Pick another." when the range **overlaps an accepted request** of that nutritionist (half-open `[)`, so back-to-back is fine). Overlap with other guests' **pending** requests is allowed: the nutritionist chooses in F3 |
 | Q-D Race | `Patient.create_or_find_by!(email:)` (safe through the unique index), then one transaction: **`patient.lock!`** (row lock, `SELECT … FOR UPDATE`) → cancel pending → overlap check → insert. Only the same patient's submits wait; other guests run in parallel. The partial unique index stays as a safety net → **409** |
 | Modal | Header: nutritionist, service, price, location (service **fixed**: change it on the card). Name, email, day picker, time grid (after a date is picked). **All fields required.** The button is disabled while sending. Success replaces the form, with **Close** |
+| Modal element | Native `<dialog>` + `showModal()`, styled with Tailwind (`backdrop:` for the overlay). No library: the browser handles Escape, focus and the inert page; a backdrop click closes it too. Tests polyfill `showModal`/`close` (jsdom lacks them) |
 | Status | **Postgres enum** `appointment_request_status` with all 4 values (`pending accepted rejected cancelled`) from F2.1 |
 | Columns now | `answered_at` and `notified_at` arrive in F2.1 (used in F3). **No `locale`**: emails are English, like the app, until F4 |
 | Split | API first (F2.1), then the modal (F2.2) and the picker (F2.3); the rest are vertical |
@@ -74,8 +75,7 @@ Escape, overlay click and focus; values kept after a 422.
 
 ## Still open
 
-- How the modal is built (native `<dialog>` or a component library):
-  settled when F2.2 is proposed.
+Nothing.
 
 ---
 

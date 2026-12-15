@@ -17,6 +17,12 @@ After a pull that changes the backend's gems, rebuild the API image: `docker com
 - App: http://localhost:5173 (the search page with the seeded nutritionists)
 - API: http://localhost:3000 (health check: `/api/v1/health`)
 
+## Try it
+
+1. Open http://localhost:5173 and pick a service on a nutritionist's card.
+2. Click **Schedule appointment**, fill in your name, email, a weekday date and a time between 09:00 and 19:00 (Lisbon time), and send it.
+3. The modal confirms the request. Invalid fields show their errors inline.
+
 ## Local development
 
 Prerequisites: Ruby 3.4.13 (rbenv, pinned in `backend/.ruby-version`), Node 24 (pinned in `.nvmrc`), Docker, and the Postgres client tools (`pg_dump`, `psql`; no server).

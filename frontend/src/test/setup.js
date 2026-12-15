@@ -7,6 +7,22 @@ import { server } from './server.js'
 // jsdom doesn't implement scrolling; tests spy on this stub.
 window.scrollTo = () => {}
 
+// jsdom has <dialog> but not showModal()/close(). Like a browser: set
+// `open`, hand focus back to the element that had it on close, and fire
+// "close". Escape is tested by firing "cancel".
+if (!HTMLDialogElement.prototype.showModal) {
+  HTMLDialogElement.prototype.showModal = function showModal() {
+    this.previouslyFocused = document.activeElement
+    this.open = true
+  }
+  HTMLDialogElement.prototype.close = function close() {
+    if (!this.open) return
+    this.open = false
+    this.previouslyFocused?.focus()
+    this.dispatchEvent(new Event('close'))
+  }
+}
+
 // Any request without a handler fails the test instead of hitting the network.
 beforeAll(() => server.listen({ onUnhandledRequest: 'error' }))
 

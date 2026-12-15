@@ -1,0 +1,284 @@
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { http, HttpResponse } from 'msw'
+import { describe, expect, it, vi } from 'vitest'
+import AppointmentModal from '../AppointmentModal'
+import { API_URL } from '../../api/client.js'
+import { renderWithQuery } from '../../test/render.jsx'
+import { server } from '../../test/server.js'
+
+const nutritionist = { id: 1, name: 'Ana Rodrigues' }
+const service = {
+  id: 5,
+  name: 'Follow-up',
+  price_cents: 3000,
+  currency: 'EUR',
+  duration_minutes: 30,
+  location: {
+    name: 'Clínica Nutri Braga',
+    address: 'Avenida da Liberdade 120',
+    city: 'Braga',
+  },
+}
+const ENDPOINT = `${API_URL}/api/v1/appointment_requests`
+
+function renderModal(onClose = vi.fn()) {
+  renderWithQuery(
+    <AppointmentModal
+      nutritionist={nutritionist}
+      service={service}
+      onClose={onClose}
+    />,
+  )
+  return onClose
+}
+
+function fill({
+  name = 'Ana Silva',
+  email = 'ana@example.com',
+  date = '2026-12-16',
+  time = '10:30',
+} = {}) {
+  const set = (label, value) =>
+    fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  set('Name', name)
+  set('Email', email)
+  set('Date', date)
+  set('Time', time)
+}
+
+const submit = () =>
+  fireEvent.click(screen.getByRole('button', { name: 'Request appointment' }))
+
+function respondWith(status, body) {
+  let sent
+  server.use(
+    http.post(ENDPOINT, async ({ request }) => {
+      sent = await request.json()
+      return HttpResponse.json(body, { status })
+    }),
+  )
+  return () => sent
+}
+
+describe('AppointmentModal', () => {
+  it('opens as a modal dialog naming the nutritionist', () => {
+    renderModal()
+
+    const dialog = screen.getByRole('dialog', {
+      name: 'Request an appointment with Ana Rodrigues',
+    })
+    expect(dialog).toHaveAttribute('open')
+  })
+
+  it("shows the selected service's name, price and location", () => {
+    renderModal()
+
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('Follow-up')
+    expect(dialog).toHaveTextContent('€30.00')
+    expect(dialog).toHaveTextContent(
+      'Clínica Nutri Braga, Avenida da Liberdade 120, Braga',
+    )
+  })
+
+  it('offers 30-minute times from 09:00 that end by 19:00', () => {
+    renderModal() // a 30-minute service
+
+    const options = [...screen.getByLabelText('Time').options]
+    expect(options[0]).toHaveTextContent('Select a time')
+    expect(options[0]).toHaveValue('')
+    const times = options.slice(1).map((option) => option.value)
+    expect(times[0]).toBe('09:00')
+    expect(times[1]).toBe('09:30')
+    expect(times.at(-1)).toBe('18:30')
+    expect(times).toHaveLength(20)
+  })
+
+  it('stops earlier for a longer service', () => {
+    renderWithQuery(
+      <AppointmentModal
+        nutritionist={nutritionist}
+        service={{ ...service, duration_minutes: 75 }}
+        onClose={vi.fn()}
+      />,
+    )
+
+    const options = [...screen.getByLabelText('Time').options]
+    expect(options.at(-1).value).toBe('17:30') // 17:30 + 75 min = 18:45
+  })
+
+  it('marks every field as required', () => {
+    renderModal()
+
+    for (const label of ['Name', 'Email', 'Date', 'Time']) {
+      expect(screen.getByLabelText(label)).toBeRequired()
+    }
+  })
+
+  it('sends the service, the Lisbon start time and the patient', async () => {
+    const sent = respondWith(201, {
+      appointment_request: {
+        id: 9,
+        starts_at: '2026-12-16T10:30:00+00:00',
+        patient: { name: 'Ana Silva', email: 'ana@example.com' },
+      },
+    })
+    renderModal()
+
+    fill()
+    submit()
+
+    await screen.findByRole('heading', {
+      name: 'Request sent to Ana Rodrigues',
+    })
+    expect(sent()).toEqual({
+      service_id: 5,
+      starts_at: '2026-12-16T10:30:00+00:00',
+      patient: { name: 'Ana Silva', email: 'ana@example.com' },
+    })
+  })
+
+  it('shows the success screen with the service, time and email', async () => {
+    respondWith(201, {
+      appointment_request: {
+        id: 9,
+        starts_at: '2026-12-16T10:30:00+00:00',
+        patient: { name: 'Ana Silva', email: 'ana@example.com' },
+      },
+    })
+    renderModal()
+
+    fill()
+    submit()
+
+    await screen.findByRole('heading', {
+      name: 'Request sent to Ana Rodrigues',
+    })
+    const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('Follow-up · Wed, 16 Dec 2026 at 10:30')
+    expect(dialog).toHaveTextContent(
+      "We'll email you at ana@example.com when it's answered.",
+    )
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument()
+  })
+
+  it('disables the button while sending', async () => {
+    let release
+    server.use(
+      http.post(ENDPOINT, async () => {
+        await new Promise((resolve) => (release = resolve))
+        return HttpResponse.json({ errors: {} }, { status: 422 })
+      }),
+    )
+    renderModal()
+
+    fill()
+    submit()
+
+    const button = await screen.findByRole('button', { name: 'Sending…' })
+    expect(button).toBeDisabled()
+    release()
+    await screen.findByRole('button', { name: 'Request appointment' })
+  })
+
+  it('shows 422 errors under their fields and keeps the values', async () => {
+    respondWith(422, {
+      errors: {
+        'patient.name': ["can't be blank"],
+        'patient.email': ['is invalid'],
+        starts_at: ['must be on a weekday'],
+      },
+    })
+    renderModal()
+
+    fill({ name: '', email: 'nope', date: '2026-12-19' })
+    submit()
+
+    await waitFor(() =>
+      expect(screen.getByLabelText('Name')).toHaveAccessibleDescription(
+        "Name can't be blank",
+      ),
+    )
+    expect(screen.getByLabelText('Email')).toHaveAccessibleDescription(
+      'Email is invalid',
+    )
+    expect(screen.getByLabelText('Date')).toHaveAccessibleDescription(
+      'Date and time must be on a weekday',
+    )
+    expect(screen.getByLabelText('Email')).toHaveValue('nope')
+    expect(screen.getByLabelText('Date')).toHaveValue('2026-12-19')
+  })
+
+  it('shows a general message when the service is gone', async () => {
+    respondWith(422, { errors: { service_id: ['does not exist'] } })
+    renderModal()
+
+    fill()
+    submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'This service is no longer available.',
+    )
+  })
+
+  it('shows a general message when the request fails', async () => {
+    server.use(
+      http.post(ENDPOINT, () => new HttpResponse(null, { status: 500 })),
+    )
+    renderModal()
+
+    fill()
+    submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong. Please try again.',
+    )
+  })
+
+  // The dialog must be closed before the parent unmounts it: closing is
+  // what makes the browser hand focus back to the button that opened it.
+  function closeSpy() {
+    const states = []
+    const onClose = vi.fn(() =>
+      states.push(document.querySelector('dialog').open),
+    )
+    return { onClose, states }
+  }
+
+  // jsdom fires "cancel" but doesn't close; a browser closes unless the
+  // event is cancelled.
+  function pressEscape(dialog) {
+    const cancel = new Event('cancel', { cancelable: true })
+    dialog.dispatchEvent(cancel)
+    if (!cancel.defaultPrevented) dialog.close()
+  }
+
+  it('closes on Escape, closing the dialog first', () => {
+    const { onClose, states } = closeSpy()
+    renderModal(onClose)
+
+    pressEscape(screen.getByRole('dialog'))
+
+    expect(states).toEqual([false])
+  })
+
+  it('closes on a click on the backdrop, not inside the dialog', () => {
+    const { onClose, states } = closeSpy()
+    renderModal(onClose)
+
+    fireEvent.click(screen.getByLabelText('Name'))
+    expect(onClose).not.toHaveBeenCalled()
+
+    fireEvent.click(screen.getByRole('dialog'))
+    expect(states).toEqual([false])
+  })
+
+  it('closes with the Close button, closing the dialog first', () => {
+    const { onClose, states } = closeSpy()
+    renderModal(onClose)
+
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(states).toEqual([false])
+  })
+})
