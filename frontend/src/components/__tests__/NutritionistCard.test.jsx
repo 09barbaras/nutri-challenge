@@ -1,6 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import NutritionistCard from '../NutritionistCard'
+import { renderWithQuery } from '../../test/render.jsx'
 
 const withAvatar = {
   id: 1,
@@ -114,36 +115,62 @@ describe('NutritionistCard', () => {
     expect(screen.getByText('AR')).toHaveAttribute('aria-hidden', 'true')
   })
 
-  it('shows Schedule appointment and Personal page as coming soon', () => {
+  it('shows Personal page as coming soon', () => {
     render(<NutritionistCard nutritionist={withAvatar} />)
 
-    for (const name of ['Schedule appointment', 'Personal page']) {
-      const button = screen.getByRole('button', { name })
-      expect(button).toHaveAttribute('aria-disabled', 'true')
-      expect(button).toHaveAccessibleDescription('Coming soon')
-      expect(button).not.toHaveAttribute('title')
-    }
+    const button = screen.getByRole('button', { name: 'Personal page' })
+    expect(button).toHaveAttribute('aria-disabled', 'true')
+    expect(button).toHaveAccessibleDescription('Coming soon')
+    expect(button).not.toHaveAttribute('title')
+    expect(screen.getByRole('tooltip', { hidden: true })).toHaveTextContent(
+      'Coming soon',
+    )
   })
 
-  it('links each button to its own Coming soon tooltip', () => {
+  it('enables Schedule appointment', () => {
     render(<NutritionistCard nutritionist={withAvatar} />)
 
-    const tooltips = screen.getAllByRole('tooltip', { hidden: true })
-    expect(tooltips).toHaveLength(2)
-    expect(tooltips[0].id).not.toBe(tooltips[1].id)
-    for (const tooltip of tooltips) {
-      expect(tooltip).toHaveTextContent('Coming soon')
-    }
+    const button = screen.getByRole('button', { name: 'Schedule appointment' })
+    expect(button).toBeEnabled()
+    expect(button).not.toHaveAttribute('aria-disabled')
   })
 
-  it('does nothing when Schedule appointment is clicked', () => {
-    const { container } = render(<NutritionistCard nutritionist={withAvatar} />)
-    const before = container.innerHTML
+  it('opens the request modal with the selected service', () => {
+    renderWithQuery(<NutritionistCard nutritionist={withAvatar} />)
 
+    fireEvent.change(screen.getByRole('combobox', { name: 'Service' }), {
+      target: { value: '2' },
+    })
     fireEvent.click(
       screen.getByRole('button', { name: 'Schedule appointment' }),
     )
 
-    expect(container.innerHTML).toBe(before)
+    const dialog = screen.getByRole('dialog', {
+      name: 'Request an appointment with Ana Rodrigues',
+    })
+    expect(dialog).toHaveTextContent('Follow-up · €30.00')
+  })
+
+  it('closes the modal and returns focus to Schedule appointment', () => {
+    renderWithQuery(<NutritionistCard nutritionist={withAvatar} />)
+    const schedule = screen.getByRole('button', {
+      name: 'Schedule appointment',
+    })
+
+    // A browser focuses the button on click; jsdom doesn't.
+    schedule.focus()
+    fireEvent.click(schedule)
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+    expect(schedule).toHaveFocus()
+  })
+
+  it('disables Schedule appointment when there are no services', () => {
+    render(<NutritionistCard nutritionist={{ ...withAvatar, services: [] }} />)
+
+    expect(
+      screen.getByRole('button', { name: 'Schedule appointment' }),
+    ).toBeDisabled()
   })
 })

@@ -28,3 +28,21 @@
   /* Content column: 703/775 of the mockup's width, at ~1000px. */
   --container-page: 57rem;
 }
+
+/*
+ * Tailwind v4 resets buttons to the default arrow. Clickable things get
+ * the hand back; inert ones keep their own cursor class
+ * (cursor-not-allowed, cursor-wait). The date field gets the I-beam
+ * like other text fields.
+ */
+@layer base {
+  button:not(:disabled),
+  select:not(:disabled),
+  [role='button']:not([aria-disabled='true']) {
+    cursor: pointer;
+  }
+
+  input[type='date'] {
+    cursor: text;
+  }
+}

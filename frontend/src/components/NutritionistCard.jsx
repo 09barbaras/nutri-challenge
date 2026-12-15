@@ -1,6 +1,7 @@
 import { useId, useState } from 'react'
 import { Banknote, Briefcase, MapPin } from 'lucide-react'
 import formatPrice from '../utils/formatPrice'
+import AppointmentModal from './AppointmentModal'
 import ServiceSelect from './ServiceSelect'
 
 // A search result, sized like mockup 1 at ~1000px: identity and buttons
@@ -36,8 +37,8 @@ function Avatar({ name, url }) {
   )
 }
 
-// Focusable but inert until the feature behind it exists (F2.1 wires
-// Schedule). A styled tooltip shows on hover and on keyboard focus, and
+// Focusable but inert until the feature behind it exists (Personal page
+// has none yet). A styled tooltip shows on hover and on keyboard focus, and
 // screen readers get it as the button's description.
 function ComingSoonButton({ className, children }) {
   const tooltipId = useId()
@@ -138,6 +139,7 @@ function NutritionistCard({ nutritionist }) {
   const [selectedId, setSelectedId] = useState(services[0]?.id)
   const selected =
     services.find((service) => service.id === selectedId) ?? services[0]
+  const [scheduling, setScheduling] = useState(false)
 
   return (
     <article className="flex flex-col gap-6 rounded-card bg-surface p-6 shadow-card md:px-8">
@@ -153,9 +155,14 @@ function NutritionistCard({ nutritionist }) {
         </div>
 
         <div className="flex flex-col gap-2">
-          <ComingSoonButton className="bg-accent-tint text-accent-500">
+          <button
+            type="button"
+            disabled={!selected}
+            onClick={() => setScheduling(true)}
+            className="h-8 w-full rounded-card bg-accent-tint px-4 text-xs text-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 disabled:cursor-not-allowed disabled:opacity-60 md:w-56.5"
+          >
             Schedule appointment
-          </ComingSoonButton>
+          </button>
           <ComingSoonButton className="bg-brand-tint text-brand-text">
             Personal page
           </ComingSoonButton>
@@ -167,6 +174,14 @@ function NutritionistCard({ nutritionist }) {
           services={services}
           service={selected}
           onSelect={setSelectedId}
+        />
+      )}
+
+      {scheduling && (
+        <AppointmentModal
+          nutritionist={nutritionist}
+          service={selected}
+          onClose={() => setScheduling(false)}
         />
       )}
     </article>
