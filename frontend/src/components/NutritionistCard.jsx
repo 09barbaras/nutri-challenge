@@ -1,40 +1,14 @@
-import { useId, useState } from 'react'
+import { useState } from 'react'
 import { Banknote, Briefcase, MapPin } from 'lucide-react'
 import formatPrice from '../utils/formatPrice'
 import AppointmentModal from './AppointmentModal'
+import ComingSoonButton from './ComingSoonButton'
 import Avatar from './Avatar'
 import ServiceSelect from './ServiceSelect'
 
 // A search result, sized like mockup 1 at ~1000px: identity and buttons
 // on top, the selected service's location, name and price below (the
 // first service until the guest picks another).
-
-// Focusable but inert until the feature behind it exists (Personal page
-// has none yet). A styled tooltip shows on hover and on keyboard focus, and
-// screen readers get it as the button's description.
-function ComingSoonButton({ className, children }) {
-  const tooltipId = useId()
-
-  return (
-    <span className="group relative block">
-      <button
-        type="button"
-        aria-disabled="true"
-        aria-describedby={tooltipId}
-        className={`h-8 w-full cursor-not-allowed rounded-card px-4 text-xs md:w-56.5 ${className}`}
-      >
-        {children}
-      </button>
-      <span
-        id={tooltipId}
-        role="tooltip"
-        className="pointer-events-none invisible absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded-card bg-ink px-2 py-1 text-xs whitespace-nowrap text-white opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
-      >
-        Coming soon
-      </span>
-    </span>
-  )
-}
 
 // One labelled row of the service details. The label is for screen
 // readers; sighted users get the icon.
@@ -135,7 +109,10 @@ function NutritionistCard({ nutritionist }) {
           >
             Schedule appointment
           </button>
-          <ComingSoonButton className="bg-brand-tint text-brand-text">
+          <ComingSoonButton
+            className="block w-full md:w-56.5"
+            buttonClassName="h-8 w-full rounded-card bg-brand-tint px-4 text-xs text-brand-text"
+          >
             Personal page
           </ComingSoonButton>
         </div>

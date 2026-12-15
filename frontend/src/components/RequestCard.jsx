@@ -8,7 +8,7 @@ const CARD = 'flex flex-col rounded-card border border-border bg-surface'
 
 function When({ icon: Icon, children }) {
   return (
-    <p className="flex items-center gap-2 text-[13px]">
+    <p className="flex items-center gap-2 text-[13px] whitespace-nowrap">
       <Icon
         aria-hidden="true"
         className="size-4 shrink-0 text-brand-text"
@@ -24,8 +24,12 @@ function RequestCard({ request }) {
 
   return (
     <article className={`${CARD} text-ink`}>
-      <div className="flex flex-1 gap-4 p-5">
-        <Avatar name={patient.name} tone="solid" className="size-14 text-lg" />
+      <div className="flex flex-1 gap-3 p-4">
+        <Avatar
+          name={patient.name}
+          tone="solid"
+          className="size-12 text-base"
+        />
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="truncate text-xl">{patient.name}</h3>
           <p className="mb-2 text-[11px]">{service.name}</p>
@@ -51,8 +55,8 @@ function RequestCard({ request }) {
 export function RequestCardSkeleton() {
   return (
     <div data-testid="request-skeleton" aria-hidden="true" className={CARD}>
-      <div className="flex flex-1 gap-4 p-5">
-        <div className="size-14 shrink-0 rounded-full bg-skeleton" />
+      <div className="flex flex-1 gap-3 p-4">
+        <div className="size-12 shrink-0 rounded-full bg-skeleton" />
         <div className="flex flex-1 flex-col gap-2 pt-1">
           <div className="h-4 w-3/4 rounded-card bg-skeleton" />
           <div className="h-3 w-1/2 rounded-card bg-skeleton" />

@@ -2,6 +2,7 @@ import { Route, Routes } from 'react-router'
 import Header from './components/Header'
 import NotFoundPage from './pages/NotFoundPage'
 import NutritionistPickerPage from './pages/NutritionistPickerPage'
+import NutritionistRequestsPage from './pages/NutritionistRequestsPage'
 import SearchPage from './pages/SearchPage'
 
 // App shell: logo row and page background. Each page lays out its own
@@ -14,6 +15,10 @@ function App() {
         <Routes>
           <Route path="/" element={<SearchPage />} />
           <Route path="/nutritionists" element={<NutritionistPickerPage />} />
+          <Route
+            path="/nutritionists/:id/requests"
+            element={<NutritionistRequestsPage />}
+          />
           <Route path="*" element={<NotFoundPage />} />
         </Routes>
       </main>
