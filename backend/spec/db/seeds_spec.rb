@@ -104,6 +104,17 @@ RSpec.describe "db/seeds.rb" do
       expect(clashes).to be_empty
     end
 
+    it "never overlaps an accepted request left by an earlier run" do
+      travel_to(Time.zone.local(2026, 12, 16, 8)) { seed } # Wednesday
+      travel_to(Time.zone.local(2026, 12, 18, 8)) { seed } # Friday: Thursday is now the past
+
+      clashes = AppointmentRequest.pending.select do |pending|
+        AppointmentRequest.accepted.where(nutritionist_id: pending.nutritionist_id)
+          .where("starts_at < ? AND ends_at > ?", pending.ends_at, pending.starts_at).exists?
+      end
+      expect(clashes).to be_empty
+    end
+
     it "keeps one pending request per seed guest and moves it forward on a later run" do
       travel_to(Time.zone.local(2026, 12, 16, 8)) { seed }
 

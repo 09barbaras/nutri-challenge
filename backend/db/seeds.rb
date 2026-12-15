@@ -1,6 +1,8 @@
-# Create-only: each record is looked up by its natural key and created
-# when missing. Existing records are never changed, so local edits and
-# records created by hand survive. `bin/setup` runs this every time;
+# Nutritionists, locations and services are create-only: each is looked up
+# by its natural key and created when missing, so local edits and records
+# created by hand survive. Seed guests and their requests are kept current
+# instead: guests are renamed, and each guest's pending request moves to
+# dates relative to today (see below). `bin/setup` runs this every time;
 # `bin/setup --reset` starts again from the seed data.
 
 # Hard-coded coordinates (no geocoding). Several services share a location.
@@ -123,26 +125,28 @@ next_weekdays = (Date.current + 1..).lazy.reject { |day| day.saturday? || day.su
 end
 
 # Pending requests for the nutritionist pages (F3), on the 3rd to 5th
-# weekdays so none overlaps the accepted ones above. 1847N gets enough for
-# 3 carousel pages, an overlapping group of 3 (accepting one rejects the
-# other two), a back-to-back pair (accepting one keeps the other) and one
-# already past (hidden). Each guest has one pending request, found by
+# weekdays from today so none overlaps the accepted ones above. 1847N
+# gets enough for 3 carousel pages, an overlapping group of 3 (accepting
+# one rejects the other two), a back-to-back pair (accepting one keeps
+# the other) and one already past (hidden). Each guest has one pending request, found by
 # patient: a later run moves it to the new dates instead of adding one.
 previous_weekday = (Date.current - 1).downto(Date.current - 7).find { |day| !day.saturday? && !day.sunday? }
-w2, w3, w4 = next_weekdays.last(3)
+third_weekday, fourth_weekday, fifth_weekday = next_weekdays.last(3)
 
 [
-  [ 4, "1847N", "First appointment", w2, 10, 0 ],
-  [ 5, "1847N", "Sports nutrition", w2, 10, 0 ],
-  [ 6, "1847N", "Follow-up", w2, 10, 30 ],
-  [ 7, "1847N", "First appointment", w2, 14, 0 ],
-  [ 8, "1847N", "First appointment", w2, 15, 0 ],
-  [ 9, "1847N", "Follow-up", w3, 9, 0 ],
-  [ 10, "1847N", "First appointment", w4, 11, 0 ],
-  [ 11, "1847N", "First appointment", previous_weekday, 10, 0 ],
-  [ 12, "2210N", "Sports nutrition", w3, 10, 0 ],
-  [ 13, "2210N", "Sports nutrition", w4, 15, 0 ],
-  [ 14, "4421N", "Follow-up", w2, 9, 0 ]
+  [ 4, "1847N", "First appointment", third_weekday, 10, 0 ],
+  [ 5, "1847N", "Sports nutrition", third_weekday, 10, 0 ],
+  [ 6, "1847N", "Follow-up", third_weekday, 10, 30 ],
+  [ 7, "1847N", "First appointment", third_weekday, 14, 0 ],
+  [ 8, "1847N", "First appointment", third_weekday, 15, 0 ],
+  [ 9, "1847N", "Follow-up", fourth_weekday, 9, 0 ],
+  [ 10, "1847N", "First appointment", fifth_weekday, 11, 0 ],
+  # 17:00: earlier runs left accepted requests at 10:00 and 14:00 on
+  # what is now the past, so this slot never clashes with them.
+  [ 11, "1847N", "First appointment", previous_weekday, 17, 0 ],
+  [ 12, "2210N", "Sports nutrition", fourth_weekday, 10, 0 ],
+  [ 13, "2210N", "Sports nutrition", fifth_weekday, 15, 0 ],
+  [ 14, "4421N", "Follow-up", third_weekday, 9, 0 ]
 ].each do |n, license_number, service_name, day, hour, minute|
   patient = seed_guest.call(n)
   service = Nutritionist.find_by!(license_number:).services.find_by!(name: service_name)
