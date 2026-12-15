@@ -44,3 +44,38 @@ export function formatLisbon(iso, { year = true } = {}) {
   const time = `${parts.hour}:${parts.minute}`
   return year ? `${date} ${parts.year} at ${time}` : `${date} at ${time}`
 }
+
+// The date's parts in Lisbon, by name ({ day, month, year, hour, … }).
+function lisbonParts(iso, options) {
+  const parts = new Intl.DateTimeFormat('en-GB', {
+    timeZone: TIME_ZONE,
+    ...options,
+  }).formatToParts(new Date(iso))
+  return Object.fromEntries(parts.map(({ type, value }) => [type, value]))
+}
+
+// 1 → "st", 2 → "nd", 3 → "rd", 11–13 → "th", 21 → "st"…
+function ordinalSuffix(day) {
+  if (day % 100 >= 11 && day % 100 <= 13) return 'th'
+  return { 1: 'st', 2: 'nd', 3: 'rd' }[day % 10] ?? 'th'
+}
+
+// "2025-12-21T09:30:00+00:00" → "21st December 2025" (mockup 2's card)
+export function formatRequestDate(iso) {
+  const { day, month, year } = lisbonParts(iso, {
+    day: 'numeric',
+    month: 'long',
+    year: 'numeric',
+  })
+  return `${day}${ordinalSuffix(Number(day))} ${month} ${year}`
+}
+
+// "2025-12-21T09:30:00+00:00" → "9:30 am" (mockup 2's card)
+export function formatRequestTime(iso) {
+  const { hour, minute, dayPeriod } = lisbonParts(iso, {
+    hour: 'numeric',
+    minute: '2-digit',
+    hourCycle: 'h12',
+  })
+  return `${hour}:${minute} ${dayPeriod.toLowerCase()}`
+}
