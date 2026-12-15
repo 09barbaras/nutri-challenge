@@ -4,6 +4,112 @@ info:
   title: Nutritionist Appointments API
   version: v1
 paths:
+  "/api/v1/appointment_requests":
+    post:
+      summary: Requests an appointment
+      tags:
+      - Appointment requests
+      description: 'A guest asks for an appointment. The patient is found or created
+        by email (stored lowercased; the name is updated to the one sent). `starts_at`
+        must be on the grid, in Lisbon time: a weekday, on the hour or half hour,
+        from 09:00, ending by 19:00 (start + the service''s duration), in the future
+        and at most 6 months ahead.'
+      parameters: []
+      responses:
+        '201':
+          description: Request created as pending
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  appointment_request:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      status:
+                        type: string
+                        enum:
+                        - pending
+                        - accepted
+                        - rejected
+                        - cancelled
+                      starts_at:
+                        type: string
+                        format: date-time
+                      ends_at:
+                        type: string
+                        format: date-time
+                      service_id:
+                        type: integer
+                      nutritionist_id:
+                        type: integer
+                      patient:
+                        type: object
+                        properties:
+                          name:
+                            type: string
+                          email:
+                            type: string
+                        required:
+                        - name
+                        - email
+                    required:
+                    - id
+                    - status
+                    - starts_at
+                    - ends_at
+                    - service_id
+                    - nutritionist_id
+                    - patient
+                required:
+                - appointment_request
+        '422':
+          description: Empty body
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  errors:
+                    type: object
+                    description: 'Field → messages. Fields: service_id, starts_at,
+                      patient.name, patient.email.'
+                    additionalProperties:
+                      type: array
+                      items:
+                        type: string
+                required:
+                - errors
+      requestBody:
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                service_id:
+                  type: integer
+                starts_at:
+                  type: string
+                  format: date-time
+                  example: '2026-12-16T10:30:00+00:00'
+                patient:
+                  type: object
+                  properties:
+                    name:
+                      type: string
+                      maxLength: 100
+                    email:
+                      type: string
+                      format: email
+                  required:
+                  - name
+                  - email
+              required:
+              - service_id
+              - starts_at
+              - patient
   "/api/v1/health":
     get:
       summary: Checks that the API is up and can reach the database
