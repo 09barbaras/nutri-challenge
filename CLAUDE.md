@@ -20,6 +20,8 @@ Once a feature's task list is approved, each task goes:
 2. User approves.
 3. Make it and give the verify command or page.
 4. User approves the commit.
+5. Before opening a sub-step's PR, run `/mattpocock-skills:code-review main`
+   and show the findings.
 
 No repetition or long explanations unless the user asks.
 
