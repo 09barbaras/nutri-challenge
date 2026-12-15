@@ -48,6 +48,15 @@ RSpec.describe AppointmentRequest, type: :model do
 
       expect(AppointmentRequest.upcoming_pending).to eq([ sooner, later ])
     end
+
+    it "leaves out a request starting right now, which can no longer be answered" do
+      freeze_time do
+        now = create(:appointment_request)
+        now.update_columns(starts_at: Time.current, ends_at: 30.minutes.from_now)
+
+        expect(AppointmentRequest.upcoming_pending).to be_empty
+      end
+    end
   end
 
   describe "database constraints" do

@@ -9,7 +9,7 @@ class AppointmentRequest < ApplicationRecord
 
   # What a nutritionist still has to answer: a pending request whose time
   # has passed is hidden (and can't be answered), so it isn't counted.
-  scope :upcoming_pending, -> { pending.where(starts_at: Time.current..).order(:starts_at) }
+  scope :upcoming_pending, -> { pending.where(arel_table[:starts_at].gt(Time.current)).order(:starts_at) }
 
   validates :starts_at, :ends_at, presence: true
   validate :ends_after_start

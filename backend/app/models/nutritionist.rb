@@ -1,6 +1,5 @@
 class Nutritionist < ApplicationRecord
   has_many :services, dependent: :destroy
-  has_many :appointment_requests, dependent: :destroy
 
   # Every nutritionist by name, each with pending_count: their upcoming
   # pending requests, counted in one correlated subquery (no N+1).
