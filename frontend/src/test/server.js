@@ -70,6 +70,28 @@ export const pickerNutritionists = [
   },
 ]
 
+// GET /api/v1/nutritionists/1/appointment_requests: one page of two.
+export const nutritionistRequests = {
+  nutritionist: { id: 1, name: 'Ana Rodrigues' },
+  appointment_requests: [
+    {
+      id: 11,
+      starts_at: '2025-12-21T09:30:00+00:00',
+      ends_at: '2025-12-21T10:15:00+00:00',
+      patient: { name: 'Rui Costa', email: 'rui@example.com' },
+      service: { id: 3, name: 'Follow-up' },
+    },
+    {
+      id: 12,
+      starts_at: '2025-12-22T14:00:00+00:00',
+      ends_at: '2025-12-22T15:00:00+00:00',
+      patient: { name: 'Marta Sousa', email: 'marta@example.com' },
+      service: { id: 1, name: 'First appointment' },
+    },
+  ],
+  meta: onePage(2),
+}
+
 // Default handlers; a test overrides one with server.use(...).
 export const server = setupServer(
   http.get(`${API_URL}/api/v1/nutritionists`, () =>
@@ -77,5 +99,13 @@ export const server = setupServer(
   ),
   http.get(`${API_URL}/api/v1/nutritionists/picker`, () =>
     HttpResponse.json({ nutritionists: pickerNutritionists }),
+  ),
+  // Nutritionist 1 has requests; any other id is unknown (404).
+  http.get(
+    `${API_URL}/api/v1/nutritionists/:id/appointment_requests`,
+    ({ params }) =>
+      params.id === '1'
+        ? HttpResponse.json(nutritionistRequests)
+        : HttpResponse.json({ error: 'Not found' }, { status: 404 }),
   ),
 )

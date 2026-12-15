@@ -1,7 +1,13 @@
 import { http, HttpResponse } from 'msw'
 import { describe, expect, it } from 'vitest'
-import { API_URL, getNutritionistPicker, getNutritionists } from '../client.js'
 import {
+  API_URL,
+  getAppointmentRequests,
+  getNutritionistPicker,
+  getNutritionists,
+} from '../client.js'
+import {
+  nutritionistRequests,
   nutritionists,
   onePage,
   pickerNutritionists,
@@ -89,6 +95,45 @@ describe('getNutritionistPicker', () => {
 
     await expect(getNutritionistPicker()).rejects.toThrow(
       'GET /api/v1/nutritionists/picker failed with 500',
+    )
+  })
+})
+
+describe('getAppointmentRequests', () => {
+  const url = `${API_URL}/api/v1/nutritionists/1/appointment_requests`
+
+  it("returns the nutritionist's pending requests with the page meta", async () => {
+    await expect(getAppointmentRequests(1)).resolves.toEqual(
+      nutritionistRequests,
+    )
+  })
+
+  it('sends ?page= from page 2 on', async () => {
+    const searches = []
+    server.use(
+      http.get(url, ({ request }) => {
+        searches.push(new URL(request.url).search)
+        return HttpResponse.json(nutritionistRequests)
+      }),
+    )
+
+    await getAppointmentRequests(1, { page: 2 })
+    await getAppointmentRequests(1, { page: 1 })
+
+    expect(searches).toEqual(['?page=2', ''])
+  })
+
+  it('throws with the status for an unknown nutritionist', async () => {
+    await expect(getAppointmentRequests(99)).rejects.toMatchObject({
+      status: 404,
+    })
+  })
+
+  it('throws when the API fails', async () => {
+    server.use(http.get(url, () => new HttpResponse(null, { status: 500 })))
+
+    await expect(getAppointmentRequests(1)).rejects.toThrow(
+      'GET /api/v1/nutritionists/1/appointment_requests failed with 500',
     )
   })
 })
