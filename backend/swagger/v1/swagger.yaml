@@ -14,7 +14,9 @@ paths:
         must be on the grid, in Lisbon time: a weekday, on the hour or half hour,
         from 09:00, ending by 19:00 (start + the service''s duration), in the future
         and at most 6 months ahead. A patient has one pending request at most: an
-        earlier pending request is cancelled (no email is sent) and returned as `replaced`.'
+        earlier pending request is cancelled (no email is sent) and returned as `replaced`.
+        A time that overlaps an accepted request of the nutritionist is refused (back-to-back
+        is fine).'
       parameters: []
       responses:
         '201':

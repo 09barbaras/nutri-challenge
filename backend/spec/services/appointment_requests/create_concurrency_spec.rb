@@ -45,6 +45,31 @@ RSpec.describe AppointmentRequests::Create, "under concurrency" do
     expect(AppointmentRequest.cancelled.count).to eq(4)
   end
 
+  # Stands in for F3.3's Accept: lock the nutritionist, accept a request,
+  # and commit only after the guest has had time to check for overlaps.
+  it "waits for an accept in progress and then reports the time as taken" do
+    other = create(:appointment_request, service:,
+                                         starts_at: Time.zone.local(2026, 12, 16, 10, 0),
+                                         ends_at: Time.zone.local(2026, 12, 16, 10, 45))
+    locked = Concurrent::CountDownLatch.new(1)
+
+    accept = Thread.new do
+      ActiveRecord::Base.connection_pool.with_connection do
+        ActiveRecord::Base.transaction do
+          service.nutritionist.lock!
+          locked.count_down
+          sleep 0.3
+          other.accepted!
+        end
+      end
+    end
+    locked.wait
+    result = call_at_once([ "rui@example.com" ]).first
+    accept.join
+
+    expect(result.errors).to eq(starts_at: [ "This time is no longer available. Please pick another." ])
+  end
+
   it "lets different guests submit at once" do
     results = call_at_once(%w[ana@example.com rui@example.com])
 

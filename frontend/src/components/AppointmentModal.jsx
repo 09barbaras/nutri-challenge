@@ -28,15 +28,21 @@ function generalMessage(error) {
   return null
 }
 
+// Rails' field messages are lowercase fragments ("must be on a weekday")
+// that need the label in front; one starting with a capital is already a
+// full sentence ("This time is no longer available. …").
+function fullMessage(field, message) {
+  const isSentence = message[0] !== message[0].toLowerCase()
+  return isSentence ? message : `${FIELD_LABELS[field]} ${message}`
+}
+
 function FieldError({ id, field, errors }) {
   const messages = errors[field]
   if (!messages?.length) return null
 
   return (
     <p id={id} className="mt-1 text-xs text-red-700">
-      {messages
-        .map((message) => `${FIELD_LABELS[field]} ${message}`)
-        .join('. ')}
+      {messages.map((message) => fullMessage(field, message)).join('. ')}
     </p>
   )
 }
