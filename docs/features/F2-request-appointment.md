@@ -29,15 +29,15 @@ guest's earlier pending one.
 
 | # | Decision |
 | --- | --- |
-| Q3 Date/time | A date plus a fixed **30-minute time grid**. **Weekdays only**, first slot **09:00**, the appointment must **end by 19:00** (so a 60-min service's last slot is 18:00), **today to 6 months ahead**, past slots hidden. No availability calendar: taken slots are caught at submit (Q-G). Same rules checked in the UI and the API, in `Europe/Lisbon` |
-| Date picker | **`react-day-picker`**, styled with Tailwind: weekends and out-of-range days greyed out and not clickable. The native date input can't block weekends |
+| Q3 Date/time | A date plus a fixed **30-minute time list** (a dropdown, chosen over a button grid in F2.3). **Weekdays only**, first slot **09:00**, the appointment must **end by 19:00** (so a 60-min service's last slot is 18:00), **today to 6 months ahead**, past slots hidden. No availability calendar: taken slots are caught at submit (Q-G). Same rules checked in the UI and the API, in `Europe/Lisbon` |
+| Date picker | **`@daypicker/react`** (DayPicker v10; `react-day-picker` is its legacy name), an inline calendar styled with Tailwind: weekends and out-of-range days greyed out and not clickable. The native date input can't block weekends |
 | Guest data | A **`patients` table** (`name`, `email` unique). Each request finds or creates the patient by email and **updates the name to the newest one typed**. Ready for patient login later: with login, the controller passes `current_patient` and nothing else changes |
 | Q-B Email | Plain string + `normalizes :email` (strip + downcase): stored as `ana@x.com`. Unique index on `email`. No `citext` |
 | Q1 One pending | Required by the brief. The patient's earlier pending request(s) become **`cancelled`**, with **no email**. The 201 returns `replaced: {nutritionist_name, starts_at}` (or `null`) |
 | Success copy | "**Request sent to Dr. Ana Silva**" · service · date and time · "We'll email you at ana@x.com when it's answered." Plus, only when something was replaced: "This replaces your pending request with Dr. Rui Costa (Tue, 15 Dec at 09:00)." Same nutritionist: "This replaces your previous pending request (…)." No warning before submit (would leak whether an email has requests) |
 | Q-G Slot taken | 422 "This time is no longer available. Pick another." when the range **overlaps an accepted request** of that nutritionist (half-open `[)`, so back-to-back is fine). Overlap with other guests' **pending** requests is allowed: the nutritionist chooses in F3 |
 | Q-D Race | `Patient.create_or_find_by!(email:)` (safe through the unique index), then one transaction: **`patient.lock!`** (row lock, `SELECT … FOR UPDATE`) → cancel pending → overlap check → insert. Only the same patient's submits wait; other guests run in parallel. The partial unique index stays as a safety net → **409** |
-| Modal | Header: nutritionist, service, price, location (service **fixed**: change it on the card). Name, email, day picker, time grid (after a date is picked). **All fields required.** The button is disabled while sending. Success replaces the form, with **Close** |
+| Modal | Header: nutritionist, service, price, location (service **fixed**: change it on the card). Name, email, inline calendar, time dropdown (enabled once a date is picked). **All fields required.** The button is disabled while sending. Success replaces the form, with **Close** |
 | Modal element | Native `<dialog>` + `showModal()`, styled with Tailwind (`backdrop:` for the overlay). No library: the browser handles Escape, focus and the inert page; a backdrop click closes it too. Tests polyfill `showModal`/`close` (jsdom lacks them) |
 | Status | **Postgres enum** `appointment_request_status` with all 4 values (`pending accepted rejected cancelled`) from F2.1 |
 | Columns now | `answered_at` and `notified_at` arrive in F2.1 (used in F3). **No `locale`**: emails are English, like the app, until F4 |
@@ -106,13 +106,13 @@ with a valid weekday slot → 201; a Saturday, 08:30, or 18:30 for a
 → **Schedule appointment** → the modal shows that service; submit empty
 → inline errors; submit valid → "Request sent to …".
 
-## F2.3 — Day picker + time grid
+## F2.3 — Day picker + time rules
 
 | # | Task | Files |
 | --- | --- | --- |
-| 3.1 | Add `react-day-picker`; style it with the §6 tokens | `frontend/package.json`, `frontend/src/styles/*` |
-| 3.2 | Tests first, then the slot rules in the frontend (same as 1.3): weekdays, today to 6 months, 30-min slots from 09:00 that end by 19:00, past slots hidden | `frontend/src/lib/slots.js`, `…/__tests__/slots.test.js` |
-| 3.3 | Tests first, then the picker + grid in the modal: weekends and out-of-range days disabled; the grid appears after a date; "No times left today" when empty; the picked slot is sent as `starts_at` with the Lisbon offset | `frontend/src/components/DateTimePicker.jsx`, `frontend/src/components/AppointmentModal.jsx`, `…/__tests__/*` |
+| 3.1 | Add `@daypicker/react`; style it with the §6 tokens through `classNames` | `frontend/package.json`, `frontend/src/components/DateCalendar.jsx` |
+| 3.2 | Tests first, then the slot rules in the frontend (same as 1.3): weekdays, today to 6 months (Lisbon), 30-min slots from 09:00 that end by 19:00, past slots hidden today | `frontend/src/utils/slots.js`, `…/__tests__/slots.test.js` |
+| 3.3 | Tests first, then the calendar + time dropdown in the modal: weekends and out-of-range days disabled; the dropdown is enabled once a date is picked; "No times left today" when empty; a new day clears a time it doesn't offer; sent as `starts_at` with the Lisbon offset | `frontend/src/components/DateCalendar.jsx`, `frontend/src/components/AppointmentModal.jsx`, `…/__tests__/*` |
 
 **Check it yourself:** open the modal → Saturdays can't be clicked; pick
 a date → 09:00 … last slot that ends by 19:00; today → only future
@@ -148,7 +148,7 @@ success screen shows "This replaces…"; `bin/rails runner
 | 6.1 | Service specs first, then `Create` returns 422 "This time is no longer available. Pick another." when the range overlaps an accepted request of that nutritionist (`[)`; back-to-back allowed; pending overlap allowed) | `backend/app/services/appointment_requests/create.rb`, `backend/spec/services/appointment_requests/create_spec.rb` |
 | 6.2 | rswag spec for the 422; swaggerize | `backend/spec/requests/**`, `backend/swagger/v1/swagger.yaml` |
 | 6.3 | Seeds: a few patients and accepted requests on upcoming weekdays (idempotent), so it can be tested before F3 exists | `backend/db/seeds.rb` |
-| 6.4 | The modal shows the slot error under the time grid | `frontend/src/components/AppointmentModal.jsx`, `…/__tests__/*` |
+| 6.4 | The modal shows the slot error under the time dropdown | `frontend/src/components/AppointmentModal.jsx`, `…/__tests__/*` |
 
 **Check it yourself:** `bin/rails db:seed` → pick a seeded nutritionist
 and the seeded accepted slot → "This time is no longer available."; the

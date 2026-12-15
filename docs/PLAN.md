@@ -37,7 +37,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | --- | --- | --- |
 | Q1 | One pending request per guest | **Applies across all nutritionists.** **Settled in F2:** the old pending request(s) become `cancelled`, with **no email**; the success screen confirms the new request, then adds "This replaces your pending request with X (date)." |
 | Q2 | Online services | **Not considered by them; the mockup is just an example. Out of core scope.** Every service has a location. *Optional, last (F6) if time is left:* online services, **excluded from location searches**. |
-| Q3 | Free date/time vs slots | **Settled in F2:** a date (`react-day-picker`) plus a fixed 30-min time grid. Weekdays only, from 09:00, must end by 19:00, up to 6 months ahead. No availability calendar; taken slots are caught at submit (Q-G). |
+| Q3 | Free date/time vs slots | **Settled in F2:** a date (inline `@daypicker/react` calendar) plus a fixed 30-min time dropdown. Weekdays only, from 09:00, must end by 19:00, up to 6 months ahead. No availability calendar; taken slots are caught at submit (Q-G). |
 | Q4 | What the nutritionist page shows | **Our call. To be decided in F3 grilling.** Options: (a) all future requests with status filter pills (Pending / Accepted / Rejected / All); (b) a Pending view plus an "Answered" tab; (c) future requests plus a "History" of past ones. "History" can mean past, answered or both, so this needs pinning down. |
 
 ## 2b. Technical points still open (settle in feature grilling)
@@ -184,7 +184,7 @@ A guest asks for an appointment from a card. **Tests first** for the domain rule
 | --- | --- |
 | **F2.1 Create API** | Tables `patients` and `appointment_requests` (status enum, `answered_at`, `notified_at`). `POST /api/v1/appointment_requests` → 201 `pending` / 422. Grid rules checked server-side. Checked in Swagger |
 | **F2.2 Modal** | Wires the card's **Schedule appointment** button. The modal opens with the selected service fixed. Name, email, date, time (free inputs for now), all required; 422 inline; success "Request sent to …" |
-| **F2.3 Day picker + time grid** | `react-day-picker` (weekdays, today to 6 months) and the 30-min grid (from 09:00, ends by 19:00, past slots hidden) |
+| **F2.3 Day picker + time rules** | `@daypicker/react` inline calendar (weekdays, today to 6 months) and the 30-min dropdown (from 09:00, ends by 19:00, past slots hidden) |
 | **F2.4 Replace pending** | Per Q1: the patient's pending request(s) become `cancelled` (no email); `replaced` in the 201 and "This replaces…" on the success screen. Partial unique index on `patient_id` where pending |
 | **F2.5 Race protection** | `create_or_find_by!` + patient row lock (Q-D); index violation → 409 |
 | **F2.6 Slot already accepted** | 422 on overlap with an accepted request (Q-G); seeds add accepted requests to try it |

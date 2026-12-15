@@ -14,6 +14,7 @@
     "test:watch": "vitest"
   },
   "dependencies": {
+    "@daypicker/react": "^10.0.3",
     "@fontsource/nunito-sans": "^5.3.1",
     "@tanstack/react-query": "^5.108.7",
     "lucide-react": "^1.91.0",
