@@ -1,0 +1,189 @@
+import { useQuery } from '@tanstack/react-query'
+import { ChevronLeft, ChevronRight, History } from 'lucide-react'
+import { Link, Navigate, useParams, useSearchParams } from 'react-router'
+import { getAppointmentRequests } from '../api/client.js'
+import ComingSoonButton from '../components/ComingSoonButton'
+import { LoadError } from '../components/Message'
+import RequestCard, { RequestCardSkeleton } from '../components/RequestCard'
+import NotFoundPage from './NotFoundPage'
+
+// Mockup 2's panel: a nutritionist's pending requests that start in the
+// future, 3 per page. The arrows move between server pages (?page=), so
+// reload and the back button keep the page.
+
+const PER_PAGE = 3
+const GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-3'
+const ICON_BUTTON =
+  'grid size-8 place-items-center rounded-card border border-border'
+
+// ?page= as a page number; missing or invalid means 1.
+function pageFrom(searchParams) {
+  const page = Number.parseInt(searchParams.get('page'), 10)
+  return page >= 1 ? page : 1
+}
+
+// Page 1 leaves ?page= out.
+function hrefFor(page) {
+  return { search: page > 1 ? `?page=${page}` : '' }
+}
+
+function Arrow({ label, page, children }) {
+  if (page === null) {
+    return (
+      <span
+        aria-label={label}
+        aria-disabled="true"
+        className={`${ICON_BUTTON} text-placeholder`}
+      >
+        {children}
+      </span>
+    )
+  }
+  return (
+    <Link
+      to={hrefFor(page)}
+      aria-label={label}
+      className={`${ICON_BUTTON} text-ink hover:bg-brand-tint hover:text-brand-text`}
+    >
+      {children}
+    </Link>
+  )
+}
+
+// Skeletons fill the slots a short page leaves; on mobile, where the
+// cards stack, they're hidden.
+function Filler({ count }) {
+  return Array.from({ length: count }, (_, index) => (
+    <div key={`filler-${index}`} className="hidden sm:grid">
+      <RequestCardSkeleton />
+    </div>
+  ))
+}
+
+function Requests({ query }) {
+  const { data, isPending, isError, isPlaceholderData, refetch } = query
+
+  if (isPending) {
+    return (
+      <section aria-busy="true" aria-label="Loading requests" className={GRID}>
+        {Array.from({ length: PER_PAGE }, (_, index) => (
+          <RequestCardSkeleton key={index} />
+        ))}
+      </section>
+    )
+  }
+
+  if (isError) {
+    return <LoadError what="requests" onRetry={() => refetch()} />
+  }
+
+  const { appointment_requests: requests, meta } = data
+
+  // A ?page= past the last page (an old link, or answers emptied the last
+  // page) goes to the last page that has requests.
+  if (meta.page > meta.pages) {
+    return <Navigate to={hrefFor(meta.pages)} replace />
+  }
+
+  if (requests.length === 0) {
+    return (
+      <div className="relative">
+        <div className={GRID}>
+          <Filler count={PER_PAGE} />
+        </div>
+        <p className="py-8 text-center text-ink sm:absolute sm:inset-0 sm:grid sm:place-items-center sm:py-0">
+          No pending requests
+        </p>
+      </div>
+    )
+  }
+
+  return (
+    <ul
+      aria-busy={isPlaceholderData}
+      className={`${GRID} ${isPlaceholderData ? 'opacity-50 transition-opacity' : ''}`}
+    >
+      {requests.map((request) => (
+        <li key={request.id} className="grid">
+          <RequestCard request={request} />
+        </li>
+      ))}
+      <Filler count={PER_PAGE - requests.length} />
+    </ul>
+  )
+}
+
+function NutritionistRequestsPage() {
+  const { id } = useParams()
+  const [searchParams] = useSearchParams()
+  const page = pageFrom(searchParams)
+
+  // The current page stays (dimmed) while the next one loads, but only for
+  // the same nutritionist: another one starts from the skeletons.
+  const query = useQuery({
+    queryKey: ['appointment-requests', id, page],
+    queryFn: () => getAppointmentRequests(id, { page }),
+    placeholderData: (previous, previousQuery) =>
+      previousQuery?.queryKey[1] === id ? previous : undefined,
+  })
+  const { data, error } = query
+
+  if (error?.status === 404) return <NotFoundPage />
+
+  const meta = data?.meta
+  const previous = meta && meta.page > 1 ? meta.page - 1 : null
+  const next = meta && meta.page < meta.pages ? meta.page + 1 : null
+
+  return (
+    <div className="mx-auto max-w-page px-4 py-6">
+      <p className="mb-3 min-h-5 text-[13px] text-ink-muted">
+        {data && (
+          <>
+            Viewing as{' '}
+            <span className="font-semibold text-ink">
+              {data.nutritionist.name}
+            </span>{' '}
+            ·{' '}
+            <Link
+              to="/nutritionists"
+              className="text-brand-text hover:underline"
+            >
+              Switch nutritionist
+            </Link>
+          </>
+        )}
+      </p>
+
+      <section className="rounded-card border border-border bg-surface p-6 shadow-card">
+        <div className="mb-6 flex items-start justify-between gap-4">
+          <div>
+            <h1 className="text-2xl font-semibold text-ink">
+              Pending Requests
+            </h1>
+            <p className="text-[11px] text-ink-muted">
+              Accept or reject new pending requests
+            </p>
+          </div>
+          <div className="flex gap-2">
+            <Arrow label="Previous page" page={previous}>
+              <ChevronLeft aria-hidden="true" className="size-4" />
+            </Arrow>
+            <Arrow label="Next page" page={next}>
+              <ChevronRight aria-hidden="true" className="size-4" />
+            </Arrow>
+            <ComingSoonButton
+              aria-label="Request history"
+              buttonClassName={`${ICON_BUTTON} text-ink`}
+            >
+              <History aria-hidden="true" className="size-4" />
+            </ComingSoonButton>
+          </div>
+        </div>
+
+        <Requests query={query} />
+      </section>
+    </div>
+  )
+}
+
+export default NutritionistRequestsPage

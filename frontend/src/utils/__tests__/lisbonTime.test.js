@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { formatLisbon, toLisbonIso } from '../lisbonTime'
+import {
+  formatLisbon,
+  formatRequestDate,
+  formatRequestTime,
+  toLisbonIso,
+} from '../lisbonTime'
 
 describe('toLisbonIso', () => {
   it('uses +00:00 in winter', () => {
@@ -33,5 +38,42 @@ describe('formatLisbon', () => {
     expect(formatLisbon('2026-12-15T09:00:00+00:00', { year: false })).toBe(
       'Tue, 15 Dec at 09:00',
     )
+  })
+})
+
+describe('formatRequestDate', () => {
+  it.each([
+    ['2025-12-01T10:00:00Z', '1st December 2025'],
+    ['2025-12-02T10:00:00Z', '2nd December 2025'],
+    ['2025-12-03T10:00:00Z', '3rd December 2025'],
+    ['2025-12-04T10:00:00Z', '4th December 2025'],
+    ['2025-12-11T10:00:00Z', '11th December 2025'],
+    ['2025-12-12T10:00:00Z', '12th December 2025'],
+    ['2025-12-13T10:00:00Z', '13th December 2025'],
+    ['2025-12-21T10:00:00Z', '21st December 2025'],
+    ['2025-12-22T10:00:00Z', '22nd December 2025'],
+    ['2025-12-23T10:00:00Z', '23rd December 2025'],
+    ['2025-12-31T10:00:00Z', '31st December 2025'],
+  ])('formats %s as %s', (iso, expected) => {
+    expect(formatRequestDate(iso)).toBe(expected)
+  })
+
+  it('uses the Lisbon date when UTC is still the day before', () => {
+    // 23:30 UTC in summer is 00:30 the next day in Lisbon (UTC+1).
+    expect(formatRequestDate('2026-07-01T23:30:00Z')).toBe('2nd July 2026')
+  })
+})
+
+describe('formatRequestTime', () => {
+  it.each([
+    ['2025-12-21T09:30:00+00:00', '9:30 am'],
+    ['2025-12-21T12:00:00+00:00', '12:00 pm'],
+    ['2025-12-21T14:00:00+00:00', '2:00 pm'],
+  ])('formats %s as %s', (iso, expected) => {
+    expect(formatRequestTime(iso)).toBe(expected)
+  })
+
+  it('uses Lisbon summer time', () => {
+    expect(formatRequestTime('2026-07-01T08:30:00Z')).toBe('9:30 am')
   })
 })

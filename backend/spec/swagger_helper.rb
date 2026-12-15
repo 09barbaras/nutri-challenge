@@ -17,6 +17,35 @@ RSpec.configure do |config|
         version: "v1"
       },
       paths: {},
+      components: {
+        schemas: {
+          # The meta of every paginated list (PaginationSerializer).
+          pagination: {
+            type: :object,
+            properties: {
+              page: { type: :integer },
+              pages: { type: :integer },
+              count: { type: :integer },
+              series: {
+                type: :array,
+                description: 'Up to 7 slots: page numbers, "gap", and the current page as {"current": n}.',
+                items: {
+                  oneOf: [
+                    { type: :integer },
+                    { type: :string, enum: [ "gap" ] },
+                    {
+                      type: :object,
+                      properties: { current: { type: :integer } },
+                      required: [ "current" ]
+                    }
+                  ]
+                }
+              }
+            },
+            required: %w[page pages count series]
+          }
+        }
+      },
       servers: [
         { url: "http://localhost:3000", description: "Local development" }
       ]

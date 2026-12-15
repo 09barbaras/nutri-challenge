@@ -30,6 +30,15 @@ describe('App', () => {
     ).toHaveAttribute('href', '/nutritionists/1/requests')
   })
 
+  it("shows a nutritionist's requests at /nutritionists/:id/requests", async () => {
+    renderWithQuery(<App />, { route: '/nutritionists/1/requests' })
+
+    expect(
+      screen.getByRole('heading', { name: 'Pending Requests' }),
+    ).toBeInTheDocument()
+    expect(await screen.findByText('Rui Costa')).toBeInTheDocument()
+  })
+
   it('shows Page not found for an unknown path', () => {
     renderWithQuery(<App />, { route: '/nope' })
 

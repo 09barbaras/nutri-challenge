@@ -176,6 +176,100 @@ paths:
                     - error
                 required:
                 - status
+  "/api/v1/nutritionists/{nutritionist_id}/appointment_requests":
+    parameters:
+    - name: nutritionist_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    get:
+      summary: Lists a nutritionist's pending requests that start in the future, soonest
+        first, 3 per page
+      tags:
+      - Nutritionist requests
+      parameters:
+      - name: page
+        in: query
+        required: false
+        description: Page number, from 1. Missing or invalid means 1; past the last
+          page returns an empty list.
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: Second page, 3 per page
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  nutritionist:
+                    type: object
+                    properties:
+                      id:
+                        type: integer
+                      name:
+                        type: string
+                    required:
+                    - id
+                    - name
+                  appointment_requests:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: integer
+                        starts_at:
+                          type: string
+                          format: date-time
+                        ends_at:
+                          type: string
+                          format: date-time
+                        patient:
+                          type: object
+                          properties:
+                            name:
+                              type: string
+                            email:
+                              type: string
+                          required:
+                          - name
+                          - email
+                        service:
+                          type: object
+                          properties:
+                            id:
+                              type: integer
+                            name:
+                              type: string
+                          required:
+                          - id
+                          - name
+                      required:
+                      - id
+                      - starts_at
+                      - ends_at
+                      - patient
+                      - service
+                  meta:
+                    "$ref": "#/components/schemas/pagination"
+                required:
+                - nutritionist
+                - appointment_requests
+                - meta
+        '404':
+          description: Unknown nutritionist
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
   "/api/v1/nutritionists/picker":
     get:
       summary: Lists every nutritionist to pick one to impersonate
@@ -310,38 +404,42 @@ paths:
                       - avatar_url
                       - services
                   meta:
-                    type: object
-                    properties:
-                      page:
-                        type: integer
-                      pages:
-                        type: integer
-                      count:
-                        type: integer
-                      series:
-                        type: array
-                        description: 'Up to 7 slots: page numbers, "gap", and the
-                          current page as {"current": n}.'
-                        items:
-                          oneOf:
-                          - type: integer
-                          - type: string
-                            enum:
-                            - gap
-                          - type: object
-                            properties:
-                              current:
-                                type: integer
-                            required:
-                            - current
-                    required:
-                    - page
-                    - pages
-                    - count
-                    - series
+                    "$ref": "#/components/schemas/pagination"
                 required:
                 - nutritionists
                 - meta
+components:
+  schemas:
+    pagination:
+      type: object
+      properties:
+        page:
+          type: integer
+        pages:
+          type: integer
+        count:
+          type: integer
+        series:
+          type: array
+          description: 'Up to 7 slots: page numbers, "gap", and the current page as
+            {"current": n}.'
+          items:
+            oneOf:
+            - type: integer
+            - type: string
+              enum:
+              - gap
+            - type: object
+              properties:
+                current:
+                  type: integer
+              required:
+              - current
+      required:
+      - page
+      - pages
+      - count
+      - series
 servers:
 - url: http://localhost:3000
   description: Local development

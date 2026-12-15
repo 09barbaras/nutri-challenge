@@ -49,6 +49,14 @@ RSpec.describe AppointmentRequest, type: :model do
       expect(AppointmentRequest.upcoming_pending).to eq([ sooner, later ])
     end
 
+    it "breaks ties on the same start by id, so pages never repeat or skip one" do
+      starts_at = 1.week.from_now.change(hour: 10)
+      requests = Array.new(3) { create(:appointment_request, starts_at:) }
+
+      expect(AppointmentRequest.upcoming_pending.to_sql).to match(/ORDER BY .*starts_at.* ASC, .*id.* ASC/)
+      expect(AppointmentRequest.upcoming_pending).to eq(requests)
+    end
+
     it "leaves out a request starting right now, which can no longer be answered" do
       freeze_time do
         now = create(:appointment_request)

@@ -5,7 +5,11 @@ export async function apiGet(path) {
     headers: { Accept: 'application/json' },
   })
   if (!response.ok) {
-    throw new Error(`GET ${path} failed with ${response.status}`)
+    // status lets a page tell "not found" (404) from a failure.
+    throw Object.assign(
+      new Error(`GET ${path} failed with ${response.status}`),
+      { status: response.status },
+    )
   }
   return response.json()
 }
@@ -26,6 +30,16 @@ export function getNutritionists({ q = '', page = 1 } = {}) {
 export async function getNutritionistPicker() {
   const { nutritionists } = await apiGet('/api/v1/nutritionists/picker')
   return nutritionists
+}
+
+// A nutritionist's pending requests that start in the future, soonest
+// first, 3 per page: { nutritionist, appointment_requests, meta }. Page 1
+// leaves ?page= out. Throws with status 404 for an unknown nutritionist.
+export function getAppointmentRequests(nutritionistId, { page = 1 } = {}) {
+  const query = page > 1 ? `?page=${page}` : ''
+  return apiGet(
+    `/api/v1/nutritionists/${nutritionistId}/appointment_requests${query}`,
+  )
 }
 
 // A 422 from the API: `errors` maps each field to its messages
