@@ -20,3 +20,42 @@ export function getNutritionists({ q = '', page = 1 } = {}) {
   const query = params.size ? `?${params}` : ''
   return apiGet(`/api/v1/nutritionists${query}`)
 }
+
+// A 422 from the API: `errors` maps each field to its messages
+// (patient ones as "patient.name"), so a form can show them inline.
+export class ValidationError extends Error {
+  constructor(errors) {
+    super('Validation failed')
+    this.name = 'ValidationError'
+    this.errors = errors
+  }
+}
+
+export async function apiPost(path, body) {
+  const response = await fetch(`${API_URL}${path}`, {
+    method: 'POST',
+    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+  if (response.status === 422) {
+    const { errors } = await response.json()
+    throw new ValidationError(errors)
+  }
+  if (!response.ok) {
+    throw new Error(`POST ${path} failed with ${response.status}`)
+  }
+  return response.json()
+}
+
+// Returns the created request; throws ValidationError on a 422.
+export async function createAppointmentRequest({
+  serviceId,
+  startsAt,
+  patient,
+}) {
+  const { appointment_request: request } = await apiPost(
+    '/api/v1/appointment_requests',
+    { service_id: serviceId, starts_at: startsAt, patient },
+  )
+  return request
+}
