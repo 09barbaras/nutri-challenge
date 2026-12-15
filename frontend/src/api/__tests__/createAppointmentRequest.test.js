@@ -14,7 +14,7 @@ const input = {
 }
 
 describe('createAppointmentRequest', () => {
-  it('posts the request as JSON and returns the created request', async () => {
+  it('posts the request as JSON and returns the created and replaced requests', async () => {
     let body
     server.use(
       http.post(
@@ -22,7 +22,13 @@ describe('createAppointmentRequest', () => {
         async ({ request }) => {
           body = await request.json()
           return HttpResponse.json(
-            { appointment_request: { id: 7, status: 'pending' } },
+            {
+              appointment_request: { id: 7, status: 'pending' },
+              replaced: {
+                nutritionist_id: 2,
+                nutritionist_name: 'Rui Almeida',
+              },
+            },
             { status: 201 },
           )
         },
@@ -30,8 +36,8 @@ describe('createAppointmentRequest', () => {
     )
 
     await expect(createAppointmentRequest(input)).resolves.toEqual({
-      id: 7,
-      status: 'pending',
+      appointmentRequest: { id: 7, status: 'pending' },
+      replaced: { nutritionist_id: 2, nutritionist_name: 'Rui Almeida' },
     })
     expect(body).toEqual({
       service_id: 1,

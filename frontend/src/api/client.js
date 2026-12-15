@@ -53,9 +53,10 @@ export async function createAppointmentRequest({
   startsAt,
   patient,
 }) {
-  const { appointment_request: request } = await apiPost(
+  const { appointment_request: appointmentRequest, replaced } = await apiPost(
     '/api/v1/appointment_requests',
     { service_id: serviceId, starts_at: startsAt, patient },
   )
-  return request
+  // replaced: the patient's earlier pending request, now cancelled, or null.
+  return { appointmentRequest, replaced }
 }

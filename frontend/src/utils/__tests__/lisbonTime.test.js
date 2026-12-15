@@ -28,4 +28,10 @@ describe('formatLisbon', () => {
       'Thu, 1 Jul 2027 at 09:00',
     )
   })
+
+  it('leaves the year out when asked', () => {
+    expect(formatLisbon('2026-12-15T09:00:00+00:00', { year: false })).toBe(
+      'Tue, 15 Dec at 09:00',
+    )
+  })
 })

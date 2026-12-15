@@ -235,7 +235,17 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
   )
 }
 
-function RequestSent({ nutritionist, service, request, titleId, onClose }) {
+// The patient's earlier pending request, cancelled by this one.
+function replacedMessage(replaced, nutritionist) {
+  const when = formatLisbon(replaced.starts_at, { year: false })
+  return replaced.nutritionist_id === nutritionist.id
+    ? `This replaces your previous pending request (${when}).`
+    : `This replaces your pending request with ${replaced.nutritionist_name} (${when}).`
+}
+
+function RequestSent({ nutritionist, service, sent, titleId, onClose }) {
+  const { appointmentRequest: request, replaced } = sent
+
   return (
     <>
       <h2 id={titleId} className="pr-8 text-lg font-light text-ink">
@@ -248,6 +258,11 @@ function RequestSent({ nutritionist, service, request, titleId, onClose }) {
       <p className="mt-4 text-sm text-ink-muted">
         We&apos;ll email you at {request.patient.email} when it&apos;s answered.
       </p>
+      {replaced && (
+        <p className="mt-2 text-sm text-ink-muted">
+          {replacedMessage(replaced, nutritionist)}
+        </p>
+      )}
       <button
         type="button"
         onClick={onClose}
@@ -306,7 +321,7 @@ function AppointmentModal({ nutritionist, service, onClose }) {
           <RequestSent
             nutritionist={nutritionist}
             service={service}
-            request={sent}
+            sent={sent}
             titleId={titleId}
             onClose={close}
           />
