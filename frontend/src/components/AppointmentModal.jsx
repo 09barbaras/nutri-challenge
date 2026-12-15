@@ -5,6 +5,7 @@ import { ValidationError, createAppointmentRequest } from '../api/client.js'
 import formatPrice from '../utils/formatPrice'
 import { formatLisbon, toLisbonIso } from '../utils/lisbonTime'
 import { timeSlots } from '../utils/slots'
+import DateCalendar from './DateCalendar'
 
 // A guest asks for an appointment with the service picked on the card.
 // Native <dialog> + showModal(): the browser blocks the page behind it,
@@ -85,6 +86,9 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
     email: useId(),
     startsAt: useId(),
   }
+  // Read once when the form opens: the calendar and the time list agree
+  // on "today", and the API has the final say at submit.
+  const [now] = useState(() => new Date())
   const [values, setValues] = useState({
     name: '',
     email: '',
@@ -101,6 +105,27 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
 
   const set = (field) => (event) =>
     setValues((current) => ({ ...current, [field]: event.target.value }))
+
+  const slots = values.date
+    ? timeSlots(service.duration_minutes, values.date, now)
+    : []
+  const timePlaceholder = !values.date
+    ? 'Pick a date first'
+    : slots.length
+      ? 'Select a time'
+      : 'No times left today'
+
+  // A new day keeps the time only if that day offers it too.
+  function setDate(date) {
+    setValues((current) => {
+      const offered = timeSlots(service.duration_minutes, date, now)
+      return {
+        ...current,
+        date,
+        time: offered.includes(current.time) ? current.time : '',
+      }
+    })
+  }
 
   // Required fields are checked by the API, so every error shows inline
   // in one place, the same way.
@@ -163,29 +188,25 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
         </Field>
 
         <div>
-          <div className="grid grid-cols-2 gap-4">
-            <Field label="Date">
-              <input
-                type="date"
-                required
-                value={values.date}
-                onChange={set('date')}
-                aria-invalid={invalid('starts_at')}
-                aria-describedby={describedBy('starts_at', ids.startsAt)}
-                className={inputClass}
-              />
-            </Field>
+          <fieldset aria-describedby={describedBy('starts_at', ids.startsAt)}>
+            <legend className="mb-1 text-xs font-semibold text-ink">
+              Date
+            </legend>
+            <DateCalendar value={values.date} onChange={setDate} now={now} />
+          </fieldset>
+          <div className="mt-4">
             <Field label="Time">
               <select
                 required
+                disabled={slots.length === 0}
                 value={values.time}
                 onChange={set('time')}
                 aria-invalid={invalid('starts_at')}
                 aria-describedby={describedBy('starts_at', ids.startsAt)}
-                className={inputClass}
+                className={`${inputClass} disabled:cursor-not-allowed disabled:text-placeholder`}
               >
-                <option value="">Select a time</option>
-                {timeSlots(service.duration_minutes).map((slot) => (
+                <option value="">{timePlaceholder}</option>
+                {slots.map((slot) => (
                   <option key={slot} value={slot}>
                     {slot}
                   </option>
