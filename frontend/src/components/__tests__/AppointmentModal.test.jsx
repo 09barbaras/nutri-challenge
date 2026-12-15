@@ -366,6 +366,23 @@ describe('AppointmentModal', () => {
     )
   })
 
+  it('shows a general message on a 409 and keeps the values', async () => {
+    respondWith(409, {
+      error:
+        'Another request for this email was sent at the same time. Please try again.',
+    })
+    renderModal()
+
+    fill()
+    submit()
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Something went wrong. Please try again.',
+    )
+    expect(screen.getByLabelText('Name')).toHaveValue('Ana Silva')
+    expect(screen.getByLabelText('Email')).toHaveValue('ana@example.com')
+  })
+
   // The dialog must be closed before the parent unmounts it: closing is
   // what makes the browser hand focus back to the button that opened it.
   function closeSpy() {

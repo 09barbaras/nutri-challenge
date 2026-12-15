@@ -161,6 +161,28 @@ RSpec.describe "Appointment requests", type: :request do
             .to contain_exactly("service_id", "starts_at", "patient.name", "patient.email")
         end
       end
+
+      response "409", "Another pending request for this patient was saved at the same time " \
+                      "(a safety net: same-email submits wait for each other, so this should not happen)" do
+        schema type: :object, properties: { error: { type: :string } }, required: [ "error" ]
+
+        let(:body) do
+          { service_id: service.id, starts_at: "2026-12-16T10:30:00+00:00",
+            patient: { name: "Ana Silva", email: "ana@example.com" } }
+        end
+
+        before do
+          allow(AppointmentRequests::Create).to receive(:call).and_raise(
+            ActiveRecord::RecordNotUnique,
+            'duplicate key value violates unique constraint "index_appointment_requests_one_pending_per_patient"'
+          )
+        end
+
+        run_test! do
+          expect(response.parsed_body["error"])
+            .to eq("Another request for this email was sent at the same time. Please try again.")
+        end
+      end
     end
   end
 end

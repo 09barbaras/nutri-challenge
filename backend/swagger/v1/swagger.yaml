@@ -101,6 +101,19 @@ paths:
                         type: string
                 required:
                 - errors
+        '409':
+          description: 'Another pending request for this patient was saved at the
+            same time (a safety net: same-email submits wait for each other, so this
+            should not happen)'
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                required:
+                - error
       requestBody:
         content:
           application/json:

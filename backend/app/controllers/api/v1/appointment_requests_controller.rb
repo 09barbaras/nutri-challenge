@@ -1,6 +1,17 @@
 module Api
   module V1
     class AppointmentRequestsController < ApplicationController
+      PENDING_INDEX = "index_appointment_requests_one_pending_per_patient".freeze
+
+      # Safety net: Create serialises same-email submits, so the one-pending
+      # index should never fire. Anything else is still a 500.
+      rescue_from ActiveRecord::RecordNotUnique do |error|
+        raise error unless error.message.include?(PENDING_INDEX)
+
+        render json: { error: "Another request for this email was sent at the same time. Please try again." },
+               status: :conflict
+      end
+
       def create
         result = AppointmentRequests::Create.call(
           service_id: params[:service_id],
