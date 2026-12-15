@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { Link } from 'react-router'
 import { getNutritionistPicker } from '../api/client.js'
 import Avatar from '../components/Avatar'
+import { LoadError, Message } from '../components/Message'
 
 // The app has no sign-in (per the brief), so a visitor picks which
 // nutritionist to act as. No mockup: cards in a 3-up grid, styled like
@@ -18,14 +19,6 @@ function SkeletonCard() {
       <div className="h-4 w-32 rounded-card bg-skeleton" />
       <div className="h-3 w-20 rounded-card bg-skeleton" />
       <div className="h-5 w-24 rounded-full bg-skeleton" />
-    </div>
-  )
-}
-
-function Message({ children }) {
-  return (
-    <div className="flex flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-card">
-      {children}
     </div>
   )
 }
@@ -81,18 +74,7 @@ function Nutritionists() {
   }
 
   if (isError) {
-    return (
-      <Message>
-        <p>Something went wrong loading nutritionists.</p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="h-8 rounded-card bg-accent-500 px-6 text-sm text-white"
-        >
-          Try again
-        </button>
-      </Message>
-    )
+    return <LoadError what="nutritionists" onRetry={() => refetch()} />
   }
 
   if (data.length === 0) {

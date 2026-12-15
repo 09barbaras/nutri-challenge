@@ -2,6 +2,7 @@ import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { Navigate, useSearchParams } from 'react-router'
 import { getNutritionists } from '../api/client.js'
 import NutritionistCard from '../components/NutritionistCard'
+import { LoadError, Message } from '../components/Message'
 import Pagination from '../components/Pagination'
 import SearchBar from '../components/SearchBar'
 
@@ -23,14 +24,6 @@ function SkeletonCard() {
         <div className="h-8 w-full rounded-card bg-skeleton md:w-56.5" />
         <div className="h-8 w-full rounded-card bg-skeleton md:w-56.5" />
       </div>
-    </div>
-  )
-}
-
-function Message({ children }) {
-  return (
-    <div className="flex flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-card">
-      {children}
     </div>
   )
 }
@@ -59,18 +52,7 @@ function Results({ q, page, hrefFor }) {
   }
 
   if (isError) {
-    return (
-      <Message>
-        <p>Something went wrong loading nutritionists.</p>
-        <button
-          type="button"
-          onClick={() => refetch()}
-          className="h-8 rounded-card bg-accent-500 px-6 text-sm text-white"
-        >
-          Try again
-        </button>
-      </Message>
-    )
+    return <LoadError what="nutritionists" onRetry={() => refetch()} />
   }
 
   // A ?page= past the last page (an old link, fewer results now) goes
