@@ -53,6 +53,18 @@ COMMENT ON EXTENSION unaccent IS 'text search dictionary that removes accents';
 
 
 --
+-- Name: appointment_request_status; Type: TYPE; Schema: public; Owner: -
+--
+
+CREATE TYPE public.appointment_request_status AS ENUM (
+    'pending',
+    'accepted',
+    'rejected',
+    'cancelled'
+);
+
+
+--
 -- Name: immutable_unaccent(text); Type: FUNCTION; Schema: public; Owner: -
 --
 
@@ -64,6 +76,45 @@ CREATE FUNCTION public.immutable_unaccent(text) RETURNS text
 SET default_tablespace = '';
 
 SET default_table_access_method = heap;
+
+--
+-- Name: appointment_requests; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.appointment_requests (
+    id bigint NOT NULL,
+    patient_id bigint NOT NULL,
+    nutritionist_id bigint NOT NULL,
+    service_id bigint NOT NULL,
+    starts_at timestamp with time zone NOT NULL,
+    ends_at timestamp with time zone NOT NULL,
+    status public.appointment_request_status DEFAULT 'pending'::public.appointment_request_status NOT NULL,
+    answered_at timestamp with time zone,
+    notified_at timestamp with time zone,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT appointment_requests_ends_after_start CHECK ((ends_at > starts_at))
+);
+
+
+--
+-- Name: appointment_requests_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.appointment_requests_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: appointment_requests_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.appointment_requests_id_seq OWNED BY public.appointment_requests.id;
+
 
 --
 -- Name: ar_internal_metadata; Type: TABLE; Schema: public; Owner: -
@@ -146,6 +197,38 @@ ALTER SEQUENCE public.nutritionists_id_seq OWNED BY public.nutritionists.id;
 
 
 --
+-- Name: patients; Type: TABLE; Schema: public; Owner: -
+--
+
+CREATE TABLE public.patients (
+    id bigint NOT NULL,
+    name character varying NOT NULL,
+    email character varying NOT NULL,
+    created_at timestamp(6) without time zone NOT NULL,
+    updated_at timestamp(6) without time zone NOT NULL
+);
+
+
+--
+-- Name: patients_id_seq; Type: SEQUENCE; Schema: public; Owner: -
+--
+
+CREATE SEQUENCE public.patients_id_seq
+    START WITH 1
+    INCREMENT BY 1
+    NO MINVALUE
+    NO MAXVALUE
+    CACHE 1;
+
+
+--
+-- Name: patients_id_seq; Type: SEQUENCE OWNED BY; Schema: public; Owner: -
+--
+
+ALTER SEQUENCE public.patients_id_seq OWNED BY public.patients.id;
+
+
+--
 -- Name: schema_migrations; Type: TABLE; Schema: public; Owner: -
 --
 
@@ -193,6 +276,13 @@ ALTER SEQUENCE public.services_id_seq OWNED BY public.services.id;
 
 
 --
+-- Name: appointment_requests id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.appointment_requests ALTER COLUMN id SET DEFAULT nextval('public.appointment_requests_id_seq'::regclass);
+
+
+--
 -- Name: locations id; Type: DEFAULT; Schema: public; Owner: -
 --
 
@@ -207,10 +297,25 @@ ALTER TABLE ONLY public.nutritionists ALTER COLUMN id SET DEFAULT nextval('publi
 
 
 --
+-- Name: patients id; Type: DEFAULT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.patients ALTER COLUMN id SET DEFAULT nextval('public.patients_id_seq'::regclass);
+
+
+--
 -- Name: services id; Type: DEFAULT; Schema: public; Owner: -
 --
 
 ALTER TABLE ONLY public.services ALTER COLUMN id SET DEFAULT nextval('public.services_id_seq'::regclass);
+
+
+--
+-- Name: appointment_requests appointment_requests_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.appointment_requests
+    ADD CONSTRAINT appointment_requests_pkey PRIMARY KEY (id);
 
 
 --
@@ -238,6 +343,14 @@ ALTER TABLE ONLY public.nutritionists
 
 
 --
+-- Name: patients patients_pkey; Type: CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.patients
+    ADD CONSTRAINT patients_pkey PRIMARY KEY (id);
+
+
+--
 -- Name: schema_migrations schema_migrations_pkey; Type: CONSTRAINT; Schema: public; Owner: -
 --
 
@@ -251,6 +364,27 @@ ALTER TABLE ONLY public.schema_migrations
 
 ALTER TABLE ONLY public.services
     ADD CONSTRAINT services_pkey PRIMARY KEY (id);
+
+
+--
+-- Name: idx_on_nutritionist_id_status_starts_at_b75b60395a; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX idx_on_nutritionist_id_status_starts_at_b75b60395a ON public.appointment_requests USING btree (nutritionist_id, status, starts_at);
+
+
+--
+-- Name: index_appointment_requests_on_patient_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_appointment_requests_on_patient_id ON public.appointment_requests USING btree (patient_id);
+
+
+--
+-- Name: index_appointment_requests_on_service_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_appointment_requests_on_service_id ON public.appointment_requests USING btree (service_id);
 
 
 --
@@ -275,6 +409,13 @@ CREATE INDEX index_nutritionists_on_unaccent_name_trgm ON public.nutritionists U
 
 
 --
+-- Name: index_patients_on_email; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_patients_on_email ON public.patients USING btree (email);
+
+
+--
 -- Name: index_services_on_location_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -293,6 +434,30 @@ CREATE UNIQUE INDEX index_services_on_nutritionist_id_and_name ON public.service
 --
 
 CREATE INDEX index_services_on_unaccent_name_trgm ON public.services USING gin (public.immutable_unaccent((name)::text) public.gin_trgm_ops);
+
+
+--
+-- Name: appointment_requests fk_rails_0db193f243; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.appointment_requests
+    ADD CONSTRAINT fk_rails_0db193f243 FOREIGN KEY (nutritionist_id) REFERENCES public.nutritionists(id);
+
+
+--
+-- Name: appointment_requests fk_rails_111b9883c8; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.appointment_requests
+    ADD CONSTRAINT fk_rails_111b9883c8 FOREIGN KEY (service_id) REFERENCES public.services(id);
+
+
+--
+-- Name: appointment_requests fk_rails_6f61fd3ac1; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.appointment_requests
+    ADD CONSTRAINT fk_rails_6f61fd3ac1 FOREIGN KEY (patient_id) REFERENCES public.patients(id);
 
 
 --
@@ -318,6 +483,8 @@ ALTER TABLE ONLY public.services
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261215100457'),
+('20261215100424'),
 ('20261214160000'),
 ('20261214142521'),
 ('20261214142322'),

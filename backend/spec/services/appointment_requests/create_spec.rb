@@ -1,0 +1,104 @@
+require "rails_helper"
+
+RSpec.describe AppointmentRequests::Create do
+  # Tuesday 15 December 2026, 10:00 in Lisbon.
+  let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
+  let(:service) { create(:service, duration_minutes: 45) }
+  let(:starts_at) { "2026-12-16T10:30:00+00:00" }
+  let(:params) do
+    { service_id: service.id, starts_at:, patient: { name: "Ana Silva", email: "Ana@Example.com " } }
+  end
+
+  def call(overrides = {})
+    described_class.call(**params, **overrides, now:)
+  end
+
+  def call_as(patient)
+    call(patient: { name: "Ana Silva", email: "ana@example.com" }.merge(patient))
+  end
+
+  context "with valid input" do
+    it "creates a pending request for the service's nutritionist" do
+      result = call
+
+      expect(result).to be_success
+      request = result.appointment_request
+      expect(request).to be_persisted.and be_pending
+      expect(request.service).to eq(service)
+      expect(request.nutritionist).to eq(service.nutritionist)
+    end
+
+    it "sets the time range from the service's duration" do
+      request = call.appointment_request
+
+      expect(request.starts_at).to eq(Time.zone.local(2026, 12, 16, 10, 30))
+      expect(request.ends_at).to eq(Time.zone.local(2026, 12, 16, 11, 15))
+    end
+
+    it "creates the patient with a normalised email" do
+      result = nil
+      expect { result = call }.to change(Patient, :count).by(1)
+
+      expect(result.appointment_request.patient.email).to eq("ana@example.com")
+    end
+
+    it "reuses a returning patient and updates their name" do
+      patient = create(:patient, name: "Ana S.", email: "ana@example.com")
+
+      expect { call_as(email: "ANA@example.com") }.not_to change(Patient, :count)
+      expect(patient.reload.name).to eq("Ana Silva")
+    end
+  end
+
+  context "with invalid input" do
+    it "reports a blank name and an invalid email under patient.*" do
+      result = call_as(name: "", email: "nope")
+
+      expect(result).not_to be_success
+      expect(result.errors).to include("patient.name": [ "can't be blank" ], "patient.email": [ "is invalid" ])
+    end
+
+    it "reports a name over 100 characters" do
+      expect(call_as(name: "a" * 101).errors[:"patient.name"]).to eq([ "is too long (maximum is 100 characters)" ])
+    end
+
+    it "reports an unknown service" do
+      expect(call(service_id: 0).errors).to eq(service_id: [ "does not exist" ])
+    end
+
+    it "reports a missing start" do
+      expect(call(starts_at: "").errors).to eq(starts_at: [ "can't be blank" ])
+    end
+
+    it "reports a start that isn't an ISO-8601 time" do
+      expect(call(starts_at: "tomorrow at ten").errors).to eq(starts_at: [ "is invalid" ])
+    end
+
+    it "reports a start that breaks the slot rules" do
+      expect(call(starts_at: "2026-12-19T10:00:00+00:00").errors).to eq(starts_at: [ "must be on a weekday" ])
+    end
+
+    it "checks the end against the service's duration" do
+      result = call(starts_at: "2026-12-16T18:30:00+00:00") # 18:30 + 45 min ends 19:15
+
+      expect(result.errors).to eq(starts_at: [ "must end by 19:00" ])
+    end
+
+    it "reports every field error at once" do
+      result = call(starts_at: "", patient: { name: "", email: "ana@example.com" })
+
+      expect(result.errors.keys).to contain_exactly(:"patient.name", :starts_at)
+    end
+
+    it "reports a missing patient" do
+      expect(call(patient: nil).errors.keys).to contain_exactly(:"patient.name", :"patient.email")
+    end
+
+    it "saves nothing, not even a returning patient's new name" do
+      patient = create(:patient, name: "Ana S.", email: "ana@example.com")
+
+      expect { call(starts_at: "") }.not_to change(AppointmentRequest, :count)
+      expect(patient.reload.name).to eq("Ana S.")
+    end
+  end
+end
