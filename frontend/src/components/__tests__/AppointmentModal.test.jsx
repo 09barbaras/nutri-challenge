@@ -340,6 +340,26 @@ describe('AppointmentModal', () => {
     expect(timeSelect()).toHaveValue('10:30')
   })
 
+  it('shows a taken time as a full sentence under the time', async () => {
+    respondWith(422, {
+      errors: {
+        starts_at: ['This time is no longer available. Please pick another.'],
+      },
+    })
+    renderModal()
+
+    fill()
+    submit()
+
+    await waitFor(() =>
+      expect(timeSelect()).toHaveAccessibleDescription(
+        'This time is no longer available. Please pick another.',
+      ),
+    )
+    expect(timeSelect()).toHaveValue('10:30')
+    expect(screen.getByLabelText('Name')).toHaveValue('Ana Silva')
+  })
+
   it('shows a general message when the service is gone', async () => {
     respondWith(422, { errors: { service_id: ['does not exist'] } })
     renderModal()
