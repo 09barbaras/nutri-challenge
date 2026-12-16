@@ -1,4 +1,4 @@
-# Dates and times for guest emails, in the app's zone (Europe/Lisbon).
+# Dates and times for patient emails, in the app's zone (Europe/Lisbon).
 module AppointmentRequestMailerHelper
   # "Monday, 21st December 2026"
   def appointment_date(time)

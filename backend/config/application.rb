@@ -48,7 +48,7 @@ module Backend
     # Jobs run on Sidekiq (Redis at REDIS_URL); test.rb overrides this.
     config.active_job.queue_adapter = :sidekiq
 
-    # The React app's origin: CORS allows it and guest emails link to it.
+    # The React app's origin: CORS allows it and patient emails link to it.
     config.x.frontend_origin = ENV.fetch("FRONTEND_ORIGIN", "http://localhost:5173")
   end
 end

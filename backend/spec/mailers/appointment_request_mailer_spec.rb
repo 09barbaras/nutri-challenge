@@ -20,7 +20,7 @@ RSpec.describe AppointmentRequestMailer do
   describe "#accepted" do
     subject(:mail) { described_class.with(appointment_request: request).accepted }
 
-    it "goes to the guest from MAILER_FROM" do
+    it "goes to the patient from MAILER_FROM" do
       expect(mail.to).to eq([ "rita@example.com" ])
       expect(mail[:from].to_s).to eq("Nutri <no-reply@nutri.test>")
     end
@@ -29,7 +29,7 @@ RSpec.describe AppointmentRequestMailer do
       expect(mail.subject).to eq("Your appointment with Dr. Ana Costa is confirmed")
     end
 
-    it "has the guest, service, date, times and location in both parts" do
+    it "has the patient, service, date, times and location in both parts" do
       parts(mail).each do |body|
         expect(body).to include("Hi Rita Lopes,")
         expect(body).to include("confirmed")
@@ -52,7 +52,7 @@ RSpec.describe AppointmentRequestMailer do
   describe "#rejected" do
     subject(:mail) { described_class.with(appointment_request: request).rejected }
 
-    it "goes to the guest" do
+    it "goes to the patient" do
       expect(mail.to).to eq([ "rita@example.com" ])
     end
 

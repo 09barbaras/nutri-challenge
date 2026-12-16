@@ -42,7 +42,7 @@ services:
       redis:
         condition: service_healthy # waits for redis-cli ping
 
-  # Runs the background jobs (guest emails) the api enqueues.
+  # Runs the background jobs (patient emails) the api enqueues.
   sidekiq:
     build: ./backend
     command: ["bundle", "exec", "sidekiq"]

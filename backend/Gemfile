@@ -28,7 +28,7 @@ gem "alba"
 # Pagination [https://github.com/ddnexus/pagy]
 gem "pagy", "~> 43.8"
 
-# Background jobs on Redis, used to email guests [https://github.com/sidekiq/sidekiq]
+# Background jobs on Redis, used to email patients [https://github.com/sidekiq/sidekiq]
 gem "sidekiq", "~> 8.0"
 
 group :development, :test do

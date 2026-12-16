@@ -1,5 +1,5 @@
-# Tells the guest how the nutritionist answered their request. Sent by
-# NotifyGuestJob; auto-rejected requests get the same #rejected email.
+# Tells the patient how the nutritionist answered their request. Sent by
+# NotifyPatientJob; auto-rejected requests get the same #rejected email.
 class AppointmentRequestMailer < ApplicationMailer
   helper AppointmentRequestMailerHelper
 
