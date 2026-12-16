@@ -28,6 +28,7 @@ As a nutritionist:
 4. Click **Are you a nutrition professional?** at the top right (or open http://localhost:5173/nutritionists).
 5. Pick a nutritionist. There's no sign-in: the picker lets you act as anyone. The pending count shows who has requests waiting (after `bin/rails db:seed`).
 6. Pick **João Ferreira**: three pages of pending requests, soonest first. Use the arrows to page through. Requests that already started are hidden.
+7. Click **Answer request** on a card: **Reject** declines it; **Accept** confirms it and declines the pending requests that overlap it (the modal says how many first). Try one of João's overlapping 10:00 group: the three cards leave, and the back-to-back pair at 14:00 and 15:00 stays.
 
 Demo data from `bin/rails db:seed` (dates are relative to the day you seed; a later run moves them forward):
 
