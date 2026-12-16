@@ -16,6 +16,8 @@ After a pull that changes the backend's gems, rebuild the API image: `docker com
 
 - App: http://localhost:5173 (the search page with the seeded nutritionists)
 - API: http://localhost:3000 (health check: `/api/v1/health`)
+- Sent emails: http://localhost:3000/letter_opener (emails are saved here, never sent)
+- Background jobs: http://localhost:3000/sidekiq
 
 ## Try it
 
@@ -29,6 +31,7 @@ As a nutritionist:
 5. Pick a nutritionist. There's no sign-in: the picker lets you act as anyone. The pending count shows who has requests waiting (after `bin/rails db:seed`).
 6. Pick **João Ferreira**: three pages of pending requests, soonest first. Use the arrows to page through. Requests that already started are hidden.
 7. Click **Answer request** on a card: **Reject** declines it; **Accept** confirms it and declines the pending requests that overlap it (the modal says how many first). Try one of João's overlapping 10:00 group: the three cards leave, and the back-to-back pair at 14:00 and 15:00 stays.
+8. Open http://localhost:3000/letter_opener: one email per answered request. Accepting one of the overlapping group sends 1 "confirmed" and 2 "declined" emails.
 
 Demo data from `bin/rails db:seed` (dates are relative to the day you seed; a later run moves them forward):
 
@@ -46,10 +49,10 @@ The schema lives in `backend/db/structure.sql`, which Rails writes with `pg_dump
 brew install libpq && echo 'export PATH="$(brew --prefix libpq)/bin:$PATH"' >> ~/.zshrc
 ```
 
-Postgres with PostGIS runs in Docker (`postgis/postgis:17-3.5-alpine`). That image has no arm64 build, so on Apple Silicon it runs emulated as amd64 (set in `docker-compose.yml`).
+Postgres with PostGIS runs in Docker (`postgis/postgis:17-3.5-alpine`). That image has no arm64 build, so on Apple Silicon it runs emulated as amd64 (set in `docker-compose.yml`). Redis, which holds the background job queue, runs in Docker too.
 
 ```bash
-docker compose up db
+docker compose up db redis
 ```
 
 Upgrading from a checkout before F1.3 (plain Postgres image)? Run `docker compose down` and then `docker compose up db` to pull the new image. Your existing data volume keeps working.
@@ -62,6 +65,17 @@ cd backend && bin/setup
 
 `bin/setup` runs pending migrations and adds any new seed records. It never changes records that already exist, so your local edits and records stay. Run it the first time and after a pull that changes the database or the seeds; otherwise `bin/rails server` is enough. For a clean copy of the seed data, run `bin/setup --reset`.
 
+Emails to patients are sent by a background job, so start the Sidekiq worker in a second terminal. Without it, emails wait in the queue:
+
+```bash
+cd backend && bundle exec sidekiq
+```
+
+Development-only pages:
+
+- Sent emails: http://localhost:3000/letter_opener (saved, never sent)
+- Background jobs: http://localhost:3000/sidekiq
+
 Swagger UI for the API is at http://localhost:3000/api-docs (development only).
 The nutritionist endpoints (**Appointment requests**) act as the nutritionist in
 the `X-Nutritionist-Id` header, which stands in for signing in: click
@@ -73,7 +87,7 @@ Frontend (dev server on :5173):
 cd frontend && npm ci && npm run dev
 ```
 
-Nothing needs configuring. To override the defaults (database credentials, CORS origin, API URL), see `.env.example` and `frontend/.env.example`.
+Nothing needs configuring. To override the defaults (database credentials, CORS origin, Redis URL, email sender, API URL), see `.env.example` and `frontend/.env.example`.
 
 ## Tests and checks
 

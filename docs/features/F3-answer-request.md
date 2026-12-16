@@ -126,7 +126,7 @@ request → 404, the same one again → 409.
 
 | # | Task | Files |
 | --- | --- | --- |
-| 4.1 | Migration: enable `btree_gist` + the exclusion constraint; model spec hits it directly (overlap refused, back-to-back allowed, other statuses ignored) | `backend/db/migrate/*`, `backend/db/schema.rb`, `backend/spec/models/appointment_request_spec.rb` |
+| 4.1 | Migration: enable `btree_gist` + the exclusion constraint; model spec hits it directly (overlap refused, back-to-back allowed, other statuses ignored) | `backend/db/migrate/*`, `backend/db/structure.sql`, `backend/spec/models/appointment_request_spec.rb` |
 | 4.2 | Service specs first (accept; overlapping pending → rejected with `answered_at`; back-to-back untouched; other nutritionists untouched; cancelled untouched; returns `auto_rejected_ids`; 404/409/422), then `AppointmentRequests::Accept` | `backend/app/services/appointment_requests/accept.rb`, `backend/spec/services/appointment_requests/accept_spec.rb` |
 | 4.3 | Concurrency specs first (two overlapping accepts → one wins; Accept vs Create → no new pending next to the accepted one; Accept vs Reject on the same request → one wins), then fix whatever fails | `backend/spec/services/appointment_requests/accept_concurrency_spec.rb` |
 | 4.4 | rswag spec first, then `PATCH …/:id/accept` → 200 (+ `auto_rejected_ids`) / 404 / 409 (incl. exclusion violation) / 422; swaggerize | `backend/spec/requests/**`, `backend/app/controllers/api/v1/nutritionists/appointment_requests_controller.rb`, `backend/config/routes.rb`, `backend/swagger/v1/swagger.yaml` |
