@@ -11,7 +11,7 @@ module AppointmentRequests
       def success? = errors.empty?
     end
 
-    # patient: { name:, email: } as the patient typed them.
+    # patient: { name:, email: } as the user typed them.
     def self.call(service_id:, starts_at:, patient:, now: Time.current)
       new(service_id, starts_at, patient.to_h, now).call
     end
