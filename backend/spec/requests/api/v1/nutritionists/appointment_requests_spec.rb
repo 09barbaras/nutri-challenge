@@ -57,6 +57,19 @@ RSpec.describe "The signed-in nutritionist's appointment requests", type: :reque
             "ends_at" => later.ends_at.iso8601
           )
           expect(body["meta"]).to eq("page" => 1, "pages" => 1, "count" => 2, "series" => [ { "current" => 1 } ])
+          expect(body["appointment_requests"].pluck("overlapping_pending_count")).to eq([ 0, 0 ])
+        end
+      end
+
+      response "200", "Each request counts the pending requests that accepting it would reject" do
+        let!(:first) { request_at(7) }
+        let!(:overlapping) { request_at(7).tap { it.update!(starts_at: it.starts_at + 15.minutes) } } # 10:15–10:45
+        let!(:apart) { request_at(7, 11) }
+
+        run_test! do
+          counts = response.parsed_body["appointment_requests"].to_h { [ it["id"], it["overlapping_pending_count"] ] }
+
+          expect(counts).to eq(first.id => 1, overlapping.id => 1, apart.id => 0)
         end
       end
 
@@ -209,6 +222,7 @@ RSpec.describe "The signed-in nutritionist's appointment requests", type: :reque
             "service" => { "id" => service.id, "name" => "Follow-up" }
           )
           expect(body["auto_rejected_ids"]).to eq([ overlapping.id ])
+          expect(body["appointment_request"]).not_to have_key("overlapping_pending_count")
           expect(appointment_request.reload).to be_accepted
           expect(overlapping.reload).to be_rejected
         end

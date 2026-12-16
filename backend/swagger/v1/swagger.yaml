@@ -539,6 +539,10 @@ components:
           required:
           - id
           - name
+        overlapping_pending_count:
+          type: integer
+          description: 'List only: how many pending requests accepting this one would
+            reject.'
       required:
       - id
       - starts_at

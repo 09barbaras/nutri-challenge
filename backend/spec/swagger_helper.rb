@@ -69,6 +69,10 @@ RSpec.configure do |config|
                 type: :object,
                 properties: { id: { type: :integer }, name: { type: :string } },
                 required: %w[id name]
+              },
+              overlapping_pending_count: {
+                type: :integer,
+                description: "List only: how many pending requests accepting this one would reject."
               }
             },
             required: %w[id starts_at ends_at patient service]

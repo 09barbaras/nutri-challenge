@@ -18,6 +18,23 @@ class AppointmentRequest < ApplicationRecord
   # What a nutritionist still has to answer, soonest first.
   scope :upcoming_pending, -> { answerable.order(:starts_at, :id) }
 
+  # For each of these requests, how many of the nutritionist's other
+  # answerable requests overlap it: the ones Accept would reject. One grouped
+  # query; requests with none are left out of the hash.
+  def self.overlapping_pending_counts(ids, now: Time.current)
+    where(id: ids)
+      .joins(<<~SQL)
+        JOIN appointment_requests others
+          ON others.nutritionist_id = appointment_requests.nutritionist_id
+         AND others.id <> appointment_requests.id
+         AND others.starts_at < appointment_requests.ends_at
+         AND others.ends_at > appointment_requests.starts_at
+      SQL
+      .where("others.status = 'pending' AND others.starts_at > ?", now)
+      .group(:id)
+      .count
+  end
+
   # Rejects the answerable requests in this scope and returns their ids.
   # Used by Reject (one request) and Accept (the overlapping ones). The rows
   # are locked first, so a concurrent answer is waited for and a request no
