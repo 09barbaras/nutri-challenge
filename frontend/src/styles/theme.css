@@ -24,6 +24,8 @@
 
   --radius-card: 4px;
   --shadow-card: 0 1px 3px rgb(0 0 0 / 0.04);
+  /* The search band's input and button, on the green. */
+  --shadow-control: 0 2px 6px rgb(0 0 0 / 0.1);
 
   /* Content column: 703/775 of the mockup's width, at ~1000px. */
   --container-page: 57rem;
