@@ -33,18 +33,24 @@ class AppointmentRequest < ApplicationRecord
     unscoped.from(Arel::Nodes::TableAlias.new(Arel::Nodes::Grouping.new(union), "tagged")).group(:request_id).count
   end
 
-  # Rejects the answerable requests in this scope and returns their ids.
-  # Used by Reject (one request) and Accept (the overlapping ones). The rows
-  # are locked first, so a concurrent answer is waited for and a request no
-  # longer pending is skipped, never overwritten. update_all skips
-  # validations and callbacks on purpose: only status and timestamps change.
-  def self.reject_pending(now: Time.current)
+  # Reject and Accept: answer the answerable requests in this scope and
+  # return their ids. Reject uses it for one request, Accept for the request
+  # and then its overlapping ones. The rows are locked first (id order), so a
+  # concurrent answer is waited for and a request no longer pending is
+  # skipped, never overwritten. update_all skips validations and callbacks
+  # on purpose: only status and timestamps change.
+  def self.reject_pending(now: Time.current) = answer_pending(:rejected, now)
+
+  def self.accept_pending(now: Time.current) = answer_pending(:accepted, now)
+
+  def self.answer_pending(status, now)
     transaction do
       ids = answerable(now).order(:id).lock.ids
-      where(id: ids).update_all(status: :rejected, answered_at: now, updated_at: now)
+      where(id: ids).update_all(status:, answered_at: now, updated_at: now)
       ids
     end
   end
+  private_class_method :answer_pending
 
   # The nutritionist's other answerable requests that overlap this one:
   # what Accept rejects, and what the list's warning counts.

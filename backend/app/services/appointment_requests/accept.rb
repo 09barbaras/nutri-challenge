@@ -22,7 +22,7 @@ module AppointmentRequests
 
       result = ActiveRecord::Base.transaction do
         @nutritionist.lock!
-        raise ActiveRecord::Rollback unless accept
+        raise ActiveRecord::Rollback if AppointmentRequest.where(id: @request).accept_pending(now: @now).empty?
 
         success(@request.reload, @request.overlapping_answerable(@now).reject_pending(now: @now))
       end
@@ -36,12 +36,6 @@ module AppointmentRequests
     end
 
     private
-
-    def accept
-      AppointmentRequest.where(id: @request).answerable(@now)
-                        .update_all(status: :accepted, answered_at: @now, updated_at: @now)
-                        .positive?
-    end
 
     def success(request, auto_rejected_ids) = Result.new(appointment_request: request, auto_rejected_ids:, error: nil)
 
