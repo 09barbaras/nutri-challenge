@@ -217,42 +217,7 @@ paths:
                   appointment_requests:
                     type: array
                     items:
-                      type: object
-                      properties:
-                        id:
-                          type: integer
-                        starts_at:
-                          type: string
-                          format: date-time
-                        ends_at:
-                          type: string
-                          format: date-time
-                        patient:
-                          type: object
-                          properties:
-                            name:
-                              type: string
-                            email:
-                              type: string
-                          required:
-                          - name
-                          - email
-                        service:
-                          type: object
-                          properties:
-                            id:
-                              type: integer
-                            name:
-                              type: string
-                          required:
-                          - id
-                          - name
-                      required:
-                      - id
-                      - starts_at
-                      - ends_at
-                      - patient
-                      - service
+                      "$ref": "#/components/schemas/nutritionist_request"
                   meta:
                     "$ref": "#/components/schemas/pagination"
                 required:
@@ -264,12 +229,54 @@ paths:
           content:
             application/json:
               schema:
+                "$ref": "#/components/schemas/error"
+  "/api/v1/nutritionists/{nutritionist_id}/appointment_requests/{id}/reject":
+    parameters:
+    - name: nutritionist_id
+      in: path
+      required: true
+      schema:
+        type: integer
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    patch:
+      summary: Rejects one of the nutritionist's pending requests that hasn't started
+      tags:
+      - Nutritionist requests
+      description: Another nutritionist's request is a 404, like a missing one.
+      responses:
+        '200':
+          description: Request rejected
+          content:
+            application/json:
+              schema:
                 type: object
                 properties:
-                  error:
-                    type: string
+                  appointment_request:
+                    "$ref": "#/components/schemas/nutritionist_request"
                 required:
-                - error
+                - appointment_request
+        '404':
+          description: Another nutritionist's request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/error"
+        '409':
+          description: Already answered or cancelled
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/error"
+        '422':
+          description: Already started
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/error"
   "/api/v1/nutritionists/picker":
     get:
       summary: Lists every nutritionist to pick one to impersonate
@@ -440,6 +447,50 @@ components:
       - pages
       - count
       - series
+    nutritionist_request:
+      type: object
+      properties:
+        id:
+          type: integer
+        starts_at:
+          type: string
+          format: date-time
+        ends_at:
+          type: string
+          format: date-time
+        patient:
+          type: object
+          properties:
+            name:
+              type: string
+            email:
+              type: string
+          required:
+          - name
+          - email
+        service:
+          type: object
+          properties:
+            id:
+              type: integer
+            name:
+              type: string
+          required:
+          - id
+          - name
+      required:
+      - id
+      - starts_at
+      - ends_at
+      - patient
+      - service
+    error:
+      type: object
+      properties:
+        error:
+          type: string
+      required:
+      - error
 servers:
 - url: http://localhost:3000
   description: Local development

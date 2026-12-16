@@ -43,6 +43,32 @@ RSpec.configure do |config|
               }
             },
             required: %w[page pages count series]
+          },
+          # A request on the nutritionist's requests page (NutritionistRequestSerializer).
+          nutritionist_request: {
+            type: :object,
+            properties: {
+              id: { type: :integer },
+              starts_at: { type: :string, format: "date-time" },
+              ends_at: { type: :string, format: "date-time" },
+              patient: {
+                type: :object,
+                properties: { name: { type: :string }, email: { type: :string } },
+                required: %w[name email]
+              },
+              service: {
+                type: :object,
+                properties: { id: { type: :integer }, name: { type: :string } },
+                required: %w[id name]
+              }
+            },
+            required: %w[id starts_at ends_at patient service]
+          },
+          # A failure with one message to show as is.
+          error: {
+            type: :object,
+            properties: { error: { type: :string } },
+            required: [ "error" ]
           }
         }
       },

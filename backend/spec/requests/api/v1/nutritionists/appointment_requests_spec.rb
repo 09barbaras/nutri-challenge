@@ -29,25 +29,7 @@ RSpec.describe "Nutritionist appointment requests", type: :request do
                  },
                  appointment_requests: {
                    type: :array,
-                   items: {
-                     type: :object,
-                     properties: {
-                       id: { type: :integer },
-                       starts_at: { type: :string, format: "date-time" },
-                       ends_at: { type: :string, format: "date-time" },
-                       patient: {
-                         type: :object,
-                         properties: { name: { type: :string }, email: { type: :string } },
-                         required: %w[name email]
-                       },
-                       service: {
-                         type: :object,
-                         properties: { id: { type: :integer }, name: { type: :string } },
-                         required: %w[id name]
-                       }
-                     },
-                     required: %w[id starts_at ends_at patient service]
-                   }
+                   items: { "$ref" => "#/components/schemas/nutritionist_request" }
                  },
                  meta: { "$ref" => "#/components/schemas/pagination" }
                },
@@ -94,10 +76,89 @@ RSpec.describe "Nutritionist appointment requests", type: :request do
       response "404", "Unknown nutritionist" do
         let(:nutritionist_id) { 0 }
 
-        schema type: :object, properties: { error: { type: :string } }, required: [ "error" ]
+        schema "$ref" => "#/components/schemas/error"
 
         run_test! do
           expect(response.parsed_body).to eq("error" => "Not found")
+        end
+      end
+    end
+  end
+
+  path "/api/v1/nutritionists/{nutritionist_id}/appointment_requests/{id}/reject" do
+    parameter name: :nutritionist_id, in: :path, type: :integer, required: true
+    parameter name: :id, in: :path, type: :integer, required: true
+
+    patch "Rejects one of the nutritionist's pending requests that hasn't started" do
+      tags "Nutritionist requests"
+      produces "application/json"
+      description "Another nutritionist's request is a 404, like a missing one."
+
+      let(:nutritionist) { create(:nutritionist) }
+      let(:service) { create(:service, nutritionist:, name: "Follow-up") }
+      let(:appointment_request) do
+        create(:appointment_request, service:, starts_at: 1.week.from_now.change(hour: 10),
+                                     patient: create(:patient, name: "Rui Costa", email: "rui@example.com"))
+      end
+      let(:nutritionist_id) { nutritionist.id }
+      let(:id) { appointment_request.id }
+
+      response "200", "Request rejected" do
+        schema type: :object,
+               properties: { appointment_request: { "$ref" => "#/components/schemas/nutritionist_request" } },
+               required: [ "appointment_request" ]
+
+        run_test! do
+          expect(response.parsed_body["appointment_request"]).to include(
+            "id" => appointment_request.id,
+            "patient" => { "name" => "Rui Costa", "email" => "rui@example.com" },
+            "service" => { "id" => service.id, "name" => "Follow-up" }
+          )
+          expect(appointment_request.reload).to be_rejected
+        end
+      end
+
+      response "404", "Unknown nutritionist" do
+        schema "$ref" => "#/components/schemas/error"
+        let(:nutritionist_id) { 0 }
+
+        run_test! { expect(response.parsed_body).to eq("error" => "Not found") }
+      end
+
+      response "404", "Unknown request" do
+        schema "$ref" => "#/components/schemas/error"
+        let(:id) { 0 }
+
+        run_test! { expect(response.parsed_body).to eq("error" => "Not found") }
+      end
+
+      response "404", "Another nutritionist's request" do
+        schema "$ref" => "#/components/schemas/error"
+        let(:nutritionist_id) { create(:nutritionist).id }
+
+        run_test! do
+          expect(response.parsed_body).to eq("error" => "Not found")
+          expect(appointment_request.reload).to be_pending
+        end
+      end
+
+      response "409", "Already answered or cancelled" do
+        schema "$ref" => "#/components/schemas/error"
+        before { appointment_request.update!(status: :accepted, answered_at: 1.hour.ago) }
+
+        run_test! do
+          expect(response.parsed_body).to eq("error" => "This request was already answered.")
+          expect(appointment_request.reload).to be_accepted
+        end
+      end
+
+      response "422", "Already started" do
+        schema "$ref" => "#/components/schemas/error"
+        before { appointment_request.update_columns(starts_at: 1.hour.ago, ends_at: 15.minutes.from_now) }
+
+        run_test! do
+          expect(response.parsed_body).to eq("error" => "This request has expired.")
+          expect(appointment_request.reload).to be_pending
         end
       end
     end
