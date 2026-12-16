@@ -44,5 +44,8 @@ module Backend
 
     # schema.rb can't hold SQL functions (immutable_unaccent), so dump SQL.
     config.active_record.schema_format = :sql
+
+    # Jobs run on Sidekiq (Redis at REDIS_URL); test.rb overrides this.
+    config.active_job.queue_adapter = :sidekiq
   end
 end

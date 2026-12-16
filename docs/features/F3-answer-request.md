@@ -142,7 +142,7 @@ available."
 
 | # | Task | Files |
 | --- | --- | --- |
-| 5.1 | Redis + Sidekiq: gems, `config/sidekiq.yml`, Active Job adapter, `redis` and `sidekiq` compose services, Redis in CI | `backend/Gemfile`, `backend/config/**`, `docker-compose.yml`, `.github/workflows/backend.yml` |
+| 5.1 | Redis + Sidekiq: gems, `config/sidekiq.yml`, Active Job adapter (`:test` in specs), `redis` and `sidekiq` compose services. *No Redis in CI: specs use the `:test` adapter and `:null_store`; add it only when a spec needs it* | `backend/Gemfile`, `backend/config/**`, `docker-compose.yml` |
 | 5.2 | Mailer specs first, then `AppointmentRequestMailer#accepted/#rejected` (HTML + text, branded layout, `MAILER_FROM`, `FRONTEND_ORIGIN` link) | `backend/app/mailers/*`, `backend/app/views/appointment_request_mailer/*`, `backend/app/views/layouts/mailer.*`, `backend/spec/mailers/*` |
 | 5.3 | Job specs first (sends once; skips when `notified_at` is set; a failed send leaves `notified_at` nil and raises for a retry), then `NotifyGuestJob` with 5 retries | `backend/app/jobs/appointment_requests/notify_guest_job.rb`, `backend/spec/jobs/**` |
 | 5.4 | Service specs first (Reject enqueues 1 job; Accept enqueues 1 + one per auto-rejected; a rollback or error enqueues none; cancelled never), then enqueue after commit in both services | `backend/app/services/appointment_requests/{accept,reject}.rb`, `backend/spec/services/**` |
