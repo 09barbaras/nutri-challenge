@@ -14,7 +14,8 @@ module Api
         ANSWER_ERRORS = {
           not_found: [ :not_found, "Not found" ],
           conflict: [ :conflict, "This request was already answered." ],
-          expired: [ :unprocessable_content, "This request has expired." ]
+          expired: [ :unprocessable_content, "This request has expired." ],
+          taken: [ :conflict, "This time was just taken." ]
         }.freeze
 
         def index
@@ -33,6 +34,16 @@ module Api
           return render_answer_error(result.error) unless result.success?
 
           render json: { appointment_request: NutritionistRequestSerializer.new(result.appointment_request).to_h }
+        end
+
+        def accept
+          result = AppointmentRequests::Accept.call(nutritionist: current_nutritionist, id: params[:id])
+          return render_answer_error(result.error) unless result.success?
+
+          render json: {
+            appointment_request: NutritionistRequestSerializer.new(result.appointment_request).to_h,
+            auto_rejected_ids: result.auto_rejected_ids
+          }
         end
 
         private
