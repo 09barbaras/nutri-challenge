@@ -72,15 +72,10 @@ describe('Pagination', () => {
     })
 
     expect(nav).toHaveTextContent('1')
-    expect(within(nav).queryByRole('link')).not.toBeInTheDocument()
-    expect(within(nav).getByLabelText('Previous page')).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
-    expect(within(nav).getByLabelText('Next page')).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    for (const name of ['Previous page', 'Next page']) {
+      const arrow = within(nav).getByRole('button', { name })
+      expect(arrow).toBeDisabled()
+    }
   })
 
   it('scrolls to the top when a page link is clicked', () => {

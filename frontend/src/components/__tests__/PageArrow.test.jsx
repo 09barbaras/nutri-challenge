@@ -31,12 +31,10 @@ describe('PageArrow', () => {
     expect(onClick).toHaveBeenCalledOnce()
   })
 
-  it('is a disabled span, not a link, without a target', () => {
+  it('is a disabled button, not a link, without a target', () => {
     renderArrow({ to: null })
 
     expect(screen.queryByRole('link')).not.toBeInTheDocument()
-    const arrow = screen.getByLabelText('Next page')
-    expect(arrow).toHaveAttribute('aria-disabled', 'true')
-    expect(arrow).toHaveClass('box', 'text-placeholder')
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeDisabled()
   })
 })

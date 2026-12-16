@@ -70,7 +70,7 @@ the email appears at `/letter_opener`.
 | 3.4 | (DB2) `Nutritionist has_many :services, dependent: :restrict_with_error`; `has_many :appointment_requests` on Nutritionist and Service; model specs | `backend/app/models/{nutritionist,service}.rb`, `backend/spec/models/*` |
 | 3.5 | (BD1) `AppointmentRequest.accept_pending(now:)` next to `reject_pending`; Accept uses it. Existing specs stay green | `backend/app/models/appointment_request.rb`, `backend/app/services/appointment_requests/accept.rb`, `backend/spec/models/appointment_request_spec.rb` |
 | 3.6 | (API3, BD3, BD5, FE3) Remove the unused `rescue_from RecordNotFound`; remove the concurrency example that fakes Accept (covered by the real one in `accept_concurrency_spec.rb`); stale F1.8/F1.9 references → F5.1/F5.2 | `backend/app/controllers/application_controller.rb`, `backend/spec/services/appointment_requests/create_concurrency_spec.rb`, `backend/app/queries/nutritionist_search.rb`, `frontend/src/pages/SearchPage.jsx`, `frontend/src/components/SearchBar.jsx` |
-| 3.7 | (FE2) The disabled pagination arrow is announced as disabled (`role="link"` + `aria-disabled`); test by accessible name | `frontend/src/components/PageArrow.jsx`, `…/__tests__/*` |
+| 3.7 | (FE2) The disabled pagination arrow is announced as unavailable: a disabled `<button>` (oxlint rejects a link without `href`); test by role and accessible name | `frontend/src/components/PageArrow.jsx`, `…/__tests__/*` |
 | 3.8 | (API7) CORS preflight spec: OPTIONS for PATCH with `X-Nutritionist-Id` and for a JSON POST → the allowed methods and headers | `backend/spec/requests/cors_spec.rb` |
 
 **Check it yourself:** in Swagger, POST a request with `"starts_at": 123`
