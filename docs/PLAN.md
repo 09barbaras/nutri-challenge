@@ -48,7 +48,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Q-B | `citext` for emails | **Settled:** no `citext`; `patients.email` is a plain string with `normalizes :email` (strip + downcase) and a unique index | F2 ✅ |
 | Q-C | `btree_gist` exclusion constraint (no overlapping *accepted* requests at DB level) | **Settled:** added as a safety net behind Accept's lock; a violation → 409 "This time was just taken." | F3.4 ✅ |
 | Q-D | Race on create (same email, two submissions at once) | **Settled:** a Postgres advisory lock on the normalised email (`pg_advisory_xact_lock`) at the start of the transaction, then find or create the patient; the partial unique index is a safety net → 409 | F2.5 ✅ |
-| Q-E | Email idempotency | **Settled:** `NotifyGuestJob` reloads the request → skips if `notified_at` is set → `deliver_now` → sets `notified_at`. **No row lock** (retries never overlap; a lock wouldn't stop the sent-then-crashed duplicate). 5 retries, enqueued after commit. At-least-once is the accepted trade-off | F3.5 ✅ |
+| Q-E | Email idempotency | **Settled:** `NotifyPatientJob` reloads the request → skips if `notified_at` is set → `deliver_now` → sets `notified_at`. **No row lock** (retries never overlap; a lock wouldn't stop the sent-then-crashed duplicate). 5 retries, enqueued after commit. At-least-once is the accepted trade-off | F3.5 ✅ |
 | Q-F | Rails in Docker or locally | **Settled: hybrid.** Develop locally with Postgres in Docker; compose also runs `api` and `frontend` (and later `redis`/`sidekiq`) so reviewers can just run `docker compose up` | F0 ✅ |
 | Q-G | Request for a slot already accepted | **Settled:** 422 "This time is no longer available" on overlap (`[)`) with an accepted request; pending overlaps allowed. `Create` locks the nutritionist `FOR SHARE` so it can't race `Accept`'s `FOR UPDATE` | F2.6 ✅ |
 | Q-H | Permission scoping | **Settled:** accept/reject nested under the nutritionist and looked up through it. Order: 404 (missing or not theirs) → 409 already answered → 422 expired → 200; covered by request specs | F3 ✅ |
@@ -65,7 +65,7 @@ backend/                   Rails API-only app (own Gemfile, Dockerfile, CI job)
   app/queries/             nutritionist_search.rb  (+ search/elastic_adapter.rb later)
   app/services/            appointment_requests/create.rb, accept.rb, reject.rb
   app/services/            geo/resolve_origin.rb   (query string → lat/lng, falls back to Braga)
-  app/jobs/                appointment_requests/notify_guest_job.rb
+  app/jobs/                appointment_requests/notify_patient_job.rb
   app/controllers/api/v1   nutritionists_controller (index), appointment_requests_controller (create),
                            nutritionists/appointment_requests_controller (index, accept, reject)
   app/mailers/             appointment_request_mailer (accepted, rejected) — localized
@@ -209,7 +209,7 @@ A nutritionist accepts or rejects requests; the guest gets an email. **Tests fir
 | **F3.2 Requests list** | `/nutritionists/:id/requests`: the mockup's panel, future pending only (Q4), server pages of 3 behind the arrows, cards with initials, name, service, "21st December 2025", "9:30 am"; skeleton, empty and loading states; "Viewing as … · Switch nutritionist"; history "Coming soon", no share icon. Seeds add pending requests on top of F2.6's accepted ones |
 | **F3.3 Reject** | `Reject` through `AppointmentRequest.reject_pending` (locks the answerable rows, then updates them; Accept reuses it). The nutritionist side acts as the nutritionist in `X-Nutritionist-Id` (sign-in stand-in, 401 "Unauthorized"). **Answer request** opens a modal (guest details, Reject); 404/409/422 shown in it; toast; refetch |
 | **F3.4 Accept** | `Accept`: lock the nutritionist `FOR UPDATE` (waits for `Create`'s `FOR SHARE`, F2.6) → conditional update to `accepted` → **auto-reject the other overlapping pending requests**. `btree_gist` exclusion constraint (Q-C). The modal warns how many will be rejected; overlapping cards disappear |
-| **F3.5 Email the guest** | Sidekiq + Redis (+ compose services), `NotifyGuestJob` (5 retries) → `AppointmentRequestMailer#accepted/#rejected` (HTML and text). Enqueued after commit for **each** answered request, auto-rejected ones included; cancelled ones get none. Idempotency per Q-E. Dev: `/letter_opener` and `/sidekiq` |
+| **F3.5 Email the patient** | Sidekiq + Redis (+ compose services), `NotifyPatientJob` (5 retries) → `AppointmentRequestMailer#accepted/#rejected` (HTML and text). Enqueued after commit for **each** answered request, auto-rejected ones included; cancelled ones get none. Idempotency per Q-E. Dev: `/letter_opener` and `/sidekiq` |
 | **F3.6 E2E** | Playwright in `frontend/e2e/` against the compose stack: search → schedule, and accept → overlaps vanish → emails; own CI job |
 | **F3.7 History** *(extra mile, after F1.10, before F6)* | The history icon shows the answered requests; grilled when reached |
 

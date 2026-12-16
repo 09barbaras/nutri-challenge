@@ -21,5 +21,18 @@ module AppointmentRequests
     def own_request? = @request&.nutritionist_id == @nutritionist.id
 
     def unanswerable_error = @request.reload.pending? ? :expired : :conflict
+
+    # One email per answered request. Call it only after the answer has
+    # committed: the job may run at once and must see the new status.
+    # The answer is already saved, so a request whose job can't be queued
+    # (Redis down) is logged and skipped: the nutritionist still gets their
+    # answer, and the other patients still get theirs.
+    def notify(ids)
+      ids.each do |id|
+        NotifyPatientJob.perform_later(id)
+      rescue StandardError => e
+        Rails.logger.error("NotifyPatientJob not queued for request #{id}: #{e.class}: #{e.message}")
+      end
+    end
   end
 end

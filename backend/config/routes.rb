@@ -1,8 +1,13 @@
 Rails.application.routes.draw do
-  # API docs: Swagger UI and the OpenAPI file, development only (see rswag gems in the Gemfile)
+  # Development-only tools (see the development gems in the Gemfile):
+  # API docs (Swagger UI and the OpenAPI file), sent emails, and jobs.
   if Rails.env.development?
+    require "sidekiq/web"
+
     mount Rswag::Ui::Engine => "/api-docs"
     mount Rswag::Api::Engine => "/api-docs"
+    mount LetterOpenerWeb::Engine => "/letter_opener"
+    mount Sidekiq::Web => "/sidekiq"
   end
 
   namespace :api do

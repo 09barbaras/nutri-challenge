@@ -11,9 +11,12 @@ module AppointmentRequests
 
     def call
       return failure(:not_found) unless own_request?
-      return success(@request.reload) if AppointmentRequest.where(id: @request).reject_pending(now: @now).any?
+      # reject_pending commits its own transaction before returning.
+      rejected_ids = AppointmentRequest.where(id: @request).reject_pending(now: @now)
+      return failure(unanswerable_error) if rejected_ids.empty?
 
-      failure(unanswerable_error)
+      notify(rejected_ids)
+      success(@request.reload)
     end
 
     private

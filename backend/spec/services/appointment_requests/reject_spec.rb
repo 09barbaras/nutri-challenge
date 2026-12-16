@@ -70,6 +70,48 @@ RSpec.describe AppointmentRequests::Reject do
 
     expect(sibling.reload).to be_pending
   end
+
+  describe "emailing the patient" do
+    it "enqueues one job for the rejected request" do
+      expect { call }.to have_enqueued_job(AppointmentRequests::NotifyPatientJob).with(request.id).exactly(:once)
+    end
+
+    it "still rejects and logs the request when its email can't be queued" do
+      allow(AppointmentRequests::NotifyPatientJob).to receive(:perform_later)
+        .and_raise(RedisClient::CannotConnectError, "Redis is down")
+      allow(Rails.logger).to receive(:error)
+
+      expect(call).to be_success
+      expect(request.reload).to be_rejected
+      expect(Rails.logger).to have_received(:error).with(/request #{request.id}.*Redis is down/)
+    end
+
+    it "enqueues none for another nutritionist's request" do
+      expect { call(as: create(:service).nutritionist) }.not_to have_enqueued_job
+    end
+
+    it "enqueues none for an unknown request" do
+      expect { call(id: 0) }.not_to have_enqueued_job
+    end
+
+    it "enqueues none for an expired request" do
+      request.update!(starts_at: now - 1.hour, ends_at: now)
+
+      expect { call }.not_to have_enqueued_job
+    end
+
+    it "enqueues none for a cancelled request" do
+      request.cancelled!
+
+      expect { call }.not_to have_enqueued_job
+    end
+
+    it "enqueues none for an already answered request" do
+      request.update!(status: :accepted, answered_at: now - 1.hour)
+
+      expect { call }.not_to have_enqueued_job
+    end
+  end
 end
 
 # Real commits are needed for threads to see each other's rows, so this
