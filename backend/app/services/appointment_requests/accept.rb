@@ -20,12 +20,17 @@ module AppointmentRequests
     def call
       return failure(:not_found) unless own_request?
 
-      ActiveRecord::Base.transaction do
+      result = ActiveRecord::Base.transaction do
         @nutritionist.lock!
         raise ActiveRecord::Rollback unless accept
 
         success(@request.reload, @request.overlapping_answerable(@now).reject_pending(now: @now))
-      end || failure(unanswerable_error)
+      end
+      return failure(unanswerable_error) unless result
+
+      # After the commit, so a rollback (or :taken) enqueues nothing.
+      notify([ result.appointment_request.id, *result.auto_rejected_ids ])
+      result
     rescue ActiveRecord::ExclusionViolation
       failure(:taken)
     end

@@ -70,6 +70,26 @@ RSpec.describe AppointmentRequests::Reject do
 
     expect(sibling.reload).to be_pending
   end
+  describe "emailing the patient" do
+    it "enqueues one job for the rejected request" do
+      expect { call }.to have_enqueued_job(AppointmentRequests::NotifyPatientJob).with(request.id).exactly(:once)
+    end
+
+    it "enqueues none when nothing was rejected" do
+      other = create(:service).nutritionist
+      expect { call(as: other) }.not_to have_enqueued_job
+      expect { call(id: 0) }.not_to have_enqueued_job
+
+      request.update!(starts_at: now - 1.hour, ends_at: now)
+      expect { call }.not_to have_enqueued_job
+
+      request.cancelled!
+      expect { call }.not_to have_enqueued_job
+
+      request.update!(status: :accepted, starts_at: now + 1.day, ends_at: now + 1.day + 1.hour)
+      expect { call }.not_to have_enqueued_job
+    end
+  end
 end
 
 # Real commits are needed for threads to see each other's rows, so this

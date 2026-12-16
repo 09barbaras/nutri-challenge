@@ -106,4 +106,44 @@ RSpec.describe AppointmentRequests::Accept do
     expect(request.reload).to be_pending
     expect(overlapping.reload).to be_pending
   end
+
+  describe "emailing the patients" do
+    it "enqueues one job for the accepted request and one per auto-rejected request" do
+      earlier = request_at(slot, -30.minutes)
+      later = request_at(slot, 30.minutes)
+
+      expect { call }.to have_enqueued_job(AppointmentRequests::NotifyPatientJob).exactly(3).times
+        .and have_enqueued_job.with(request.id)
+        .and have_enqueued_job.with(earlier.id)
+        .and have_enqueued_job.with(later.id)
+    end
+
+    it "enqueues none for back-to-back, other nutritionists' or cancelled requests" do
+      request_at(slot, -1.hour)
+      request_at(slot, service: create(:service))
+      request_at(slot, status: :cancelled)
+
+      expect { call }.to have_enqueued_job(AppointmentRequests::NotifyPatientJob).exactly(:once)
+        .and have_enqueued_job.with(request.id)
+    end
+
+    it "enqueues none when nothing was accepted" do
+      expect { call(as: create(:service).nutritionist) }.not_to have_enqueued_job
+      expect { call(id: 0) }.not_to have_enqueued_job
+
+      request.update!(starts_at: now - 1.hour, ends_at: now)
+      request_at(now, -30.minutes)
+      expect { call }.not_to have_enqueued_job
+
+      request.update!(status: :rejected, starts_at: slot, ends_at: slot + 1.hour)
+      expect { call }.not_to have_enqueued_job
+    end
+
+    it "enqueues none when the transaction rolls back (time already taken)" do
+      request_at(slot, 30.minutes, status: :accepted, answered_at: now - 1.day)
+      request_at(slot, -30.minutes)
+
+      expect { call }.not_to have_enqueued_job
+    end
+  end
 end

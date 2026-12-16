@@ -21,5 +21,11 @@ module AppointmentRequests
     def own_request? = @request&.nutritionist_id == @nutritionist.id
 
     def unanswerable_error = @request.reload.pending? ? :expired : :conflict
+
+    # One email per answered request. Call it only after the answer has
+    # committed: the job may run at once and must see the new status.
+    def notify(ids)
+      ids.each { NotifyPatientJob.perform_later(it) }
+    end
   end
 end
