@@ -220,6 +220,7 @@ describe('NutritionistRequestsPage', () => {
 
   describe('answering a request', () => {
     const rejectUrl = `${API_URL}/api/v1/appointment_requests/:id/reject`
+    const acceptUrl = `${API_URL}/api/v1/appointment_requests/:id/accept`
 
     // The list as the API holds it: rejecting removes the request.
     function serveRejectable() {
@@ -276,29 +277,41 @@ describe('NutritionistRequestsPage', () => {
       expect(screen.getByText(second.patient.name)).toBeInTheDocument()
     })
 
-    it('goes back a page after answering the only card on the last page', async () => {
-      // Four requests, 3 per page: the fourth is alone on page 2.
-      let requests = [
-        first,
-        second,
-        { ...first, id: 13 },
-        { ...second, id: 14 },
-      ]
+    // The list as the API holds it, 3 per page. The answer handlers
+    // change `list.requests` the way the API would.
+    function servePaged(list) {
       server.use(
         http.get(url, ({ request }) => {
           const page = Number(
             new URL(request.url).searchParams.get('page') ?? 1,
           )
-          const pages = Math.ceil(requests.length / 3)
+          const { requests } = list
           return HttpResponse.json({
             ...nutritionistRequests,
             appointment_requests: requests.slice((page - 1) * 3, page * 3),
-            meta: { page, pages, count: requests.length, series: [] },
+            meta: {
+              page,
+              pages: Math.max(1, Math.ceil(requests.length / 3)),
+              count: requests.length,
+              series: [],
+            },
           })
         }),
+      )
+    }
+
+    it('goes back a page after answering the only card on the last page', async () => {
+      // Four requests, 3 per page: the fourth is alone on page 2.
+      const list = {
+        requests: [first, second, { ...first, id: 13 }, { ...second, id: 14 }],
+      }
+      servePaged(list)
+      server.use(
         http.patch(rejectUrl, ({ params }) => {
-          const rejected = requests.find(({ id }) => String(id) === params.id)
-          requests = requests.filter((request) => request !== rejected)
+          const rejected = list.requests.find(
+            ({ id }) => String(id) === params.id,
+          )
+          list.requests = list.requests.filter((r) => r !== rejected)
           return HttpResponse.json({ appointment_request: rejected })
         }),
       )
@@ -315,6 +328,75 @@ describe('NutritionistRequestsPage', () => {
       expect(
         await screen.findAllByRole('button', { name: 'Answer request' }),
       ).toHaveLength(3)
+    })
+
+    it('accepts one of an overlapping group: the overlapping cards go, the back-to-back one stays', async () => {
+      const requestAt = (id, name, starts, ends, overlappingCount) => ({
+        ...first,
+        id,
+        starts_at: `2026-12-21T${starts}:00+00:00`,
+        ends_at: `2026-12-21T${ends}:00+00:00`,
+        patient: { ...first.patient, name },
+        overlapping_pending_count: overlappingCount,
+      })
+      // Soonest first, 3 per page. 10:00–11:00 overlaps 10:15 and 10:30
+      // (on page 2); 09:00–10:00 ends as it starts, so it doesn't.
+      const list = {
+        requests: [
+          requestAt(20, 'Hugo Reis', '09:00', '10:00', 0),
+          requestAt(21, 'Inês Lopes', '10:00', '11:00', 2),
+          requestAt(22, 'Tiago Mota', '10:15', '10:45', 1),
+          requestAt(23, 'Sara Pinto', '10:30', '11:00', 1),
+        ],
+      }
+      servePaged(list)
+      server.use(
+        http.patch(acceptUrl, ({ params }) => {
+          const accepted = list.requests.find(
+            ({ id }) => String(id) === params.id,
+          )
+          // What the API rejects when 21 is accepted.
+          const autoRejectedIds = [22, 23]
+          list.requests = list.requests.filter(
+            ({ id }) => id !== accepted.id && !autoRejectedIds.includes(id),
+          )
+          return HttpResponse.json({
+            appointment_request: accepted,
+            auto_rejected_ids: autoRejectedIds,
+          })
+        }),
+      )
+      renderPage()
+
+      const card = (await screen.findByText('Inês Lopes')).closest('article')
+      expect(screen.getByText('Hugo Reis')).toBeInTheDocument()
+      expect(screen.getByText('Tiago Mota')).toBeInTheDocument()
+      fireEvent.click(
+        within(card).getByRole('button', { name: 'Answer request' }),
+      )
+      const dialog = screen.getByRole('dialog', {
+        name: 'Answer request from Inês Lopes',
+      })
+      expect(
+        within(dialog).getByText(
+          'Accepting will reject 2 overlapping requests.',
+        ),
+      ).toBeInTheDocument()
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Accept' }))
+
+      expect(
+        await screen.findByText(
+          'Request accepted · 2 overlapping requests rejected',
+        ),
+      ).toBeInTheDocument()
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await waitFor(() =>
+        expect(screen.queryByText('Inês Lopes')).not.toBeInTheDocument(),
+      )
+      expect(screen.queryByText('Tiago Mota')).not.toBeInTheDocument()
+      expect(screen.queryByText('Sara Pinto')).not.toBeInTheDocument()
+      expect(screen.getByText('Hugo Reis')).toBeInTheDocument()
     })
 
     it('keeps the modal open with the reason and refreshes the list when it fails', async () => {
