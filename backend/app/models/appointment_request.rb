@@ -11,9 +11,12 @@ class AppointmentRequest < ApplicationRecord
   # A pending request whose time has passed is hidden and can't be answered.
   scope :answerable, ->(now = Time.current) { pending.where(arel_table[:starts_at].gt(now)) }
 
-  # Requests whose time overlaps [starts_at, ends_at). Half-open, like the
-  # exclusion constraint, so back-to-back requests don't overlap.
-  scope :overlapping, ->(starts_at, ends_at) { where("starts_at < ? AND ends_at > ?", ends_at, starts_at) }
+  # Requests whose time overlaps [starts_at, ends_at). The exclusion
+  # constraint's own rule (half-open ranges), so back-to-back requests
+  # don't overlap.
+  scope :overlapping, lambda { |starts_at, ends_at|
+    where("tstzrange(starts_at, ends_at, '[)') && tstzrange(?, ?, '[)')", starts_at, ends_at)
+  }
 
   # What a nutritionist still has to answer, soonest first.
   scope :upcoming_pending, -> { answerable.order(:starts_at, :id) }
