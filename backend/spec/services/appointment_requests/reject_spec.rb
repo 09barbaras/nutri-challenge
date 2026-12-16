@@ -120,7 +120,7 @@ RSpec.describe AppointmentRequests::Reject, "under concurrency", :concurrency do
   let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
   let!(:request) { create(:appointment_request, starts_at: now + 1.day) }
 
-  def reject = -> { described_class.call(nutritionist: request.nutritionist, id: request.id, now:) }
+  def reject_call = -> { described_class.call(nutritionist: request.nutritionist, id: request.id, now:) }
 
   # Reject A pauses right after reading the ids it will reject; reject B runs
   # in that gap. The row lock makes B wait for A, so B then finds the request
@@ -128,7 +128,7 @@ RSpec.describe AppointmentRequests::Reject, "under concurrency", :concurrency do
   # succeed.
   it "makes a second reject wait for the first one and then conflict" do
     first, second = run_with_first_paused(
-      after: /\ASELECT "appointment_requests"."id"/, first: reject, second: reject
+      after: /\ASELECT "appointment_requests"."id"/, first: reject_call, second: reject_call
     )
 
     expect(first).to be_success
