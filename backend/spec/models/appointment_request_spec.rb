@@ -67,6 +67,60 @@ RSpec.describe AppointmentRequest, type: :model do
     end
   end
 
+  describe ".overlapping" do
+    let(:starts_at) { Time.zone.local(2026, 12, 21, 10, 0) }
+    let(:service) { create(:service) }
+
+    def request_from(from, to)
+      create(:appointment_request, service:, starts_at: starts_at + from.minutes, ends_at: starts_at + to.minutes)
+    end
+
+    it "returns the requests whose time overlaps the range, not the back-to-back ones" do
+      inside = request_from(15, 45)
+      straddling = request_from(-30, 30)
+      covering = request_from(-30, 90)
+      before = request_from(-60, 0)
+      after = request_from(60, 120)
+
+      result = AppointmentRequest.overlapping(starts_at, starts_at + 1.hour)
+
+      expect(result).to contain_exactly(inside, straddling, covering)
+      expect(result).not_to include(before, after)
+    end
+  end
+
+  describe ".overlapping_pending_counts" do
+    let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
+    let(:slot) { now + 1.day }
+    let(:service) { create(:service) }
+
+    def request_at(starts_at, service: self.service, **attributes)
+      create(:appointment_request, service:, starts_at:, ends_at: starts_at + 1.hour, **attributes)
+    end
+
+    it "counts, per request, the other answerable requests Accept would reject" do
+      request = request_at(slot)
+      overlapping = request_at(slot + 30.minutes)
+      request_at(slot - 30.minutes)
+      request_at(slot + 1.hour) # back-to-back
+      request_at(slot, status: :cancelled)
+      request_at(slot, status: :rejected, answered_at: now)
+      request_at(slot, service: create(:service)) # another nutritionist's
+      alone = request_at(slot + 5.hours)
+
+      counts = AppointmentRequest.overlapping_pending_counts([ request, overlapping, alone ], now:)
+
+      expect(counts).to eq(request.id => 2, overlapping.id => 2)
+    end
+
+    it "ignores pending requests that have already started" do
+      request = request_at(now + 15.minutes)
+      request_at(now - 30.minutes)
+
+      expect(AppointmentRequest.overlapping_pending_counts([ request ], now:)).to eq({})
+    end
+  end
+
   describe ".reject_pending" do
     let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
     let(:service) { create(:service) }
@@ -135,6 +189,39 @@ RSpec.describe AppointmentRequest, type: :model do
       request.cancelled!
 
       expect { create(:appointment_request, patient: request.patient) }.not_to raise_error
+    end
+
+    describe "no overlapping accepted requests per nutritionist" do
+      let(:accepted) { create(:appointment_request, status: :accepted) }
+
+      def request_at(starts_at, status:, service: accepted.service)
+        build(:appointment_request, service:, status:, starts_at:)
+      end
+
+      it "rejects an accepted request that overlaps an accepted one" do
+        overlapping = request_at(accepted.starts_at + 15.minutes, status: :accepted)
+
+        expect { overlapping.save! }
+          .to raise_error(ActiveRecord::ExclusionViolation, /appointment_requests_no_overlapping_accepted/)
+      end
+
+      it "allows back-to-back accepted requests" do
+        back_to_back = request_at(accepted.ends_at, status: :accepted)
+
+        expect { back_to_back.save! }.not_to raise_error
+      end
+
+      it "ignores requests that are not accepted" do
+        %i[pending rejected cancelled].each do |status|
+          expect { request_at(accepted.starts_at, status:).save! }.not_to raise_error
+        end
+      end
+
+      it "allows overlapping accepted requests for different nutritionists" do
+        other = request_at(accepted.starts_at, status: :accepted, service: create(:service))
+
+        expect { other.save! }.not_to raise_error
+      end
     end
   end
 end

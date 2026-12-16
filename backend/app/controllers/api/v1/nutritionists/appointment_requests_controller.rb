@@ -14,16 +14,18 @@ module Api
         ANSWER_ERRORS = {
           not_found: [ :not_found, "Not found" ],
           conflict: [ :conflict, "This request was already answered." ],
-          expired: [ :unprocessable_content, "This request has expired." ]
+          expired: [ :unprocessable_content, "This request has expired." ],
+          taken: [ :conflict, "This time was just taken." ]
         }.freeze
 
         def index
           requests = AppointmentRequest.where(nutritionist: current_nutritionist).upcoming_pending.includes(:patient, :service)
           pagy, page = pagy(requests, limit: PER_PAGE)
+          overlapping_pending_counts = AppointmentRequest.overlapping_pending_counts(page)
 
           render json: {
             nutritionist: current_nutritionist.slice(:id, :name),
-            appointment_requests: NutritionistRequestSerializer.new(page).to_h,
+            appointment_requests: NutritionistRequestSerializer.new(page, params: { overlapping_pending_counts: }).to_h,
             meta: PaginationSerializer.new(pagy).to_h
           }
         end
@@ -33,6 +35,16 @@ module Api
           return render_answer_error(result.error) unless result.success?
 
           render json: { appointment_request: NutritionistRequestSerializer.new(result.appointment_request).to_h }
+        end
+
+        def accept
+          result = AppointmentRequests::Accept.call(nutritionist: current_nutritionist, id: params[:id])
+          return render_answer_error(result.error) unless result.success?
+
+          render json: {
+            appointment_request: NutritionistRequestSerializer.new(result.appointment_request).to_h,
+            auto_rejected_ids: result.auto_rejected_ids
+          }
         end
 
         private

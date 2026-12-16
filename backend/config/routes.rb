@@ -14,6 +14,7 @@ Rails.application.routes.draw do
       # The signed-in nutritionist's side (X-Nutritionist-Id, see CurrentNutritionist).
       get "appointment_requests", to: "nutritionists/appointment_requests#index"
       patch "appointment_requests/:id/reject", to: "nutritionists/appointment_requests#reject"
+      patch "appointment_requests/:id/accept", to: "nutritionists/appointment_requests#accept"
     end
   end
 

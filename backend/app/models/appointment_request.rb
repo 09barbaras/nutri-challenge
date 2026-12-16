@@ -11,8 +11,27 @@ class AppointmentRequest < ApplicationRecord
   # A pending request whose time has passed is hidden and can't be answered.
   scope :answerable, ->(now = Time.current) { pending.where(arel_table[:starts_at].gt(now)) }
 
+  # Requests whose time overlaps [starts_at, ends_at). Half-open, like the
+  # exclusion constraint, so back-to-back requests don't overlap.
+  scope :overlapping, ->(starts_at, ends_at) { where("starts_at < ? AND ends_at > ?", ends_at, starts_at) }
+
   # What a nutritionist still has to answer, soonest first.
   scope :upcoming_pending, -> { answerable.order(:starts_at, :id) }
+
+  # For each of these requests, how many requests accepting it would reject
+  # (see #overlapping_answerable). One query: each request's set, tagged with
+  # its id, joined with UNION ALL and grouped. Requests with none are left
+  # out of the hash.
+  def self.overlapping_pending_counts(requests, now: Time.current)
+    return {} if requests.empty?
+
+    tagged = requests.map do |request|
+      request_id = Arel::Nodes::As.new(Arel::Nodes.build_quoted(request.id), Arel.sql("request_id"))
+      request.overlapping_answerable(now).select(request_id).arel
+    end
+    union = tagged.reduce { |all, one| Arel::Nodes::UnionAll.new(all, one) }
+    unscoped.from(Arel::Nodes::TableAlias.new(Arel::Nodes::Grouping.new(union), "tagged")).group(:request_id).count
+  end
 
   # Rejects the answerable requests in this scope and returns their ids.
   # Used by Reject (one request) and Accept (the overlapping ones). The rows
@@ -22,9 +41,15 @@ class AppointmentRequest < ApplicationRecord
   def self.reject_pending(now: Time.current)
     transaction do
       ids = answerable(now).order(:id).lock.ids
-      where(id: ids).update_all(status: "rejected", answered_at: now, updated_at: now)
+      where(id: ids).update_all(status: :rejected, answered_at: now, updated_at: now)
       ids
     end
+  end
+
+  # The nutritionist's other answerable requests that overlap this one:
+  # what Accept rejects, and what the list's warning counts.
+  def overlapping_answerable(now = Time.current)
+    self.class.answerable(now).where(nutritionist_id:).where.not(id:).overlapping(starts_at, ends_at)
   end
 
   validates :starts_at, :ends_at, presence: true

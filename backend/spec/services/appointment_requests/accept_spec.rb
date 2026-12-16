@@ -1,0 +1,109 @@
+require "rails_helper"
+
+RSpec.describe AppointmentRequests::Accept do
+  # Tuesday 15 December 2026, 10:00 in Lisbon.
+  let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
+  let(:slot) { now + 1.day }
+  let(:service) { create(:service) }
+  let(:nutritionist) { service.nutritionist }
+  let!(:request) { request_at(slot) }
+
+  # A one-hour request of the nutritionist, `offset` from `starts_at`.
+  def request_at(starts_at, offset = 0.minutes, service: self.service, **attributes)
+    starts_at += offset
+    create(:appointment_request, service:, starts_at:, ends_at: starts_at + 1.hour, **attributes)
+  end
+
+  def call(id: request.id, as: nutritionist)
+    described_class.call(nutritionist: as, id:, now:)
+  end
+
+  it "accepts a pending request and stamps answered_at" do
+    result = call
+
+    expect(result).to be_success
+    expect(result.appointment_request).to eq(request)
+    expect(result.auto_rejected_ids).to eq([])
+    expect(request.reload).to be_accepted
+    expect(request.answered_at).to eq(now)
+  end
+
+  it "rejects the overlapping pending requests and returns their ids" do
+    earlier = request_at(slot, -30.minutes)
+    later = request_at(slot, 30.minutes)
+
+    result = call
+
+    expect(result.auto_rejected_ids).to contain_exactly(earlier.id, later.id)
+    [ earlier, later ].each do |overlapping|
+      expect(overlapping.reload).to be_rejected
+      expect(overlapping.answered_at).to eq(now)
+    end
+  end
+
+  it "leaves back-to-back, other nutritionists', cancelled and past requests untouched" do
+    before = request_at(slot, -1.hour)
+    after = request_at(slot, 1.hour)
+    other_nutritionists = request_at(slot, service: create(:service))
+    cancelled = request_at(slot, status: :cancelled)
+
+    result = call
+
+    expect(result.auto_rejected_ids).to eq([])
+    expect([ before, after, other_nutritionists ].map { it.reload.status }).to all(eq("pending"))
+    expect(cancelled.reload).to be_cancelled
+    expect(cancelled.answered_at).to be_nil
+  end
+
+  it "is not found for another nutritionist's request, and leaves it pending" do
+    result = call(as: create(:service).nutritionist)
+
+    expect(result).not_to be_success
+    expect(result.error).to eq(:not_found)
+    expect(request.reload).to be_pending
+  end
+
+  it "is not found for an unknown request" do
+    expect(call(id: 0).error).to eq(:not_found)
+  end
+
+  it "is a conflict for an already answered request" do
+    request.update!(status: :rejected, answered_at: now - 1.hour)
+
+    result = call
+
+    expect(result.error).to eq(:conflict)
+    expect(request.reload).to be_rejected
+    expect(request.answered_at).to eq(now - 1.hour)
+  end
+
+  it "is a conflict for a cancelled request, and leaves it untouched" do
+    request.cancelled!
+
+    expect(call.error).to eq(:conflict)
+    expect(request.reload).to be_cancelled
+    expect(request.answered_at).to be_nil
+  end
+
+  it "is expired for a pending request that has already started, and rejects nothing" do
+    request.update!(starts_at: now - 1.hour, ends_at: now)
+    overlapping = request_at(now, -30.minutes)
+
+    result = call
+
+    expect(result.error).to eq(:expired)
+    expect(request.reload).to be_pending
+    expect(overlapping.reload).to be_pending
+  end
+
+  it "is taken when the time overlaps an accepted request, and changes nothing" do
+    request_at(slot, 30.minutes, status: :accepted, answered_at: now - 1.day)
+    overlapping = request_at(slot, -30.minutes)
+
+    result = call
+
+    expect(result.error).to eq(:taken)
+    expect(request.reload).to be_pending
+    expect(overlapping.reload).to be_pending
+  end
+end

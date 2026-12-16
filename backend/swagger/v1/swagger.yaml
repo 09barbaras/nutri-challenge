@@ -275,6 +275,63 @@ paths:
             application/json:
               schema:
                 "$ref": "#/components/schemas/error"
+  "/api/v1/appointment_requests/{id}/accept":
+    parameters:
+    - name: id
+      in: path
+      required: true
+      schema:
+        type: integer
+    patch:
+      summary: Accepts one of the nutritionist's pending requests that hasn't started
+      tags:
+      - Appointment requests
+      security:
+      - nutritionist: []
+      description: The nutritionist's other pending requests that overlap it are rejected
+        and their ids returned as auto_rejected_ids (back-to-back ones stay). Another
+        nutritionist's request is a 404, like a missing one.
+      responses:
+        '200':
+          description: Request accepted, overlapping pending requests rejected
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  appointment_request:
+                    "$ref": "#/components/schemas/nutritionist_request"
+                  auto_rejected_ids:
+                    type: array
+                    items:
+                      type: integer
+                required:
+                - appointment_request
+                - auto_rejected_ids
+        '401':
+          description: No nutritionist picked
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/error"
+        '404':
+          description: Another nutritionist's request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/error"
+        '409':
+          description: The time overlaps an accepted request
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/error"
+        '422':
+          description: Already started
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/error"
   "/api/v1/nutritionists/picker":
     get:
       summary: Lists every nutritionist to pick one to impersonate
@@ -482,6 +539,10 @@ components:
           required:
           - id
           - name
+        overlapping_pending_count:
+          type: integer
+          description: 'List only: how many pending requests accepting this one would
+            reject.'
       required:
       - id
       - starts_at
