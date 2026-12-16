@@ -18,6 +18,15 @@ RSpec.configure do |config|
       },
       paths: {},
       components: {
+        securitySchemes: {
+          # Stands in for sign-in (CurrentNutritionist): the picked nutritionist's id.
+          nutritionist: {
+            type: :apiKey,
+            in: :header,
+            name: "X-Nutritionist-Id",
+            description: "The nutritionist to act as (no real sign-in; pick one at /nutritionists)."
+          }
+        },
         schemas: {
           # The meta of every paginated list (PaginationSerializer).
           pagination: {

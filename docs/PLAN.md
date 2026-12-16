@@ -128,8 +128,8 @@ Notes:
 | GET | `/api/v1/nutritionists?q=&location=&page=` (or `lat=&lng=`) | Search. Returns `origin` (`{name, lat, lng, fallback}`), nutritionists with services, location and `distance_km`, and `meta: {page, pages, count, series}` |
 | GET | `/api/v1/nutritionists/picker` | Only for picking a nutritionist to impersonate: all nutritionists by name, with their future `pending_count` |
 | POST | `/api/v1/appointment_requests` | `{service_id, starts_at, patient: {name, email}}` → 201 (plus `replaced: {nutritionist_name, starts_at}` or `null`) / 422 / 409 |
-| GET | `/api/v1/nutritionists/:id/appointment_requests?page=` | Nutritionist view: future pending, soonest first, 3 per page, each with `overlapping_pending_count`; `meta` has the nutritionist's name; 404 for an unknown nutritionist |
-| PATCH | `/api/v1/nutritionists/:nid/appointment_requests/:id/accept` · `/reject` | Decisions: 404 if missing or not theirs → 409 if already answered → 422 if expired → 200 (Accept adds `auto_rejected_ids`) |
+| GET | `/api/v1/appointment_requests?page=` + `X-Nutritionist-Id` | Nutritionist view (the header stands in for sign-in): future pending, soonest first, 3 per page, each with `overlapping_pending_count`; top-level `nutritionist`; 401 for a missing or unknown nutritionist |
+| PATCH | `/api/v1/appointment_requests/:id/accept` · `/reject` + `X-Nutritionist-Id` | Decisions: 401 if no nutritionist → 404 if missing or not theirs → 409 if already answered → 422 if expired → 200 (Accept adds `auto_rejected_ids`) |
 
 ---
 

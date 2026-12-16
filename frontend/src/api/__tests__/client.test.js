@@ -100,7 +100,7 @@ describe('getNutritionistPicker', () => {
 })
 
 describe('getAppointmentRequests', () => {
-  const url = `${API_URL}/api/v1/nutritionists/1/appointment_requests`
+  const url = `${API_URL}/api/v1/appointment_requests`
 
   it("returns the nutritionist's pending requests with the page meta", async () => {
     await expect(getAppointmentRequests(1)).resolves.toEqual(
@@ -123,9 +123,23 @@ describe('getAppointmentRequests', () => {
     expect(searches).toEqual(['?page=2', ''])
   })
 
+  it('acts as the nutritionist through the X-Nutritionist-Id header', async () => {
+    const headers = []
+    server.use(
+      http.get(url, ({ request }) => {
+        headers.push(request.headers.get('X-Nutritionist-Id'))
+        return HttpResponse.json(nutritionistRequests)
+      }),
+    )
+
+    await getAppointmentRequests(7)
+
+    expect(headers).toEqual(['7'])
+  })
+
   it('throws with the status for an unknown nutritionist', async () => {
     await expect(getAppointmentRequests(99)).rejects.toMatchObject({
-      status: 404,
+      status: 401,
     })
   })
 
@@ -133,7 +147,7 @@ describe('getAppointmentRequests', () => {
     server.use(http.get(url, () => new HttpResponse(null, { status: 500 })))
 
     await expect(getAppointmentRequests(1)).rejects.toThrow(
-      'GET /api/v1/nutritionists/1/appointment_requests failed with 500',
+      'GET /api/v1/appointment_requests failed with 500',
     )
   })
 })

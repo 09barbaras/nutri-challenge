@@ -2,12 +2,13 @@ import { queryString, withPage } from '../utils/pageParam'
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
-export async function apiGet(path) {
+export async function apiGet(path, { headers = {} } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
-    headers: { Accept: 'application/json' },
+    headers: { Accept: 'application/json', ...headers },
   })
   if (!response.ok) {
-    // status lets a page tell "not found" (404) from a failure.
+    // status lets a page tell "not found" (404) or "who are you?" (401)
+    // from a failure.
     throw Object.assign(
       new Error(`GET ${path} failed with ${response.status}`),
       { status: response.status },
@@ -32,13 +33,20 @@ export async function getNutritionistPicker() {
   return nutritionists
 }
 
-// A nutritionist's pending requests that start in the future, soonest
+// Stands in for signing in: the API reads the picked nutritionist from
+// this header, as it would from a session.
+function asNutritionist(nutritionistId) {
+  return { headers: { 'X-Nutritionist-Id': String(nutritionistId) } }
+}
+
+// The nutritionist's pending requests that start in the future, soonest
 // first, 3 per page: { nutritionist, appointment_requests, meta }. Page 1
-// leaves ?page= out. Throws with status 404 for an unknown nutritionist.
+// leaves ?page= out. Throws with status 401 for an unknown nutritionist.
 export function getAppointmentRequests(nutritionistId, { page = 1 } = {}) {
   const query = queryString(withPage(new URLSearchParams(), page))
   return apiGet(
-    `/api/v1/nutritionists/${nutritionistId}/appointment_requests${query}`,
+    `/api/v1/appointment_requests${query}`,
+    asNutritionist(nutritionistId),
   )
 }
 

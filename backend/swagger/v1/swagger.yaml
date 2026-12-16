@@ -144,50 +144,13 @@ paths:
               - service_id
               - starts_at
               - patient
-  "/api/v1/health":
     get:
-      summary: Checks that the API is up and can reach the database
+      summary: Lists the nutritionist's pending requests that start in the future,
+        soonest first, 3 per page
       tags:
-      - Health
-      responses:
-        '200':
-          description: API and database are up
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    enum:
-                    - ok
-                required:
-                - status
-        '503':
-          description: Database unreachable
-          content:
-            application/json:
-              schema:
-                type: object
-                properties:
-                  status:
-                    type: string
-                    enum:
-                    - error
-                required:
-                - status
-  "/api/v1/nutritionists/{nutritionist_id}/appointment_requests":
-    parameters:
-    - name: nutritionist_id
-      in: path
-      required: true
-      schema:
-        type: integer
-    get:
-      summary: Lists a nutritionist's pending requests that start in the future, soonest
-        first, 3 per page
-      tags:
-      - Nutritionist requests
+      - Appointment requests
+      security:
+      - nutritionist: []
       parameters:
       - name: page
         in: query
@@ -224,19 +187,46 @@ paths:
                 - nutritionist
                 - appointment_requests
                 - meta
-        '404':
+        '401':
           description: Unknown nutritionist
           content:
             application/json:
               schema:
                 "$ref": "#/components/schemas/error"
-  "/api/v1/nutritionists/{nutritionist_id}/appointment_requests/{id}/reject":
+  "/api/v1/health":
+    get:
+      summary: Checks that the API is up and can reach the database
+      tags:
+      - Health
+      responses:
+        '200':
+          description: API and database are up
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - ok
+                required:
+                - status
+        '503':
+          description: Database unreachable
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    enum:
+                    - error
+                required:
+                - status
+  "/api/v1/appointment_requests/{id}/reject":
     parameters:
-    - name: nutritionist_id
-      in: path
-      required: true
-      schema:
-        type: integer
     - name: id
       in: path
       required: true
@@ -245,7 +235,9 @@ paths:
     patch:
       summary: Rejects one of the nutritionist's pending requests that hasn't started
       tags:
-      - Nutritionist requests
+      - Appointment requests
+      security:
+      - nutritionist: []
       description: Another nutritionist's request is a 404, like a missing one.
       responses:
         '200':
@@ -259,6 +251,12 @@ paths:
                     "$ref": "#/components/schemas/nutritionist_request"
                 required:
                 - appointment_request
+        '401':
+          description: No nutritionist picked
+          content:
+            application/json:
+              schema:
+                "$ref": "#/components/schemas/error"
         '404':
           description: Another nutritionist's request
           content:
@@ -416,6 +414,12 @@ paths:
                 - nutritionists
                 - meta
 components:
+  securitySchemes:
+    nutritionist:
+      type: apiKey
+      in: header
+      name: X-Nutritionist-Id
+      description: The nutritionist to act as (no real sign-in; pick one at /nutritionists).
   schemas:
     pagination:
       type: object

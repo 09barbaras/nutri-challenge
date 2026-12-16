@@ -1,17 +1,16 @@
 require "swagger_helper"
 
-RSpec.describe "Nutritionist appointment requests", type: :request do
-  path "/api/v1/nutritionists/{nutritionist_id}/appointment_requests" do
-    parameter name: :nutritionist_id, in: :path, type: :integer, required: true
-
-    get "Lists a nutritionist's pending requests that start in the future, soonest first, 3 per page" do
-      tags "Nutritionist requests"
+RSpec.describe "The signed-in nutritionist's appointment requests", type: :request do
+  path "/api/v1/appointment_requests" do
+    get "Lists the nutritionist's pending requests that start in the future, soonest first, 3 per page" do
+      tags "Appointment requests"
       produces "application/json"
+      security [ { nutritionist: [] } ]
       parameter name: :page, in: :query, type: :integer, required: false,
                 description: "Page number, from 1. Missing or invalid means 1; past the last page returns an empty list."
 
       let(:nutritionist) { create(:nutritionist, name: "Ana Rodrigues") }
-      let(:nutritionist_id) { nutritionist.id }
+      let(:"X-Nutritionist-Id") { nutritionist.id }
       let(:service) { create(:service, nutritionist:, name: "Follow-up") }
 
       def request_at(days, hour = 10, **attributes)
@@ -73,25 +72,29 @@ RSpec.describe "Nutritionist appointment requests", type: :request do
         end
       end
 
-      response "404", "Unknown nutritionist" do
-        let(:nutritionist_id) { 0 }
-
+      response "401", "No nutritionist picked" do
         schema "$ref" => "#/components/schemas/error"
+        let(:"X-Nutritionist-Id") { nil }
 
-        run_test! do
-          expect(response.parsed_body).to eq("error" => "Not found")
-        end
+        run_test! { expect(response.parsed_body).to eq("error" => "Pick a nutritionist first") }
+      end
+
+      response "401", "Unknown nutritionist" do
+        schema "$ref" => "#/components/schemas/error"
+        let(:"X-Nutritionist-Id") { 0 }
+
+        run_test! { expect(response.parsed_body).to eq("error" => "Pick a nutritionist first") }
       end
     end
   end
 
-  path "/api/v1/nutritionists/{nutritionist_id}/appointment_requests/{id}/reject" do
-    parameter name: :nutritionist_id, in: :path, type: :integer, required: true
+  path "/api/v1/appointment_requests/{id}/reject" do
     parameter name: :id, in: :path, type: :integer, required: true
 
     patch "Rejects one of the nutritionist's pending requests that hasn't started" do
-      tags "Nutritionist requests"
+      tags "Appointment requests"
       produces "application/json"
+      security [ { nutritionist: [] } ]
       description "Another nutritionist's request is a 404, like a missing one."
 
       let(:nutritionist) { create(:nutritionist) }
@@ -100,7 +103,7 @@ RSpec.describe "Nutritionist appointment requests", type: :request do
         create(:appointment_request, service:, starts_at: 1.week.from_now.change(hour: 10),
                                      patient: create(:patient, name: "Rui Costa", email: "rui@example.com"))
       end
-      let(:nutritionist_id) { nutritionist.id }
+      let(:"X-Nutritionist-Id") { nutritionist.id }
       let(:id) { appointment_request.id }
 
       response "200", "Request rejected" do
@@ -118,11 +121,14 @@ RSpec.describe "Nutritionist appointment requests", type: :request do
         end
       end
 
-      response "404", "Unknown nutritionist" do
+      response "401", "No nutritionist picked" do
         schema "$ref" => "#/components/schemas/error"
-        let(:nutritionist_id) { 0 }
+        let(:"X-Nutritionist-Id") { nil }
 
-        run_test! { expect(response.parsed_body).to eq("error" => "Not found") }
+        run_test! do
+          expect(response.parsed_body).to eq("error" => "Pick a nutritionist first")
+          expect(appointment_request.reload).to be_pending
+        end
       end
 
       response "404", "Unknown request" do
@@ -134,7 +140,7 @@ RSpec.describe "Nutritionist appointment requests", type: :request do
 
       response "404", "Another nutritionist's request" do
         schema "$ref" => "#/components/schemas/error"
-        let(:nutritionist_id) { create(:nutritionist).id }
+        let(:"X-Nutritionist-Id") { create(:nutritionist).id }
 
         run_test! do
           expect(response.parsed_body).to eq("error" => "Not found")

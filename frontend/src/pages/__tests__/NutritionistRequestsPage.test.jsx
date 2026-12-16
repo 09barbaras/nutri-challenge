@@ -7,7 +7,7 @@ import { renderWithQuery } from '../../test/render.jsx'
 import { nutritionistRequests, server } from '../../test/server.js'
 import NutritionistRequestsPage from '../NutritionistRequestsPage'
 
-const url = `${API_URL}/api/v1/nutritionists/:id/appointment_requests`
+const url = `${API_URL}/api/v1/appointment_requests`
 const [first, second] = nutritionistRequests.appointment_requests
 
 function Search() {
@@ -158,8 +158,9 @@ describe('NutritionistRequestsPage', () => {
 
   it("doesn't show the previous nutritionist's requests while another loads", async () => {
     server.use(
-      http.get(url, async ({ params }) => {
-        if (params.id === '3') await delay('infinite')
+      http.get(url, async ({ request }) => {
+        if (request.headers.get('X-Nutritionist-Id') === '3')
+          await delay('infinite')
         return HttpResponse.json(nutritionistRequests)
       }),
     )
@@ -188,12 +189,15 @@ describe('NutritionistRequestsPage', () => {
     expect(within(loading).getAllByTestId('request-skeleton')).toHaveLength(3)
   })
 
-  it('shows Page not found for an unknown nutritionist', async () => {
+  it('asks to pick a nutritionist when the API does not know this one', async () => {
     renderPage('/nutritionists/99/requests')
 
     expect(
-      await screen.findByRole('heading', { name: 'Page not found' }),
+      await screen.findByRole('heading', { name: 'Pick a nutritionist' }),
     ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Choose a nutritionist' }),
+    ).toHaveAttribute('href', '/nutritionists')
   })
 
   it('offers a retry when the API fails', async () => {
