@@ -2,18 +2,33 @@ import { queryString, withPage } from '../utils/pageParam'
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
+// A failed response as an error: `status` lets a page tell "not found"
+// (404) or "who are you?" (401) from a failure, and the message is the
+// API's own ({ error }) when it sent one.
+async function failure(method, path, response) {
+  const body = await response.json().catch(() => null)
+  return Object.assign(
+    new Error(
+      body?.error ?? `${method} ${path} failed with ${response.status}`,
+    ),
+    { status: response.status },
+  )
+}
+
 export async function apiGet(path, { headers = {} } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     headers: { Accept: 'application/json', ...headers },
   })
-  if (!response.ok) {
-    // status lets a page tell "not found" (404) or "who are you?" (401)
-    // from a failure.
-    throw Object.assign(
-      new Error(`GET ${path} failed with ${response.status}`),
-      { status: response.status },
-    )
-  }
+  if (!response.ok) throw await failure('GET', path, response)
+  return response.json()
+}
+
+export async function apiPatch(path, { headers = {} } = {}) {
+  const response = await fetch(`${API_URL}${path}`, {
+    method: 'PATCH',
+    headers: { Accept: 'application/json', ...headers },
+  })
+  if (!response.ok) throw await failure('PATCH', path, response)
   return response.json()
 }
 
@@ -48,6 +63,17 @@ export function getAppointmentRequests(nutritionistId, { page = 1 } = {}) {
     `/api/v1/appointment_requests${query}`,
     asNutritionist(nutritionistId),
   )
+}
+
+// Rejects one of the nutritionist's pending requests and returns it. Throws
+// with the status and the API's message: 404 (gone or not theirs), 409
+// (already answered), 422 (expired).
+export async function rejectAppointmentRequest(nutritionistId, id) {
+  const { appointment_request: appointmentRequest } = await apiPatch(
+    `/api/v1/appointment_requests/${id}/reject`,
+    asNutritionist(nutritionistId),
+  )
+  return appointmentRequest
 }
 
 // A 422 from the API: `errors` maps each field to its messages

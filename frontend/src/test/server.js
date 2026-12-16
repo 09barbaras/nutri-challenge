@@ -110,4 +110,22 @@ export const server = setupServer(
           { status: 401 },
         ),
   ),
+  // Nutritionist 1 rejects one of their requests; anyone else is unknown.
+  http.patch(
+    `${API_URL}/api/v1/appointment_requests/:id/reject`,
+    ({ request, params }) => {
+      if (request.headers.get('X-Nutritionist-Id') !== '1') {
+        return HttpResponse.json(
+          { error: 'Pick a nutritionist first' },
+          { status: 401 },
+        )
+      }
+      const rejected = nutritionistRequests.appointment_requests.find(
+        ({ id }) => String(id) === params.id,
+      )
+      return rejected
+        ? HttpResponse.json({ appointment_request: rejected })
+        : HttpResponse.json({ error: 'Not found' }, { status: 404 })
+    },
+  ),
 )

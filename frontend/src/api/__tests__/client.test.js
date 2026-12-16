@@ -5,6 +5,7 @@ import {
   getAppointmentRequests,
   getNutritionistPicker,
   getNutritionists,
+  rejectAppointmentRequest,
 } from '../client.js'
 import {
   nutritionistRequests,
@@ -149,5 +150,45 @@ describe('getAppointmentRequests', () => {
     await expect(getAppointmentRequests(1)).rejects.toThrow(
       'GET /api/v1/appointment_requests failed with 500',
     )
+  })
+})
+
+describe('rejectAppointmentRequest', () => {
+  const url = `${API_URL}/api/v1/appointment_requests/:id/reject`
+  const [request] = nutritionistRequests.appointment_requests
+
+  it('rejects the request as the nutritionist and returns it', async () => {
+    const calls = []
+    server.use(
+      http.patch(url, ({ request: sent, params }) => {
+        calls.push([params.id, sent.headers.get('X-Nutritionist-Id')])
+        return HttpResponse.json({ appointment_request: request })
+      }),
+    )
+
+    await expect(rejectAppointmentRequest(1, 11)).resolves.toEqual(request)
+    expect(calls).toEqual([['11', '1']])
+  })
+
+  it.each([
+    [404, 'Not found'],
+    [409, 'This request was already answered.'],
+    [422, 'This request has expired.'],
+  ])('throws the status and the message of a %i', async (status, error) => {
+    server.use(http.patch(url, () => HttpResponse.json({ error }, { status })))
+
+    await expect(rejectAppointmentRequest(1, 11)).rejects.toMatchObject({
+      status,
+      message: error,
+    })
+  })
+
+  it('throws with the status when the API fails without a message', async () => {
+    server.use(http.patch(url, () => new HttpResponse(null, { status: 500 })))
+
+    await expect(rejectAppointmentRequest(1, 11)).rejects.toMatchObject({
+      status: 500,
+      message: 'PATCH /api/v1/appointment_requests/11/reject failed with 500',
+    })
   })
 })
