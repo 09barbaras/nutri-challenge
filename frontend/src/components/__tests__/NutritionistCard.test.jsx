@@ -115,8 +115,7 @@ describe('NutritionistCard', () => {
     expect(screen.getByText('AR')).toHaveAttribute('aria-hidden', 'true')
   })
 
-  // Three columns from md up; stacked on mobile, so the order is the
-  // reading order: who, where, what, then the buttons last.
+  // On mobile everything stacks in DOM order, so the buttons come last.
   it('reads who, where, what, then the buttons', () => {
     render(<NutritionistCard nutritionist={withAvatar} />)
 
