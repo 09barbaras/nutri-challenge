@@ -20,7 +20,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Data fetching | TanStack Query | Caching and invalidation after accept/reject |
 | Styling | TailwindCSS **v4** (`@tailwindcss/vite`) with the exact colour tokens in §6, declared in an `@theme` block | Extra mile and design accuracy |
 | DB | PostgreSQL with **PostGIS** (`postgis/postgis` image, `activerecord-postgis-adapter`); extensions `postgis`, `pg_trgm`, `unaccent`; `btree_gist` from F3.4 (Q-C); no `citext` (Q-B) | PostGIS is the industry standard for geo; a real `geography` column states "this is a place" in the schema |
-| Geo | **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, User-Agent overridable with `NOMINATIM_USER_AGENT`, cached in `Rails.cache` (`:file_store`; moving it to Redis is optional, with F1.9); distance with PostGIS `ST_Distance` from the origin | Realistic and cheap; seeds store hard-coded coordinates |
+| Geo | **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, User-Agent overridable with `NOMINATIM_USER_AGENT`, cached in `Rails.cache` (`:file_store`; moving it to Redis is optional, with F5.1); distance with PostGIS `ST_Distance` from the origin | Realistic and cheap; seeds store hard-coded coordinates |
 | Search | A `NutritionistSearch` query object (Postgres) behind one interface; Elasticsearch adapter later (extra mile) | Core features are never blocked on Elasticsearch |
 | Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F3.5, not in F0; Redis is used for Sidekiq only | User requirement: idempotent, retryable |
 | i18n | **The whole app is translated, EN + PT, language selector: open (§2b Q-J).** `react-i18next` handles every page and the modal; `rails-i18n` covers what Rails renders (emails, API validation messages) | Extra mile |
@@ -36,9 +36,9 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | # | Topic | Answer / decision |
 | --- | --- | --- |
 | Q1 | One pending request per guest | **Applies across all nutritionists.** **Settled in F2:** the old pending request(s) become `cancelled`, with **no email**; the success screen confirms the new request, then adds "This replaces your pending request with X (date)." |
-| Q2 | Online services | **Not considered by them; the mockup is just an example. Out of core scope.** Every service has a location. *Optional, last (F6) if time is left:* online services, **excluded from location searches**. |
+| Q2 | Online services | **Not considered by them; the mockup is just an example. Out of core scope.** Every service has a location. *Next step, not planned (§4 Next steps):* online services, **excluded from location searches**. |
 | Q3 | Free date/time vs slots | **Settled in F2:** a date (inline `@daypicker/react` calendar) plus a fixed 30-min time dropdown. Weekdays only, from 09:00, must end by 19:00, up to 6 months ahead. No availability calendar; taken slots are caught at submit (Q-G). |
-| Q4 | What the nutritionist page shows | **Settled in F3:** **future pending requests only**, soonest first, 3 per page (the brief's page is "Pending Appointment Requests"). A past pending request is hidden, and answering it → 422 "This request has expired." The history icon shows "Coming soon"; an answered-requests view is extra mile (F3.7). |
+| Q4 | What the nutritionist page shows | **Settled in F3:** **future pending requests only**, soonest first, 3 per page (the brief's page is "Pending Appointment Requests"). A past pending request is hidden, and answering it → 422 "This request has expired." The history icon shows "Coming soon"; an answered-requests view is a next step (§4 Next steps). |
 
 ## 2b. Technical points still open (settle in feature grilling)
 
@@ -53,7 +53,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Q-G | Request for a slot already accepted | **Settled:** 422 "This time is no longer available" on overlap (`[)`) with an accepted request; pending overlaps allowed. `Create` locks the nutritionist `FOR SHARE` so it can't race `Accept`'s `FOR UPDATE` | F2.6 ✅ |
 | Q-H | Permission scoping | **Settled:** accept/reject nested under the nutritionist and looked up through it. Order: 404 (missing or not theirs) → 409 already answered → 422 expired → 200; covered by request specs | F3 ✅ |
 | Q-I | JSON serialization approach | **Settled: Alba.** Clean DSL for the nested nutritionist → services → location shape and computed fields like `distance_km` | F1 ✅ |
-| Q-J | Language selector: placement and form | Options: EN/PT toggle in the header, a dropdown in the footer, or browser detection only with no visible selector | F4 |
+| Q-J | Language selector: placement and form | Options: EN/PT toggle in the header, a dropdown in the footer, or browser detection only with no visible selector | F6 |
 
 ---
 
@@ -73,7 +73,7 @@ backend/                   Rails API-only app (own Gemfile, Dockerfile, CI job)
 frontend/                  Vite + React app (own package.json, Dockerfile, CI job)
   src/                     pages/, components/, api/ (client; base URL from VITE_API_URL), i18n/, styles/
   src/**/__tests__         Vitest + React Testing Library + MSW
-  e2e/                     Playwright end-to-end tests against the running stack (F3.6)
+  e2e/                     Playwright end-to-end tests against the running stack (F4)
 docker-compose.yml         db, redis, api, sidekiq, frontend
 ```
 
@@ -104,7 +104,7 @@ patients             id, name, email, timestamps
 appointment_requests id, patient_id FK, nutritionist_id FK, service_id FK,
                      starts_at:timestamptz, ends_at:timestamptz,
                      status Postgres enum (pending|accepted|rejected|cancelled),
-                     answered_at, notified_at, timestamps                  (locale added in F4)
+                     answered_at, notified_at, timestamps                  (locale added in F6)
                      CHECK ends_at > starts_at
                      UNIQUE INDEX (patient_id) WHERE status='pending'       ← one pending per guest, DB-enforced
                      EXCLUDE USING gist (nutritionist_id WITH =, tstzrange(starts_at,ends_at) WITH &&)
@@ -135,7 +135,7 @@ Notes:
 
 ## 4. Features (build order)
 
-Each feature is one use case, grilled before it's built. It ships in thin vertical sub-steps: each one is a small, working, styled piece (backend + frontend + tests) in its own PR. A sub-step adds only the tables, seeds and gems it needs. **The README is updated in every sub-step** that changes setup, running or behaviour; there is no separate README feature.
+Each feature is one use case, grilled before it's built. **At the end of F4 the challenge is ready to submit, and every merge after that keeps it ready to submit**: `docker compose up` works, the README is current, CI (including E2E) is green, and nothing half-built shows in the UI. It ships in thin vertical sub-steps: each one is a small, working, styled piece (backend + frontend + tests) in its own PR. A sub-step adds only the tables, seeds and gems it needs. **The README is updated in every sub-step** that changes setup, running or behaviour; there is no separate README feature.
 
 ### F0 — Project skeleton & tooling ✅
 
@@ -147,7 +147,7 @@ Built in sub-steps: F0.1 Rails API runs → F0.2 React app runs (static hello) �
 
 ### F1 — Search (match mockup 1)
 
-A guest finds nutritionists by name/service and location, nearest first. Core (F1.1–F1.8) sorts from Braga; the location input and crosshair (F1.9, F1.10) are extra mile and come **after F3**.
+A guest finds nutritionists by name/service and location, nearest first. F1 (F1.1–F1.8) sorts from Braga; the location input and crosshair (were F1.9, F1.10) moved to **F5**.
 
 **Task list and decisions: [`docs/features/F1-search.md`](features/F1-search.md).**
 
@@ -161,18 +161,16 @@ A guest finds nutritionists by name/service and location, nearest first. Core (F
 | **F1.6 Name/service filter** | `NutritionistSearch`, `?q=`, name input + Search button (submit only), React Router, "Page not found" |
 | **F1.7 Pagination** | Pagy, 5 per page, 7-slot series with gaps; `?page=` |
 | **F1.8 Distance from Braga** | `ST_Distance` ordering from a fixed Braga point (no input); each card's services nearest first (matching first when found only through a service) |
-| **F1.9 Location input** *(extra mile, after F3)* | Location input, `Geo::ResolveOrigin`, "couldn't find" banner, distance line when found; `?location=` |
-| **F1.10 Crosshair** *(extra mile, after F3)* | Browser geolocation → `?lat=&lng=` |
 
 **Seeds** (grow with the sub-steps): about 15 nutritionists, about 10 locations across about 8 Portuguese cities (Braga, Porto, Lisboa, Coimbra, Leiria, Faro, Aveiro, Guimarães), with some locations **shared by several services**. Each nutritionist has 1–4 services with varied names (First appointment, Follow-up, Sports nutrition…), prices and durations. Coordinates are hard-coded; idempotent (keyed by `license_number`, `(address, city)`, `(nutritionist_id, name)`); no network calls.
 
-**Search rules:** the term matches the nutritionist's name **or** any service name as a substring, ignoring case and accents (`pg_trgm`, `unaccent`); typo tolerance is left to F5. A nutritionist's distance is the **minimum distance over all their services' locations**; when they were found **only through a service name**, the minimum over the matching services' locations. Ordered by distance ascending, then by name. On each card the services come nearest first; found only through a service name, the matching ones come first, so the card opens on the service the guest searched for.
+**Search rules:** the term matches the nutritionist's name **or** any service name as a substring, ignoring case and accents (`pg_trgm`, `unaccent`); typo tolerance is left to F7. A nutritionist's distance is the **minimum distance over all their services' locations**; when they were found **only through a service name**, the minimum over the matching services' locations. Ordered by distance ascending, then by name. On each card the services come nearest first; found only through a service name, the matching ones come first, so the card opens on the service the guest searched for.
 
-**Location rules:** `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout → **Braga** (fixed coordinates, no API call, never a 500). Cached for 30 days. The banner shows only when a typed location wasn't found; the distance shows only when it was found. The crosshair (F1.10) uses browser geolocation → sends lat/lng.
+**Location rules:** `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout → **Braga** (fixed coordinates, no API call, never a 500). Cached for 30 days. The banner shows only when a typed location wasn't found; the distance shows only when it was found. The crosshair (F5.2) uses browser geolocation → sends lat/lng.
 
 **Edge cases:** an empty `q` returns everyone; accents; no duplicates when both the name and a service match; escaping `%` and `_`; a nutritionist with no services is found by name and sorted last; a page out of range returns an empty list; whitespace location; a foreign city → fallback; typos; Nominatim rate limit (cache plus a custom User-Agent); truncation; locale-aware prices; responsive. *(The mockup's "FOLLOW-UP" pill is dropped: nothing explains it.)*
 
-**AC:** a side-by-side comparison with the mockup at 1280px (agreed differences listed in the F1 doc); the URL round-trips the search; "follow" returns only nutritionists with a matching service, nearest to Braga first; `db:seed` runs twice without duplicates. F1.9 adds: request specs use Geocoder's test lookup.
+**AC:** a side-by-side comparison with the mockup at 1280px (agreed differences listed in the F1 doc); the URL round-trips the search; "follow" returns only nutritionists with a matching service, nearest to Braga first; `db:seed` runs twice without duplicates. F5.1 adds: request specs use Geocoder's test lookup.
 
 ### F2 — Request appointment
 
@@ -210,28 +208,51 @@ A nutritionist accepts or rejects requests; the guest gets an email. **Tests fir
 | **F3.3 Reject** | `Reject` through `AppointmentRequest.reject_pending` (locks the answerable rows, then updates them; Accept reuses it). The nutritionist side acts as the nutritionist in `X-Nutritionist-Id` (sign-in stand-in, 401 "Unauthorized"). **Answer request** opens a modal (guest details, Reject); 404/409/422 shown in it; toast; refetch |
 | **F3.4 Accept** | `Accept`: lock the nutritionist `FOR UPDATE` (waits for `Create`'s `FOR SHARE`, F2.6) → conditional update to `accepted` → **auto-reject the other overlapping pending requests**. `btree_gist` exclusion constraint (Q-C). The modal warns how many will be rejected; overlapping cards disappear |
 | **F3.5 Email the patient** | Sidekiq + Redis (+ compose services), `NotifyPatientJob` (5 retries) → `AppointmentRequestMailer#accepted/#rejected` (HTML and text). Enqueued after commit for **each** answered request, auto-rejected ones included; cancelled ones get none. Idempotency per Q-E. Dev: `/letter_opener` and `/sidekiq` |
-| **F3.6 E2E** | Playwright in `frontend/e2e/` against the compose stack: search → schedule, and accept → overlaps vanish → emails; own CI job |
-| **F3.7 History** *(extra mile, after F1.10, before F6)* | The history icon shows the answered requests; grilled when reached |
 
 **Edge cases:** adjacent ranges don't overlap (`[)`); concurrent accepts → 409; Accept vs Reject on one request → one wins, the other 409; not pending → 409; past → 422; another nutritionist's request → 404 (Q-H); cancelled requests are never touched; a rollback enqueues nothing; empty list.
 
-**AC:** accept/reject updates without a reload; overlaps vanish; specs cover overlap, adjacency, other nutritionists, permissions and the auto-rejected email jobs; job specs: sends once, skips if already notified, retries on failure; the two E2E flows pass.
+**AC:** accept/reject updates without a reload; overlaps vanish; specs cover overlap, adjacency, other nutritionists, permissions and the auto-rejected email jobs; job specs: sends once, skips if already notified, retries on failure. *(E2E moved to F4; history moved to Next steps.)*
 
-### F4 — i18n EN/PT (extra mile)
+### F4 — Polish & E2E (ready to submit)
 
-Language selector per Q-J; detection via `?lng` → localStorage → the browser. `react-i18next` for every page and the modal; `rails-i18n` for emails and API validation messages. The request's `locale` is stored, so emails match the guest's language. Dates and prices use `Intl`.
+A chore feature, grilled when it starts: its exact list of tweaks is settled then. **At its end the challenge is ready to submit.**
+
+| Sub-step | Delivers |
+| --- | --- |
+| **Design tweaks** | Frontend design fixes, listed in F4's grilling |
+| **README** | The README items listed in F4's grilling, so a reviewer can run and try everything |
+| **Plan review** | `PLAN.md` and the feature docs reviewed; what was built is marked done |
+| **E2E** *(was F3.6)* | Playwright in `frontend/e2e/` against the compose stack: search → schedule, and accept → overlaps vanish → emails; own CI job |
+
+**AC:** the two E2E flows pass in CI; `docker compose up` and the README's steps work from a fresh clone; the plan matches what was built.
+
+### F5 — Location (extra mile)
+
+Was F1.9 and F1.10. The task lists from F1 are the starting point: [`docs/features/F1-search.md`](features/F1-search.md).
+
+| Sub-step | Delivers |
+| --- | --- |
+| **F5.1 Location input** *(was F1.9)* | Location input, `Geo::ResolveOrigin`, "couldn't find" banner, distance line when found; `?location=` |
+| **F5.2 Crosshair** *(was F1.10)* | Browser geolocation → `?lat=&lng=` |
+
+### F6 — i18n EN/PT (extra mile)
+
+Language selector per Q-J; detection via `?lng` → localStorage → the browser. `react-i18next` for every page and the modal; `rails-i18n` for emails and API validation messages. The request's `locale` is stored, so emails match the patient's language. Dates and prices use `Intl`.
 
 **AC:** every UI string is translated; mailer specs in EN and PT; a CI check finds no missing keys.
 
-### F5 — Elasticsearch adapter (extra mile)
+### F7 — Elasticsearch adapter (extra mile)
 
 Searchkick on the same `NutritionistSearch` interface, switched by `SEARCH_BACKEND` (default postgres).
 
 **AC:** the same request specs pass against both backends.
 
-### F6 — Online services (optional, last)
+### Next steps (not planned)
 
-Only if time is left. `services.online` flag, `location_id` nullable when online (with a CHECK); online services are **not shown in location searches**.
+Not asked for in the brief and not planned in the time available; described here as where the project would go next.
+
+- **History** *(was F3.7)*: the requests page's history icon shows the nutritionist's answered requests (accepted and rejected), and upcoming accepted appointments.
+- **Online services** *(was F6)*: `services.online` flag, `location_id` nullable when online (with a CHECK); online services are **not shown in location searches**.
 
 ---
 
@@ -244,7 +265,7 @@ Only if time is left. `services.online` flag, `location_id` nullable when online
 | Request (API) | RSpec request specs, in rswag format (they generate the OpenAPI docs) | Status codes, JSON shape, 404/409/422, pagination, **permission scoping** |
 | Jobs/Mailer | RSpec + `Sidekiq::Testing` | Content, locale, idempotency, retries, enqueued after commit |
 | Frontend | Vitest + React Testing Library + MSW | Card service switching, modal, requests list mutations, i18n |
-| E2E | Playwright in `frontend/e2e/` against the compose stack (F3.6; Capybara can't drive the separate Vite app) | Search → schedule; accept → overlap disappears → emails |
+| E2E | Playwright in `frontend/e2e/` against the compose stack (F4; Capybara can't drive the separate Vite app) | Search → schedule; accept → overlap disappears → emails |
 | External | Geocoder `:test` lookup + `webmock` | Deterministic |
 
 Write the tests first for the domain rules (F2, F3). Backend coverage ≥ 90% (`simplecov`). CI runs RuboCop, Brakeman, RSpec, Oxlint, Prettier and Vitest.
@@ -285,15 +306,15 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 1. F0 skeleton ✅
 2. F1 Search (F1.1 → F1.8)
 3. F2 Request appointment (F2.1 → F2.6)
-4. F3 Answer request (F3.1 → F3.6) → **submittable** (README kept current along the way)
-5. F1.9 location input, F1.10 crosshair, F3.7 history (extra mile)
-6. F4 i18n, F5 Elasticsearch (time permitting)
-7. F6 online services (optional, last)
+4. F3 Answer request (F3.1 → F3.5)
+5. F4 Polish & E2E → **ready to submit**; every later merge keeps it ready to submit
+6. F5 location input and crosshair, F6 i18n, F7 Elasticsearch (extra mile, time permitting)
+7. Next steps (not planned): history, online services
 
 ## 8. Verification (end-to-end)
 
 - Start the app per the README → `http://localhost:5173` (API on :3000)
-- Search "follow" → results sorted by distance from Braga, each card on its follow-up service; 5 per page. After F1.9: with "Lisboa" → the order changes and distances show; "Atlantis" → the "couldn't find" banner
+- Search "follow" → results sorted by distance from Braga, each card on its follow-up service; 5 per page. After F5.1: with "Lisboa" → the order changes and distances show; "Atlantis" → the "couldn't find" banner
 - Schedule as `test@example.com` twice → the second success message warns about the cancelled request; only one pending request exists
 - `/nutritionists` → pick 1847N → accept one of the overlapping group → the other two disappear (the back-to-back one stays); `/letter_opener` shows 1 confirmed + 2 declined emails; the job doesn't resend on a retry
 - Switch to PT → the UI and new emails are in Portuguese

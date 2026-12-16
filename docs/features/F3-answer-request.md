@@ -1,10 +1,10 @@
 # F3 — Answer request
 
-Status: **task list for approval** · One branch and PR per sub-step:
+Status: **built** (F3.1–F3.5 merged) · One branch and PR per sub-step:
 `f3.1-picker`, `f3.2-requests-list`, `f3.3-reject`, `f3.4-accept`,
-`f3.5-email`, `f3.6-e2e`, each branched from `main` after the previous
-one is merged. F3.7 History is extra mile and comes later (after F1.10,
-before F6). The README is updated in every sub-step that changes setup,
+`f3.5-email`, each branched from `main` after the previous one is
+merged. F3.6 E2E moved to **F4**; F3.7 History moved to **Next steps**
+(not planned; see `docs/PLAN.md` §4). The README is updated in every sub-step that changes setup,
 running or behaviour. **Tests first** for the domain rules (Reject,
 Accept, the email job).
 
@@ -27,7 +27,7 @@ pending requests.
   409, a past one → 422.
 - Each answered request (auto-rejected included) sends one email;
   cancelled ones never do; a retry doesn't resend.
-- Two flows pass end to end in a browser (F3.6).
+- *(Moved to F4: two flows pass end to end in a browser.)*
 
 ## Decisions (from the F3 grilling)
 
@@ -47,11 +47,11 @@ pending requests.
 | Reject | (Changed in F3.3.) Find the request, check it's the nutritionist's (else 404), then `AppointmentRequest.reject_pending`: lock the answerable rows (`FOR UPDATE`, id order), `update_all` them to `rejected` + `answered_at`, return their ids. A concurrent answer is waited for and a no-longer-pending row skipped, never overwritten. Nothing rejected → reload to choose 409 / 422. Accept reuses `reject_pending` for the overlapping requests |
 | Accept | One transaction: lock the nutritionist **`FOR UPDATE`** (waits for `Create`'s `FOR SHARE`, F2.6) → check the request is the nutritionist's (else 404) → accept it with a **conditional** update (`WHERE status = 'pending'`; 0 rows → reload to choose 409 / 422) → auto-reject the other pending requests that overlap with `reject_pending` (`[)`, so back-to-back stays; its ids are `auto_rejected_ids`). Nutritionist first, then request rows, same order as `Create` (no deadlocks). Cancelled requests are never touched |
 | Q-E Email | `NotifyPatientJob(request_id)` on **Sidekiq**: reload → return if `notified_at` is set → `deliver_now` → `update!(notified_at:)`. **No row lock**: retries never overlap and the lock wouldn't prevent the real duplicate (sent, then crashed before saving). 5 retries with backoff, at-least-once. Enqueued **after commit**, once per answered request (auto-rejected included, cancelled never); a rollback enqueues nothing |
-| Email content | Subject "Your appointment with Dr. … is confirmed" / "Your appointment request with Dr. … was declined". "Hi {name}," + decision + service, "Monday, 21st December 2025", "9:30 am – 10:30 am", location name, address, city. Rejected adds "You can request another time at {app URL}" (`FRONTEND_ORIGIN`). From `Nutri <no-reply@nutri.test>` (`MAILER_FROM`). HTML (branded, inline styles) + text. Auto-rejected guests get the same "declined" email. English until F4 |
+| Email content | Subject "Your appointment with Dr. … is confirmed" / "Your appointment request with Dr. … was declined". "Hi {name}," + decision + service, "Monday, 21st December 2025", "9:30 am – 10:30 am", location name, address, city. Rejected adds "You can request another time at {app URL}" (`FRONTEND_ORIGIN`). From `Nutri <no-reply@nutri.test>` (`MAILER_FROM`). HTML (branded, inline styles) + text. Auto-rejected guests get the same "declined" email. English until F6 (i18n) |
 | Header | Every page has the logo row; the logo links to `/`. The "Are you a nutrition professional?…" link shows **only on guest pages**. The search band belongs to the search page, not the layout |
 | Requests page | Above the panel: "Viewing as **{name}** · Switch nutritionist" (→ `/nutritionists`), name from the list API's top-level `nutritionist`. Empty: skeleton cards + "No pending requests", arrows disabled. Loading: skeletons. Unknown id (API 401) → "Log in to manage requests", "There is no real login here: pick a nutritionist to act as." and an **Impersonate a nutritionist** link to `/nutritionists`. **No share icon** (agreed difference from the mockup) |
 | Seeds | Build on `seed-guest-1..3`'s accepted requests. New patients `seed-guest-4..N` (one pending each). **1847N**: about 7 future pending (3 pages), an overlapping group of 3, a back-to-back pair, a past pending (hidden). 2–3 other nutritionists get 1–2 pending; the rest none. No pending overlaps an accepted one, also across runs on later days. Real guest names (renamed by email on each run). Relative dates; each guest's pending request is found by patient (`AppointmentRequest.pending.find_or_initialize_by(patient:)`), so a later run moves it forward instead of adding one |
-| E2E | Its own sub-step (F3.6): **Playwright** in `frontend/e2e/` against `docker compose up` with seeds, 2 flows, own CI job. Replaces the plan's Capybara/Cuprite |
+| E2E | Moved to **F4** (was F3.6): **Playwright** in `frontend/e2e/` against `docker compose up` with seeds, 2 flows, own CI job. Replaces the plan's Capybara/Cuprite |
 | Redis | For Sidekiq only. `Rails.cache` stays `:file_store`; moving it to Redis waits for F1.9 (geocoding) |
 
 **Data model change** (F3.4)
@@ -154,7 +154,9 @@ available."
 "declined"; `/sidekiq` shows the jobs done; retrying a done job sends
 nothing new.
 
-## F3.6 — E2E
+## F3.6 — E2E (moved to F4)
+
+Kept as F4's starting point; F4's grilling may change it.
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -167,17 +169,18 @@ nothing new.
 **Check it yourself:** `docker compose up` → `npx playwright test` in
 `frontend/` → 2 passed.
 
-## F3.7 — History (extra mile, after F1.10, before F6)
+## F3.7 — History (moved to Next steps)
 
-Grilled when it's reached: the history icon switches the panel to the
-nutritionist's answered requests (accepted + rejected).
+Not planned: see `docs/PLAN.md` §4 Next steps. The history icon would
+switch the panel to the nutritionist's answered requests (accepted +
+rejected).
 
 ---
 
 ## Done when
 
 - [ ] Every F3.x check above passes and is shown with its output
-- [ ] Backend, frontend and E2E workflows green on every sub-step PR
-- [ ] F3.1–F3.6 PRs merged to `main` with your approval
+- [ ] Backend and frontend workflows green on every sub-step PR
+- [ ] F3.1–F3.5 PRs merged to `main` with your approval (F3.6 moved to F4)
 - [ ] PLAN.md updated (Q4, Q-C, Q-E, Q-H settled; new F3 split; Redis
       cache line; E2E with Playwright) in the F3 docs PR
