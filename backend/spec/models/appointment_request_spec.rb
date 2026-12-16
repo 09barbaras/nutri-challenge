@@ -213,6 +213,16 @@ RSpec.describe AppointmentRequest, type: :model do
         .to raise_error(ActiveRecord::InvalidForeignKey, /appointment_requests_service_matches_nutritionist/)
     end
 
+    it "rejects an answered status without answered_at" do
+      expect { request.update_column(:status, "accepted") }
+        .to raise_error(ActiveRecord::CheckViolation, /appointment_requests_answered_at_matches_status/)
+    end
+
+    it "rejects answered_at on a request that isn't answered" do
+      expect { request.update_column(:answered_at, Time.current) }
+        .to raise_error(ActiveRecord::CheckViolation, /appointment_requests_answered_at_matches_status/)
+    end
+
     it "rejects an unknown status" do
       expect { request.update_column(:status, "maybe") }
         .to raise_error(ActiveRecord::StatementInvalid, /appointment_request_status/)

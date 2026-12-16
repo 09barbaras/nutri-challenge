@@ -107,6 +107,7 @@ CREATE TABLE public.appointment_requests (
     notified_at timestamp with time zone,
     created_at timestamp(6) without time zone NOT NULL,
     updated_at timestamp(6) without time zone NOT NULL,
+    CONSTRAINT appointment_requests_answered_at_matches_status CHECK (((answered_at IS NOT NULL) = (status = ANY (ARRAY['accepted'::public.appointment_request_status, 'rejected'::public.appointment_request_status])))),
     CONSTRAINT appointment_requests_ends_after_start CHECK ((ends_at > starts_at))
 );
 
@@ -527,6 +528,7 @@ ALTER TABLE ONLY public.services
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261216110100'),
 ('20261216110000'),
 ('20261216100000'),
 ('20261215140000'),
