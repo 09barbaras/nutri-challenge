@@ -3,7 +3,7 @@
 // 19:00, in Lisbon time.
 //
 // Calendar days are plain local Dates (only year, month and day matter);
-// "today" and "now" are read in Lisbon, wherever the patient is.
+// "today" and "now" are read in Lisbon, wherever the user is.
 const TIME_ZONE = 'Europe/Lisbon'
 const STEP_MINUTES = 30
 const OPENS_AT = 9 * 60
