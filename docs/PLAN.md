@@ -215,7 +215,9 @@ A nutritionist accepts or rejects requests; the guest gets an email. **Tests fir
 
 ### F4 — Polish & E2E (ready to submit)
 
-A chore feature, grilled when it starts: its exact list of tweaks is settled then. **At its end the challenge is ready to submit.**
+A chore feature. **At its end the challenge is ready to submit.**
+
+**Task list and decisions: [`docs/features/F4-polish.md`](features/F4-polish.md).**
 
 | Sub-step | Delivers |
 | --- | --- |
