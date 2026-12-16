@@ -1,7 +1,7 @@
 import { useState } from 'react'
 
 // The controls in the green band. Searches only on Enter or the Search
-// button, never while typing. The location input joins it in F1.8.
+// button, never while typing. The location input joins it in F5.1.
 function SearchBar({ term = '', onSearch }) {
   const [value, setValue] = useState(term)
 
