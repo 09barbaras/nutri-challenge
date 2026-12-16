@@ -70,7 +70,7 @@ export const pickerNutritionists = [
   },
 ]
 
-// GET /api/v1/nutritionists/1/appointment_requests: one page of two.
+// GET /api/v1/appointment_requests as nutritionist 1: one page of two.
 export const nutritionistRequests = {
   nutritionist: { id: 1, name: 'Ana Rodrigues' },
   appointment_requests: [
@@ -100,12 +100,26 @@ export const server = setupServer(
   http.get(`${API_URL}/api/v1/nutritionists/picker`, () =>
     HttpResponse.json({ nutritionists: pickerNutritionists }),
   ),
-  // Nutritionist 1 has requests; any other id is unknown (404).
-  http.get(
-    `${API_URL}/api/v1/nutritionists/:id/appointment_requests`,
-    ({ params }) =>
-      params.id === '1'
-        ? HttpResponse.json(nutritionistRequests)
-        : HttpResponse.json({ error: 'Not found' }, { status: 404 }),
+  // Acting as nutritionist 1 (X-Nutritionist-Id) lists their requests; any
+  // other id is unknown, like signing in as no one (401).
+  http.get(`${API_URL}/api/v1/appointment_requests`, ({ request }) =>
+    request.headers.get('X-Nutritionist-Id') === '1'
+      ? HttpResponse.json(nutritionistRequests)
+      : HttpResponse.json({ error: 'Unauthorized' }, { status: 401 }),
+  ),
+  // Nutritionist 1 rejects one of their requests; anyone else is unknown.
+  http.patch(
+    `${API_URL}/api/v1/appointment_requests/:id/reject`,
+    ({ request, params }) => {
+      if (request.headers.get('X-Nutritionist-Id') !== '1') {
+        return HttpResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      }
+      const rejected = nutritionistRequests.appointment_requests.find(
+        ({ id }) => String(id) === params.id,
+      )
+      return rejected
+        ? HttpResponse.json({ appointment_request: rejected })
+        : HttpResponse.json({ error: 'Not found' }, { status: 404 })
+    },
   ),
 )

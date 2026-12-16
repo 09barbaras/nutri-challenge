@@ -62,6 +62,9 @@ cd backend && bin/setup
 `bin/setup` runs pending migrations and adds any new seed records. It never changes records that already exist, so your local edits and records stay. Run it the first time and after a pull that changes the database or the seeds; otherwise `bin/rails server` is enough. For a clean copy of the seed data, run `bin/setup --reset`.
 
 Swagger UI for the API is at http://localhost:3000/api-docs (development only).
+The nutritionist endpoints (**Appointment requests**) act as the nutritionist in
+the `X-Nutritionist-Id` header, which stands in for signing in: click
+**Authorize** and enter a nutritionist id (from `/api/v1/nutritionists/picker`).
 
 Frontend (dev server on :5173):
 

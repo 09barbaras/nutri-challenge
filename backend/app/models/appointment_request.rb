@@ -7,9 +7,25 @@ class AppointmentRequest < ApplicationRecord
     pending: "pending", accepted: "accepted", rejected: "rejected", cancelled: "cancelled"
   }, default: :pending, validate: true
 
-  # What a nutritionist still has to answer: a pending request whose time
-  # has passed is hidden (and can't be answered), so it isn't counted.
-  scope :upcoming_pending, -> { pending.where(arel_table[:starts_at].gt(Time.current)).order(:starts_at, :id) }
+  # Pending and not started: the only requests a nutritionist can answer.
+  # A pending request whose time has passed is hidden and can't be answered.
+  scope :answerable, ->(now = Time.current) { pending.where(arel_table[:starts_at].gt(now)) }
+
+  # What a nutritionist still has to answer, soonest first.
+  scope :upcoming_pending, -> { answerable.order(:starts_at, :id) }
+
+  # Rejects the answerable requests in this scope and returns their ids.
+  # Used by Reject (one request) and Accept (the overlapping ones). The rows
+  # are locked first, so a concurrent answer is waited for and a request no
+  # longer pending is skipped, never overwritten. update_all skips
+  # validations and callbacks on purpose: only status and timestamps change.
+  def self.reject_pending(now: Time.current)
+    transaction do
+      ids = answerable(now).order(:id).lock.ids
+      where(id: ids).update_all(status: "rejected", answered_at: now, updated_at: now)
+      ids
+    end
+  end
 
   validates :starts_at, :ends_at, presence: true
   validate :ends_after_start

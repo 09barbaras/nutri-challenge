@@ -1,5 +1,5 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
 import { nutritionistRequests } from '../../test/server.js'
 import RequestCard, { RequestCardSkeleton } from '../RequestCard'
 
@@ -21,12 +21,13 @@ describe('RequestCard', () => {
     expect(screen.getByText('9:30 am')).toBeInTheDocument()
   })
 
-  it('offers Answer request, inert until answering exists', () => {
-    render(<RequestCard request={request} />)
+  it('hands the request over when Answer request is clicked', () => {
+    const onAnswer = vi.fn()
+    render(<RequestCard request={request} onAnswer={onAnswer} />)
 
-    expect(
-      screen.getByRole('button', { name: 'Answer request' }),
-    ).toHaveAttribute('aria-disabled', 'true')
+    fireEvent.click(screen.getByRole('button', { name: 'Answer request' }))
+
+    expect(onAnswer).toHaveBeenCalledWith(request)
   })
 })
 

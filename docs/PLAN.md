@@ -128,8 +128,8 @@ Notes:
 | GET | `/api/v1/nutritionists?q=&location=&page=` (or `lat=&lng=`) | Search. Returns `origin` (`{name, lat, lng, fallback}`), nutritionists with services, location and `distance_km`, and `meta: {page, pages, count, series}` |
 | GET | `/api/v1/nutritionists/picker` | Only for picking a nutritionist to impersonate: all nutritionists by name, with their future `pending_count` |
 | POST | `/api/v1/appointment_requests` | `{service_id, starts_at, patient: {name, email}}` → 201 (plus `replaced: {nutritionist_name, starts_at}` or `null`) / 422 / 409 |
-| GET | `/api/v1/nutritionists/:id/appointment_requests?page=` | Nutritionist view: future pending, soonest first, 3 per page, each with `overlapping_pending_count`; `meta` has the nutritionist's name; 404 for an unknown nutritionist |
-| PATCH | `/api/v1/nutritionists/:nid/appointment_requests/:id/accept` · `/reject` | Decisions: 404 if missing or not theirs → 409 if already answered → 422 if expired → 200 (Accept adds `auto_rejected_ids`) |
+| GET | `/api/v1/appointment_requests?page=` + `X-Nutritionist-Id` | Nutritionist view (the header stands in for sign-in): future pending, soonest first, 3 per page, each with `overlapping_pending_count`; top-level `nutritionist`; 401 for a missing or unknown nutritionist |
+| PATCH | `/api/v1/appointment_requests/:id/accept` · `/reject` + `X-Nutritionist-Id` | Decisions: 401 if no nutritionist → 404 if missing or not theirs → 409 if already answered → 422 if expired → 200 (Accept adds `auto_rejected_ids`) |
 
 ---
 
@@ -207,7 +207,7 @@ A nutritionist accepts or rejects requests; the guest gets an email. **Tests fir
 | --- | --- |
 | **F3.1 Picker** | The header link "Are you a nutrition professional? Get to know our software →" (guest pages only) → `/nutritionists`: an impersonation picker with each nutritionist's pending count, from its own `GET /api/v1/nutritionists/picker` |
 | **F3.2 Requests list** | `/nutritionists/:id/requests`: the mockup's panel, future pending only (Q4), server pages of 3 behind the arrows, cards with initials, name, service, "21st December 2025", "9:30 am"; skeleton, empty and loading states; "Viewing as … · Switch nutritionist"; history "Coming soon", no share icon. Seeds add pending requests on top of F2.6's accepted ones |
-| **F3.3 Reject** | `Reject` as one conditional update (no lock). **Answer request** opens a modal (guest details, Reject); 404/409/422 shown in it; toast; refetch |
+| **F3.3 Reject** | `Reject` through `AppointmentRequest.reject_pending` (locks the answerable rows, then updates them; Accept reuses it). The nutritionist side acts as the nutritionist in `X-Nutritionist-Id` (sign-in stand-in, 401 "Unauthorized"). **Answer request** opens a modal (guest details, Reject); 404/409/422 shown in it; toast; refetch |
 | **F3.4 Accept** | `Accept`: lock the nutritionist `FOR UPDATE` (waits for `Create`'s `FOR SHARE`, F2.6) → conditional update to `accepted` → **auto-reject the other overlapping pending requests**. `btree_gist` exclusion constraint (Q-C). The modal warns how many will be rejected; overlapping cards disappear |
 | **F3.5 Email the guest** | Sidekiq + Redis (+ compose services), `NotifyGuestJob` (5 retries) → `AppointmentRequestMailer#accepted/#rejected` (HTML and text). Enqueued after commit for **each** answered request, auto-rejected ones included; cancelled ones get none. Idempotency per Q-E. Dev: `/letter_opener` and `/sidekiq` |
 | **F3.6 E2E** | Playwright in `frontend/e2e/` against the compose stack: search → schedule, and accept → overlaps vanish → emails; own CI job |

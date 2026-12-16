@@ -1,11 +1,15 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, History } from 'lucide-react'
+import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { getAppointmentRequests } from '../api/client.js'
+import AnswerRequestModal from '../components/AnswerRequestModal'
 import ComingSoonButton from '../components/ComingSoonButton'
 import { LoadError } from '../components/Message'
 import RequestCard, { RequestCardSkeleton } from '../components/RequestCard'
-import NotFoundPage from './NotFoundPage'
+import PageArrow from '../components/PageArrow'
+import Toast from '../components/Toast'
+import { pageFrom, queryString, withPage } from '../utils/pageParam'
 
 // Mockup 2's panel: a nutritionist's pending requests that start in the
 // future, 3 per page. The arrows move between server pages (?page=), so
@@ -16,38 +20,9 @@ const GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-3'
 const ICON_BUTTON =
   'grid size-8 place-items-center rounded-card border border-border'
 
-// ?page= as a page number; missing or invalid means 1.
-function pageFrom(searchParams) {
-  const page = Number.parseInt(searchParams.get('page'), 10)
-  return page >= 1 ? page : 1
-}
-
 // Page 1 leaves ?page= out.
 function hrefFor(page) {
-  return { search: page > 1 ? `?page=${page}` : '' }
-}
-
-function Arrow({ label, page, children }) {
-  if (page === null) {
-    return (
-      <span
-        aria-label={label}
-        aria-disabled="true"
-        className={`${ICON_BUTTON} text-placeholder`}
-      >
-        {children}
-      </span>
-    )
-  }
-  return (
-    <Link
-      to={hrefFor(page)}
-      aria-label={label}
-      className={`${ICON_BUTTON} text-ink hover:bg-brand-tint hover:text-brand-text`}
-    >
-      {children}
-    </Link>
-  )
+  return { search: queryString(withPage(new URLSearchParams(), page)) }
 }
 
 // Skeletons fill the slots a short page leaves; on mobile, where the
@@ -60,7 +35,7 @@ function Filler({ count }) {
   ))
 }
 
-function Requests({ query }) {
+function Requests({ query, onAnswer }) {
   const { data, isPending, isError, isPlaceholderData, refetch } = query
 
   if (isPending) {
@@ -105,11 +80,32 @@ function Requests({ query }) {
     >
       {requests.map((request) => (
         <li key={request.id} className="grid">
-          <RequestCard request={request} />
+          <RequestCard request={request} onAnswer={onAnswer} />
         </li>
       ))}
       <Filler count={PER_PAGE - requests.length} />
     </ul>
+  )
+}
+
+// The API answered 401: as if no one were logged in (the id in the URL is
+// no nutritionist). Logging in here means impersonating one on the picker.
+function LogIn() {
+  return (
+    <div className="mx-auto max-w-page px-4 py-6">
+      <div className="flex flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-card">
+        <h1 className="text-xl font-semibold">Log in to manage requests</h1>
+        <p className="text-sm text-ink-muted">
+          There is no real login here: pick a nutritionist to act as.
+        </p>
+        <Link
+          to="/nutritionists"
+          className="flex h-8 items-center rounded-card bg-accent-500 px-6 text-sm text-white"
+        >
+          Impersonate a nutritionist
+        </Link>
+      </div>
+    </div>
   )
 }
 
@@ -128,7 +124,22 @@ function NutritionistRequestsPage() {
   })
   const { data, error } = query
 
-  if (error?.status === 404) return <NotFoundPage />
+  // The request in the answer modal, and the toast after an answer.
+  const [answering, setAnswering] = useState(null)
+  const [toast, setToast] = useState(null)
+
+  // Every page of this nutritionist's list, so the answered card leaves
+  // and the pages after it shift (or ?page= goes back one if it emptied).
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ['appointment-requests', id] })
+
+  function answered(message) {
+    setToast(message)
+    refresh()
+  }
+
+  if (error?.status === 401) return <LogIn />
 
   const meta = data?.meta
   const previous = meta && meta.page > 1 ? meta.page - 1 : null
@@ -165,12 +176,20 @@ function NutritionistRequestsPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Arrow label="Previous page" page={previous}>
+            <PageArrow
+              label="Previous page"
+              to={previous === null ? null : hrefFor(previous)}
+              className={ICON_BUTTON}
+            >
               <ChevronLeft aria-hidden="true" className="size-4" />
-            </Arrow>
-            <Arrow label="Next page" page={next}>
+            </PageArrow>
+            <PageArrow
+              label="Next page"
+              to={next === null ? null : hrefFor(next)}
+              className={ICON_BUTTON}
+            >
               <ChevronRight aria-hidden="true" className="size-4" />
-            </Arrow>
+            </PageArrow>
             <ComingSoonButton
               aria-label="Request history"
               buttonClassName={`${ICON_BUTTON} text-ink`}
@@ -180,8 +199,19 @@ function NutritionistRequestsPage() {
           </div>
         </div>
 
-        <Requests query={query} />
+        <Requests query={query} onAnswer={setAnswering} />
       </section>
+
+      {answering && (
+        <AnswerRequestModal
+          nutritionistId={id}
+          request={answering}
+          onAnswered={answered}
+          onFailed={refresh}
+          onClose={() => setAnswering(null)}
+        />
+      )}
+      <Toast message={toast} onDismiss={() => setToast(null)} />
     </div>
   )
 }

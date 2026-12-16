@@ -67,6 +67,52 @@ RSpec.describe AppointmentRequest, type: :model do
     end
   end
 
+  describe ".reject_pending" do
+    let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
+    let(:service) { create(:service) }
+
+    def request_at(starts_at, **attributes)
+      create(:appointment_request, service:, starts_at:, ends_at: starts_at + 1.hour, **attributes)
+    end
+
+    it "rejects the pending future requests in the set, stamps them and returns their ids" do
+      first = request_at(now + 1.day)
+      second = request_at(now + 2.days)
+
+      ids = AppointmentRequest.where(id: [ first, second ]).reject_pending(now:)
+
+      expect(ids).to contain_exactly(first.id, second.id)
+      [ first, second ].each do |request|
+        expect(request.reload).to be_rejected
+        expect(request.answered_at).to eq(now)
+        expect(request.updated_at).to eq(now)
+      end
+    end
+
+    it "skips past, answered and cancelled requests" do
+      past = request_at(now - 1.hour)
+      accepted = request_at(now + 1.day, status: :accepted, answered_at: now - 1.day)
+      cancelled = request_at(now + 2.days, status: :cancelled)
+
+      ids = AppointmentRequest.all.reject_pending(now:)
+
+      expect(ids).to be_empty
+      expect(past.reload).to be_pending
+      expect(accepted.reload).to be_accepted
+      expect(accepted.answered_at).to eq(now - 1.day)
+      expect(cancelled.reload).to be_cancelled
+    end
+
+    it "leaves requests outside the set alone" do
+      inside = request_at(now + 1.day)
+      outside = request_at(now + 2.days)
+
+      AppointmentRequest.where(id: inside).reject_pending(now:)
+
+      expect(outside.reload).to be_pending
+    end
+  end
+
   describe "database constraints" do
     let(:request) { create(:appointment_request) }
 

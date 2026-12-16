@@ -5,6 +5,7 @@ import NutritionistCard from '../components/NutritionistCard'
 import { LoadError, Message } from '../components/Message'
 import Pagination from '../components/Pagination'
 import SearchBar from '../components/SearchBar'
+import { pageFrom, queryString, withPage } from '../utils/pageParam'
 
 // Same box as NutritionistCard, with grey blocks where its content goes.
 function SkeletonCard() {
@@ -101,12 +102,6 @@ function Results({ q, page, hrefFor }) {
   )
 }
 
-// ?page= as a page number; missing or invalid means 1.
-function pageFrom(searchParams) {
-  const page = Number.parseInt(searchParams.get('page'), 10)
-  return page >= 1 ? page : 1
-}
-
 // The green band holds the search controls (name in F1.6, location in
 // F1.8, crosshair in F1.9). The term lives in ?q= and the page in
 // ?page=, so reload and the back button keep both.
@@ -122,10 +117,7 @@ function SearchPage() {
 
   // The current search at another page; page 1 leaves ?page= out.
   function hrefFor(target) {
-    const params = new URLSearchParams(searchParams)
-    if (target > 1) params.set('page', target)
-    else params.delete('page')
-    return { search: params.size ? `?${params}` : '' }
+    return { search: queryString(withPage(searchParams, target)) }
   }
 
   return (
