@@ -15,22 +15,20 @@ async function failure(method, path, response) {
   )
 }
 
-export async function apiGet(path, { headers = {} } = {}) {
+// A JSON request with no body; returns the parsed body or throws (see
+// failure).
+async function apiRequest(method, path, { headers = {} } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
+    method,
     headers: { Accept: 'application/json', ...headers },
   })
-  if (!response.ok) throw await failure('GET', path, response)
+  if (!response.ok) throw await failure(method, path, response)
   return response.json()
 }
 
-export async function apiPatch(path, { headers = {} } = {}) {
-  const response = await fetch(`${API_URL}${path}`, {
-    method: 'PATCH',
-    headers: { Accept: 'application/json', ...headers },
-  })
-  if (!response.ok) throw await failure('PATCH', path, response)
-  return response.json()
-}
+export const apiGet = (path, options) => apiRequest('GET', path, options)
+
+export const apiPatch = (path, options) => apiRequest('PATCH', path, options)
 
 // Returns the whole body ({ nutritionists, meta }); origin joins it later.
 // A blank q is left out, which lists everyone; so is page 1.
@@ -74,6 +72,21 @@ export async function rejectAppointmentRequest(nutritionistId, id) {
     asNutritionist(nutritionistId),
   )
   return appointmentRequest
+}
+
+// Accepts one of the nutritionist's pending requests. The API rejects the
+// pending requests that overlap it: returns { appointmentRequest,
+// autoRejectedIds }. Throws like rejectAppointmentRequest, plus 409 "This
+// time was just taken." when it overlaps an accepted request.
+export async function acceptAppointmentRequest(nutritionistId, id) {
+  const {
+    appointment_request: appointmentRequest,
+    auto_rejected_ids: autoRejectedIds,
+  } = await apiPatch(
+    `/api/v1/appointment_requests/${id}/accept`,
+    asNutritionist(nutritionistId),
+  )
+  return { appointmentRequest, autoRejectedIds }
 }
 
 // A 422 from the API: `errors` maps each field to its messages

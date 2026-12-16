@@ -80,6 +80,7 @@ export const nutritionistRequests = {
       ends_at: '2025-12-21T10:15:00+00:00',
       patient: { name: 'Rui Costa', email: 'rui@example.com' },
       service: { id: 3, name: 'Follow-up' },
+      overlapping_pending_count: 2,
     },
     {
       id: 12,
@@ -87,6 +88,7 @@ export const nutritionistRequests = {
       ends_at: '2025-12-22T15:00:00+00:00',
       patient: { name: 'Marta Sousa', email: 'marta@example.com' },
       service: { id: 1, name: 'First appointment' },
+      overlapping_pending_count: 0,
     },
   ],
   meta: onePage(2),
@@ -119,6 +121,24 @@ export const server = setupServer(
       )
       return rejected
         ? HttpResponse.json({ appointment_request: rejected })
+        : HttpResponse.json({ error: 'Not found' }, { status: 404 })
+    },
+  ),
+  // Same rules for accepting; nothing overlaps unless a test says so.
+  http.patch(
+    `${API_URL}/api/v1/appointment_requests/:id/accept`,
+    ({ request, params }) => {
+      if (request.headers.get('X-Nutritionist-Id') !== '1') {
+        return HttpResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      }
+      const accepted = nutritionistRequests.appointment_requests.find(
+        ({ id }) => String(id) === params.id,
+      )
+      return accepted
+        ? HttpResponse.json({
+            appointment_request: accepted,
+            auto_rejected_ids: [],
+          })
         : HttpResponse.json({ error: 'Not found' }, { status: 404 })
     },
   ),
