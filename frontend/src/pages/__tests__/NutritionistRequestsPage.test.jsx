@@ -189,11 +189,11 @@ describe('NutritionistRequestsPage', () => {
     expect(within(loading).getAllByTestId('request-skeleton')).toHaveLength(3)
   })
 
-  it('asks to pick a nutritionist when the API does not know this one', async () => {
+  it('says the nutritionist was not found and offers the picker', async () => {
     renderPage('/nutritionists/99/requests')
 
     expect(
-      await screen.findByRole('heading', { name: 'Pick a nutritionist' }),
+      await screen.findByRole('heading', { name: 'Nutritionist not found' }),
     ).toBeInTheDocument()
     expect(
       screen.getByRole('link', { name: 'Choose a nutritionist' }),

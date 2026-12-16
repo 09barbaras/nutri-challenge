@@ -87,11 +87,11 @@ function Requests({ query }) {
 
 // The API doesn't know this nutritionist (401: as if signed in as no one),
 // so send them back to the picker.
-function PickNutritionist() {
+function NutritionistNotFound() {
   return (
     <div className="mx-auto max-w-page px-4 py-6">
       <div className="flex flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-card">
-        <h1 className="text-xl font-semibold">Pick a nutritionist</h1>
+        <h1 className="text-xl font-semibold">Nutritionist not found</h1>
         <Link
           to="/nutritionists"
           className="flex h-8 items-center rounded-card bg-accent-500 px-6 text-sm text-white"
@@ -118,7 +118,7 @@ function NutritionistRequestsPage() {
   })
   const { data, error } = query
 
-  if (error?.status === 401) return <PickNutritionist />
+  if (error?.status === 401) return <NutritionistNotFound />
 
   const meta = data?.meta
   const previous = meta && meta.page > 1 ? meta.page - 1 : null
