@@ -2,7 +2,7 @@ import { ArrowRight, Heart } from 'lucide-react'
 import { Link, useLocation } from 'react-router'
 
 // The 60px logo row of mockup 1 at ~1000px, on every page. The search band
-// below it belongs to the search page. The professional link is for guests
+// below it belongs to the search page. The professional link is for patients
 // only, so the nutritionist pages (/nutritionists…) hide it.
 function Header() {
   const { pathname } = useLocation()

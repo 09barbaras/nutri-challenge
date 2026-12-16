@@ -1,5 +1,5 @@
 module AppointmentRequests
-  # A guest asks for an appointment: find or create the patient by email
+  # A patient asks for an appointment: find or create them by email
   # (updating their name), check the slot rules and insert a pending request.
   # A patient has one pending request at most: an earlier one is cancelled
   # (without an email) and returned as `replaced`. A time that overlaps an
@@ -11,7 +11,7 @@ module AppointmentRequests
       def success? = errors.empty?
     end
 
-    # patient: { name:, email: } as the guest typed them.
+    # patient: { name:, email: } as the user typed them.
     def self.call(service_id:, starts_at:, patient:, now: Time.current)
       new(service_id, starts_at, patient.to_h, now).call
     end
@@ -35,7 +35,7 @@ module AppointmentRequests
       ends_at = starts_at + @service.duration_minutes.minutes
       ActiveRecord::Base.transaction do
         patient = lock_patient(patient.email, patient.name)
-        # Guests share this lock, so they don't wait for each other; an Accept
+        # Patients share this lock, so they don't wait for each other; an Accept
         # (FOR UPDATE) waits for them and they wait for it. Taken before the
         # old pending request is touched, so it can't deadlock with Accept.
         @service.nutritionist.lock!("FOR SHARE")

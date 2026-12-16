@@ -6,7 +6,7 @@ import RequestCard, { RequestCardSkeleton } from '../RequestCard'
 const [request] = nutritionistRequests.appointment_requests
 
 describe('RequestCard', () => {
-  it('shows the guest initials and name, and the service', () => {
+  it('shows the patient initials and name, and the service', () => {
     render(<RequestCard request={request} />)
 
     expect(screen.getByText('RC')).toHaveAttribute('aria-hidden', 'true')

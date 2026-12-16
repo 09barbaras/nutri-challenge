@@ -78,7 +78,7 @@ RSpec.describe AppointmentRequests::Accept, "under concurrency" do
 
   # Create shares the nutritionist lock (FOR SHARE), so it waits for the
   # Accept and then sees the accepted request.
-  it "makes a guest's request for the same time wait and then be refused" do
+  it "makes a patient's request for the same time wait and then be refused" do
     first, second = run_with_first_paused(
       after: NUTRITIONIST_LOCKED,
       first: -> { accept },

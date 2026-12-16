@@ -36,7 +36,7 @@ RSpec.describe AppointmentRequests::Create, "under concurrency" do
     threads.map(&:value)
   end
 
-  it "leaves one pending request when the same guest submits several at once" do
+  it "leaves one pending request when the same patient submits several at once" do
     results = call_at_once(%w[ana@example.com ANA@example.com ana@example.com Ana@Example.com ana@example.com])
 
     expect(results).to all(be_a(AppointmentRequests::Create::Result).and(be_success))
@@ -46,7 +46,7 @@ RSpec.describe AppointmentRequests::Create, "under concurrency" do
   end
 
   # Stands in for F3.3's Accept: lock the nutritionist, accept a request,
-  # and commit only after the guest has had time to check for overlaps.
+  # and commit only after the patient has had time to check for overlaps.
   it "waits for an accept in progress and then reports the time as taken" do
     other = create(:appointment_request, service:,
                                          starts_at: Time.zone.local(2026, 12, 16, 10, 0),
@@ -70,7 +70,7 @@ RSpec.describe AppointmentRequests::Create, "under concurrency" do
     expect(result.errors).to eq(starts_at: [ "This time is no longer available. Please pick another." ])
   end
 
-  it "lets different guests submit at once" do
+  it "lets different patients submit at once" do
     results = call_at_once(%w[ana@example.com rui@example.com])
 
     expect(results).to all(be_a(AppointmentRequests::Create::Result).and(be_success))

@@ -6,7 +6,7 @@ const cell = 'grid h-6 min-w-6 place-items-center px-1.5'
 const linkCell = `${cell} rounded-card hover:bg-brand-tint hover:text-brand-text`
 const arrowCell = `${cell} rounded-card`
 
-// Back to the top so the guest lands on the new page's first card.
+// Back to the top so the user lands on the new page's first card.
 function scrollToTop() {
   window.scrollTo({ top: 0 })
 }

@@ -54,7 +54,7 @@ describe('Header', () => {
   )
 
   it.each(['/', '/unknown'])(
-    'links guests to the nutritionist picker at %s',
+    'links users to the nutritionist picker at %s',
     (path) => {
       renderAt(path)
 

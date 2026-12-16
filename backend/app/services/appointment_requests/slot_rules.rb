@@ -1,5 +1,5 @@
 module AppointmentRequests
-  # The time grid a guest picks from: weekdays, 30-minute steps from 09:00,
+  # The time grid a patient picks from: weekdays, 30-minute steps from 09:00,
   # ending by 19:00, from now up to 6 months ahead (Lisbon time).
   # The frontend shows the same grid; this is the API's copy of the rules.
   class SlotRules

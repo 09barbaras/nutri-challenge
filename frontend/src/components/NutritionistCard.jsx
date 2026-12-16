@@ -8,7 +8,7 @@ import ServiceSelect from './ServiceSelect'
 
 // A search result, sized like mockup 1 at ~1000px: identity and buttons
 // on top, the selected service's location, name and price below (the
-// first service until the guest picks another).
+// first service until the patient picks another).
 
 // One labelled row of the service details. The label is for screen
 // readers; sighted users get the icon.

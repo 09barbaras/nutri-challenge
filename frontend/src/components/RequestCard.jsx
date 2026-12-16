@@ -2,7 +2,7 @@ import { Calendar, Clock } from 'lucide-react'
 import { formatRequestDate, formatRequestTime } from '../utils/lisbonTime'
 import Avatar from './Avatar'
 
-// Mockup 2's request card: guest, service, date and time, and a footer
+// Mockup 2's request card: patient, service, date and time, and a footer
 // with Answer request. Bordered, no shadow.
 const CARD = 'flex flex-col rounded-card border border-border bg-surface'
 
