@@ -221,6 +221,7 @@ A chore feature. **At its end the challenge is ready to submit.**
 
 | Sub-step | Delivers |
 | --- | --- |
+| **Review fixes** | Fixes picked from a whole-codebase review: bugs, database integrity, structure |
 | **Design tweaks** | Frontend design fixes, listed in F4's grilling |
 | **README** | The README items listed in F4's grilling, so a reviewer can run and try everything |
 | **Plan review** | `PLAN.md` and the feature docs reviewed; what was built is marked done |
