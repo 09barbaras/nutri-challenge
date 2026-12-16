@@ -56,7 +56,7 @@ RSpec.describe AppointmentRequests::NotifyPatientJob do
 
   it "sends nothing for a pending or cancelled request" do
     %i[pending cancelled].each do |status|
-      request.update!(status:)
+      request.update!(status:, answered_at: nil)
 
       perform
 

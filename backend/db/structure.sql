@@ -105,8 +105,9 @@ CREATE TABLE public.appointment_requests (
     status public.appointment_request_status DEFAULT 'pending'::public.appointment_request_status NOT NULL,
     answered_at timestamp with time zone,
     notified_at timestamp with time zone,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
+    CONSTRAINT appointment_requests_answered_at_matches_status CHECK (((answered_at IS NOT NULL) = (status = ANY (ARRAY['accepted'::public.appointment_request_status, 'rejected'::public.appointment_request_status])))),
     CONSTRAINT appointment_requests_ends_after_start CHECK ((ends_at > starts_at))
 );
 
@@ -137,8 +138,8 @@ ALTER SEQUENCE public.appointment_requests_id_seq OWNED BY public.appointment_re
 CREATE TABLE public.ar_internal_metadata (
     key character varying NOT NULL,
     value character varying,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL
 );
 
 
@@ -152,8 +153,8 @@ CREATE TABLE public.locations (
     address character varying NOT NULL,
     city character varying NOT NULL,
     coords public.geography(Point,4326) NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL
 );
 
 
@@ -186,8 +187,8 @@ CREATE TABLE public.nutritionists (
     title character varying NOT NULL,
     license_number character varying NOT NULL,
     avatar_url character varying,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL
 );
 
 
@@ -218,8 +219,8 @@ CREATE TABLE public.patients (
     id bigint NOT NULL,
     name character varying NOT NULL,
     email character varying NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL
 );
 
 
@@ -263,8 +264,8 @@ CREATE TABLE public.services (
     price_cents integer NOT NULL,
     currency character varying DEFAULT 'EUR'::character varying NOT NULL,
     duration_minutes integer NOT NULL,
-    created_at timestamp(6) without time zone NOT NULL,
-    updated_at timestamp(6) without time zone NOT NULL,
+    created_at timestamp with time zone NOT NULL,
+    updated_at timestamp with time zone NOT NULL,
     CONSTRAINT services_duration_minutes_positive CHECK ((duration_minutes > 0)),
     CONSTRAINT services_price_cents_non_negative CHECK ((price_cents >= 0))
 );
@@ -445,6 +446,13 @@ CREATE UNIQUE INDEX index_patients_on_email ON public.patients USING btree (emai
 
 
 --
+-- Name: index_services_on_id_and_nutritionist_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_services_on_id_and_nutritionist_id ON public.services USING btree (id, nutritionist_id);
+
+
+--
 -- Name: index_services_on_location_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -463,6 +471,14 @@ CREATE UNIQUE INDEX index_services_on_nutritionist_id_and_name ON public.service
 --
 
 CREATE INDEX index_services_on_unaccent_name_trgm ON public.services USING gin (public.immutable_unaccent((name)::text) public.gin_trgm_ops);
+
+
+--
+-- Name: appointment_requests appointment_requests_service_matches_nutritionist; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.appointment_requests
+    ADD CONSTRAINT appointment_requests_service_matches_nutritionist FOREIGN KEY (service_id, nutritionist_id) REFERENCES public.services(id, nutritionist_id);
 
 
 --
@@ -512,6 +528,9 @@ ALTER TABLE ONLY public.services
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261216110200'),
+('20261216110100'),
+('20261216110000'),
 ('20261216100000'),
 ('20261215140000'),
 ('20261215100457'),
