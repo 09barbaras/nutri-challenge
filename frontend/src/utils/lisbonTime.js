@@ -1,4 +1,4 @@
-// Appointment times are Lisbon wall-clock times, wherever the guest is.
+// Appointment times are Lisbon wall-clock times, wherever the patient is.
 
 const TIME_ZONE = 'Europe/Lisbon'
 

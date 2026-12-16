@@ -1,7 +1,7 @@
 # Nutritionists, locations and services are create-only: each is looked up
 # by its natural key and created when missing, so local edits and records
-# created by hand survive. Seed guests and their requests are kept current
-# instead: guests are renamed, and each guest's pending request moves to
+# created by hand survive. Seed patients and their requests are kept current
+# instead: patients are renamed, and each patient's pending request moves to
 # dates relative to today (see below). `bin/setup` runs this every time;
 # `bin/setup --reset` starts again from the seed data.
 
@@ -89,20 +89,20 @@ end
 # longer available" can be tried before nutritionists can accept (F3).
 # Keyed by patient + start: a later run adds new upcoming ones and leaves
 # the older ones as history.
-# Seed guests have real names (their initials show on request cards);
-# the email keys them, so a run also renames guests seeded before.
-seed_guest_names = [
+# Seed patients have real names (their initials show on request cards);
+# the email keys them, so a run also renames patients seeded before.
+seed_patient_names = [
   "Marta Sousa", "Tiago Martins", "Inês Carvalho", "Pedro Gomes", "Sofia Ribeiro",
   "Miguel Santos", "Beatriz Costa", "Duarte Pinto", "Carolina Alves", "Rafael Moreira",
   "Leonor Teixeira", "Gonçalo Rocha", "Mariana Freitas", "Diogo Cardoso"
 ]
-seed_guest = lambda do |n|
-  Patient.find_or_initialize_by(email: "seed-guest-#{n}@example.com").tap do |guest|
-    guest.update!(name: seed_guest_names.fetch(n - 1))
+seed_patient = lambda do |n|
+  Patient.find_or_initialize_by(email: "seed-patient-#{n}@example.com").tap do |patient|
+    patient.update!(name: seed_patient_names.fetch(n - 1))
   end
 end
 
-seed_patients = (1..3).map { |n| seed_guest.call(n) }
+seed_patients = (1..3).map { |n| seed_patient.call(n) }
 
 next_weekdays = (Date.current + 1..).lazy.reject { |day| day.saturday? || day.sunday? }.first(5)
 
@@ -128,7 +128,7 @@ end
 # weekdays from today so none overlaps the accepted ones above. 1847N
 # gets enough for 3 carousel pages, an overlapping group of 3 (accepting
 # one rejects the other two), a back-to-back pair (accepting one keeps
-# the other) and one already past (hidden). Each guest has one pending request, found by
+# the other) and one already past (hidden). Each patient has one pending request, found by
 # patient: a later run moves it to the new dates instead of adding one.
 previous_weekday = (Date.current - 1).downto(Date.current - 7).find { |day| !day.saturday? && !day.sunday? }
 third_weekday, fourth_weekday, fifth_weekday = next_weekdays.last(3)
@@ -148,7 +148,7 @@ third_weekday, fourth_weekday, fifth_weekday = next_weekdays.last(3)
   [ 13, "2210N", "Sports nutrition", fifth_weekday, 15, 0 ],
   [ 14, "4421N", "Follow-up", third_weekday, 9, 0 ]
 ].each do |n, license_number, service_name, day, hour, minute|
-  patient = seed_guest.call(n)
+  patient = seed_patient.call(n)
   service = Nutritionist.find_by!(license_number:).services.find_by!(name: service_name)
   starts_at = Time.zone.local(day.year, day.month, day.day, hour, minute)
 

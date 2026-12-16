@@ -11,7 +11,7 @@ RSpec.describe "Appointment requests", type: :request do
       tags "Appointment requests"
       consumes "application/json"
       produces "application/json"
-      description "A guest asks for an appointment. The patient is found or created by email " \
+      description "A patient asks for an appointment. They are found or created by email " \
                   "(stored lowercased; the name is updated to the one sent). `starts_at` must be on " \
                   "the grid, in Lisbon time: a weekday, on the hour or half hour, from 09:00, " \
                   "ending by 19:00 (start + the service's duration), in the future and at most " \

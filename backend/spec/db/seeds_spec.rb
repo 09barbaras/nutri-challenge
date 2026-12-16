@@ -57,12 +57,12 @@ RSpec.describe "db/seeds.rb" do
       AppointmentRequest.upcoming_pending.where(nutritionist: Nutritionist.find_by!(license_number:))
     end
 
-    it "gives the seed guests real first and last names, also on an existing database" do
-      create(:patient, email: "seed-guest-1@example.com", name: "Seed Guest 1")
+    it "gives the seed patients real first and last names, also on an existing database" do
+      create(:patient, email: "seed-patient-1@example.com", name: "Seed Patient 1")
 
       seed
 
-      names = Patient.where("email LIKE 'seed-guest-%'").pluck(:name)
+      names = Patient.where("email LIKE 'seed-patient-%'").pluck(:name)
       expect(names.size).to eq(14)
       expect(names).to all(match(/\A\p{Lu}\p{Ll}+ \p{Lu}\p{Ll}+\z/))
       expect(names.uniq.size).to eq(14)
@@ -115,7 +115,7 @@ RSpec.describe "db/seeds.rb" do
       expect(clashes).to be_empty
     end
 
-    it "keeps one pending request per seed guest and moves it forward on a later run" do
+    it "keeps one pending request per seed patient and moves it forward on a later run" do
       travel_to(Time.zone.local(2026, 12, 16, 8)) { seed }
 
       travel_to(Time.zone.local(2026, 12, 23, 8)) do

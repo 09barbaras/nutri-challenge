@@ -7,7 +7,7 @@ import { timeSlots } from '../utils/slots'
 import DateCalendar from './DateCalendar'
 import Modal from './Modal'
 
-// A guest asks for an appointment with the service picked on the card,
+// A patient asks for an appointment with the service picked on the card,
 // in the app's Modal shell.
 
 const FIELD_LABELS = {

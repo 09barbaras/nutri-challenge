@@ -9,8 +9,8 @@ paths:
       summary: Requests an appointment
       tags:
       - Appointment requests
-      description: 'A guest asks for an appointment. The patient is found or created
-        by email (stored lowercased; the name is updated to the one sent). `starts_at`
+      description: 'A patient asks for an appointment. They are found or created by
+        email (stored lowercased; the name is updated to the one sent). `starts_at`
         must be on the grid, in Lisbon time: a weekday, on the hour or half hour,
         from 09:00, ending by 19:00 (start + the service''s duration), in the future
         and at most 6 months ahead. A patient has one pending request at most: an

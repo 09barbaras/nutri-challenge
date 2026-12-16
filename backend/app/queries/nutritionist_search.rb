@@ -17,7 +17,7 @@
 # placeholders that only #sql fills in (escaped), so no value is ever
 # pasted into the SQL itself.
 class NutritionistSearch
-  # Braga city centre. F1.9 replaces it with the guest's location.
+  # Braga city centre. F1.9 replaces it with the patient's location.
   ORIGIN = "SRID=4326;POINT(-8.4200 41.5503)".freeze
 
   NAME_MATCH = "immutable_unaccent(nutritionists.name) ILIKE immutable_unaccent(:pattern)".freeze
