@@ -1,11 +1,14 @@
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, History } from 'lucide-react'
+import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { getAppointmentRequests } from '../api/client.js'
+import AnswerRequestModal from '../components/AnswerRequestModal'
 import ComingSoonButton from '../components/ComingSoonButton'
 import { LoadError } from '../components/Message'
 import RequestCard, { RequestCardSkeleton } from '../components/RequestCard'
 import PageArrow from '../components/PageArrow'
+import Toast from '../components/Toast'
 import { pageFrom, queryString, withPage } from '../utils/pageParam'
 
 // Mockup 2's panel: a nutritionist's pending requests that start in the
@@ -32,7 +35,7 @@ function Filler({ count }) {
   ))
 }
 
-function Requests({ query }) {
+function Requests({ query, onAnswer }) {
   const { data, isPending, isError, isPlaceholderData, refetch } = query
 
   if (isPending) {
@@ -77,7 +80,7 @@ function Requests({ query }) {
     >
       {requests.map((request) => (
         <li key={request.id} className="grid">
-          <RequestCard request={request} />
+          <RequestCard request={request} onAnswer={onAnswer} />
         </li>
       ))}
       <Filler count={PER_PAGE - requests.length} />
@@ -117,6 +120,21 @@ function NutritionistRequestsPage() {
       previousQuery?.queryKey[1] === id ? previous : undefined,
   })
   const { data, error } = query
+
+  // The request in the answer modal, and the toast after an answer.
+  const [answering, setAnswering] = useState(null)
+  const [toast, setToast] = useState(null)
+
+  // Every page of this nutritionist's list, so the answered card leaves
+  // and the pages after it shift (or ?page= goes back one if it emptied).
+  const queryClient = useQueryClient()
+  const refresh = () =>
+    queryClient.invalidateQueries({ queryKey: ['appointment-requests', id] })
+
+  function answered(message) {
+    setToast(message)
+    refresh()
+  }
 
   if (error?.status === 401) return <NutritionistNotFound />
 
@@ -178,8 +196,19 @@ function NutritionistRequestsPage() {
           </div>
         </div>
 
-        <Requests query={query} />
+        <Requests query={query} onAnswer={setAnswering} />
       </section>
+
+      {answering && (
+        <AnswerRequestModal
+          nutritionistId={id}
+          request={answering}
+          onAnswered={answered}
+          onFailed={refresh}
+          onClose={() => setAnswering(null)}
+        />
+      )}
+      <Toast message={toast} onDismiss={() => setToast(null)} />
     </div>
   )
 }

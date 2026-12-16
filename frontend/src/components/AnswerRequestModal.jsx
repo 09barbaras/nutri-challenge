@@ -1,5 +1,5 @@
 import { useMutation } from '@tanstack/react-query'
-import { Calendar, Clock, Mail } from 'lucide-react'
+import { Calendar, Clock } from 'lucide-react'
 import { rejectAppointmentRequest } from '../api/client.js'
 import { formatRequestDate, formatRequestTime } from '../utils/lisbonTime'
 import Modal from './Modal'
@@ -50,15 +50,17 @@ function AnswerRequest({
   })
 
   return (
-    <div className="flex flex-col gap-4">
-      <h2 id={titleId} className="pr-8 text-lg font-light text-ink">
-        Answer request
-      </h2>
+    <div className="flex flex-col gap-6">
+      <div>
+        <h2 id={titleId} className="pr-8 text-lg font-light text-ink">
+          Answer request from{' '}
+          <span className="text-brand-text">{patient.name}</span>
+        </h2>
+        <p className="mt-2 text-xs text-ink-muted">{patient.email}</p>
+      </div>
 
       <div className="flex flex-col gap-2">
-        <p className="text-xl">{patient.name}</p>
-        <Detail icon={Mail}>{patient.email}</Detail>
-        <p className="text-[13px]">{service.name}</p>
+        <p className="text-sm font-semibold">{service.name}</p>
         <Detail icon={Calendar}>{formatRequestDate(startsAt)}</Detail>
         <Detail icon={Clock}>
           {`${formatRequestTime(startsAt)} – ${formatRequestTime(endsAt)}`}
@@ -71,12 +73,14 @@ function AnswerRequest({
         </p>
       )}
 
+      {/* Reject in the app's orange, Accept in its darkest green: the
+          green that keeps white text readable. */}
       <div className="grid grid-cols-2 gap-3">
         <button
           type="button"
           onClick={() => rejecting.mutate()}
           disabled={rejecting.isPending}
-          className="h-11 rounded-card border border-border text-sm font-semibold text-ink hover:bg-accent-tint disabled:cursor-wait disabled:opacity-70"
+          className="h-11 rounded-card bg-accent-500 text-sm font-semibold text-white hover:brightness-95 disabled:cursor-wait disabled:opacity-70"
         >
           {rejecting.isPending ? 'Rejecting…' : 'Reject'}
         </button>
@@ -84,7 +88,7 @@ function AnswerRequest({
         <button
           type="button"
           disabled
-          className="h-11 rounded-card bg-accent-500 text-sm font-semibold text-white disabled:cursor-not-allowed disabled:opacity-50"
+          className="h-11 rounded-card bg-brand-text text-sm font-semibold text-white hover:brightness-95 disabled:cursor-not-allowed disabled:opacity-50 disabled:hover:brightness-100"
         >
           Accept
         </button>

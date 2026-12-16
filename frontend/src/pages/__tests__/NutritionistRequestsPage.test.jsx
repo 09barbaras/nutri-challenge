@@ -219,4 +219,85 @@ describe('NutritionistRequestsPage', () => {
 
     expect(await screen.findByText(first.patient.name)).toBeInTheDocument()
   })
+
+  describe('answering a request', () => {
+    const rejectUrl = `${API_URL}/api/v1/appointment_requests/:id/reject`
+
+    // The list as the API holds it: rejecting removes the request.
+    function serveRejectable() {
+      let requests = nutritionistRequests.appointment_requests
+      let lists = 0
+      server.use(
+        http.get(url, () => {
+          lists += 1
+          return HttpResponse.json({
+            ...nutritionistRequests,
+            appointment_requests: requests,
+          })
+        }),
+        http.patch(rejectUrl, ({ params }) => {
+          const rejected = requests.find(({ id }) => String(id) === params.id)
+          requests = requests.filter((request) => request !== rejected)
+          return HttpResponse.json({ appointment_request: rejected })
+        }),
+      )
+      return { lists: () => lists }
+    }
+
+    async function openFirst() {
+      renderPage()
+      const card = (await screen.findByText(first.patient.name)).closest(
+        'article',
+      )
+      fireEvent.click(
+        within(card).getByRole('button', { name: 'Answer request' }),
+      )
+      return screen.getByRole('dialog', {
+        name: 'Answer request from Rui Costa',
+      })
+    }
+
+    it('opens the modal for the request on its card', async () => {
+      const dialog = await openFirst()
+
+      expect(within(dialog).getByText(first.patient.email)).toBeInTheDocument()
+    })
+
+    it('rejects, closes the modal, drops the card and confirms', async () => {
+      serveRejectable()
+      const dialog = await openFirst()
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }))
+
+      const toast = await screen.findByText('Request rejected')
+      expect(toast.closest('output')).toHaveRole('status')
+      expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
+      await waitFor(() =>
+        expect(screen.queryByText(first.patient.name)).not.toBeInTheDocument(),
+      )
+      expect(screen.getByText(second.patient.name)).toBeInTheDocument()
+    })
+
+    it('keeps the modal open with the reason and refreshes the list when it fails', async () => {
+      const { lists } = serveRejectable()
+      server.use(
+        http.patch(rejectUrl, () =>
+          HttpResponse.json(
+            { error: 'This request was already answered.' },
+            { status: 409 },
+          ),
+        ),
+      )
+      const dialog = await openFirst()
+      const listsBefore = lists()
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }))
+
+      expect(await within(dialog).findByRole('alert')).toHaveTextContent(
+        'This request was already answered.',
+      )
+      await waitFor(() => expect(lists()).toBeGreaterThan(listsBefore))
+      expect(screen.queryByText('Request rejected')).not.toBeInTheDocument()
+    })
+  })
 })

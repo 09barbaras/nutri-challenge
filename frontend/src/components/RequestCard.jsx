@@ -19,7 +19,7 @@ function When({ icon: Icon, children }) {
   )
 }
 
-function RequestCard({ request }) {
+function RequestCard({ request, onAnswer }) {
   const { patient, service, starts_at: startsAt } = request
 
   return (
@@ -38,11 +38,10 @@ function RequestCard({ request }) {
         </div>
       </div>
       <div className="border-t border-border">
-        {/* Answering arrives in F3.3; until then the button is inert. */}
         <button
           type="button"
-          aria-disabled="true"
-          className="h-10 w-full cursor-not-allowed text-[13px] font-semibold text-brand-text"
+          onClick={() => onAnswer(request)}
+          className="h-10 w-full rounded-b-card text-[13px] font-semibold text-brand-text hover:bg-brand-tint"
         >
           Answer request
         </button>

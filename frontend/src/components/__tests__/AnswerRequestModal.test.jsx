@@ -29,7 +29,7 @@ describe('AnswerRequestModal', () => {
     renderModal()
 
     expect(
-      screen.getByRole('dialog', { name: 'Answer request' }),
+      screen.getByRole('dialog', { name: 'Answer request from Rui Costa' }),
     ).toBeInTheDocument()
     expect(screen.getByText('Rui Costa')).toBeInTheDocument()
     expect(screen.getByText('rui@example.com')).toBeInTheDocument()
