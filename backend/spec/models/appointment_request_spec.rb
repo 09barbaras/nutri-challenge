@@ -136,5 +136,38 @@ RSpec.describe AppointmentRequest, type: :model do
 
       expect { create(:appointment_request, patient: request.patient) }.not_to raise_error
     end
+
+    describe "no overlapping accepted requests per nutritionist" do
+      let(:accepted) { create(:appointment_request, status: :accepted) }
+
+      def request_at(starts_at, status:, service: accepted.service)
+        build(:appointment_request, service:, status:, starts_at:)
+      end
+
+      it "rejects an accepted request that overlaps an accepted one" do
+        overlapping = request_at(accepted.starts_at + 15.minutes, status: :accepted)
+
+        expect { overlapping.save! }
+          .to raise_error(ActiveRecord::ExclusionViolation, /appointment_requests_no_overlapping_accepted/)
+      end
+
+      it "allows back-to-back accepted requests" do
+        back_to_back = request_at(accepted.ends_at, status: :accepted)
+
+        expect { back_to_back.save! }.not_to raise_error
+      end
+
+      it "ignores requests that are not accepted" do
+        %i[pending rejected cancelled].each do |status|
+          expect { request_at(accepted.starts_at, status:).save! }.not_to raise_error
+        end
+      end
+
+      it "allows overlapping accepted requests for different nutritionists" do
+        other = request_at(accepted.starts_at, status: :accepted, service: create(:service))
+
+        expect { other.save! }.not_to raise_error
+      end
+    end
   end
 end
