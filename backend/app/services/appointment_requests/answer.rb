@@ -27,6 +27,10 @@ module AppointmentRequests
     # The answer is already saved, so a request whose job can't be queued
     # (Redis down) is logged and skipped: the nutritionist still gets their
     # answer, and the other patients still get theirs.
+    # Known limit: "after the commit" means this service's own transaction.
+    # If a caller ever wraps Accept or Reject in an outer transaction (none
+    # does today), the jobs are still enqueued before that one commits, and
+    # its rollback would leave emails for answers that never happened.
     def notify(ids)
       ids.each do |id|
         NotifyPatientJob.perform_later(id)
