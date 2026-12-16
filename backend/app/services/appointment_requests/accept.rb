@@ -4,7 +4,7 @@ module AppointmentRequests
   # ones stay). Their ids come back as auto_rejected_ids.
   #
   # The nutritionist is locked FOR UPDATE first, so an Accept waits for a
-  # guest's Create (FOR SHARE) and the other way round; request rows are
+  # patient's Create (FOR SHARE) and the other way round; request rows are
   # locked after it, in the same order as Create, so the two can't deadlock.
   # The request is accepted only while it is still answerable, so of two
   # answers at once only one wins. The exclusion constraint is the last

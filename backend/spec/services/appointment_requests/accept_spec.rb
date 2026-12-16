@@ -127,16 +127,42 @@ RSpec.describe AppointmentRequests::Accept do
         .and have_enqueued_job.with(request.id)
     end
 
-    it "enqueues none when nothing was accepted" do
+    it "enqueues none for another nutritionist's request" do
       expect { call(as: create(:service).nutritionist) }.not_to have_enqueued_job
-      expect { call(id: 0) }.not_to have_enqueued_job
+    end
 
+    it "enqueues none for an unknown request" do
+      expect { call(id: 0) }.not_to have_enqueued_job
+    end
+
+    it "enqueues none for an expired request, even with an overlapping one" do
       request.update!(starts_at: now - 1.hour, ends_at: now)
       request_at(now, -30.minutes)
-      expect { call }.not_to have_enqueued_job
 
-      request.update!(status: :rejected, starts_at: slot, ends_at: slot + 1.hour)
       expect { call }.not_to have_enqueued_job
+    end
+
+    it "enqueues none for an already answered request" do
+      request.update!(status: :rejected, answered_at: now - 1.hour)
+
+      expect { call }.not_to have_enqueued_job
+    end
+
+    it "still accepts, queues the other emails and logs the request when one can't be queued" do
+      earlier = request_at(slot, -30.minutes)
+      allow(AppointmentRequests::NotifyPatientJob).to receive(:perform_later).and_wrap_original do |original, id|
+        raise RedisClient::CannotConnectError, "Redis is down" if id == request.id
+
+        original.call(id)
+      end
+      allow(Rails.logger).to receive(:error)
+
+      result = nil
+      expect { result = call }.to have_enqueued_job(AppointmentRequests::NotifyPatientJob).with(earlier.id).exactly(:once)
+
+      expect(result).to be_success
+      expect(request.reload).to be_accepted
+      expect(Rails.logger).to have_received(:error).with(/request #{request.id}.*Redis is down/)
     end
 
     it "enqueues none when the transaction rolls back (time already taken)" do

@@ -17,6 +17,17 @@ RSpec.describe AppointmentRequestMailer do
     [ mail.html_part.decoded, mail.text_part.decoded ]
   end
 
+  # The appointment details every email repeats, in both parts.
+  def expect_details(mail)
+    parts(mail).each do |body|
+      expect(body).to include("Hi Rita Lopes,")
+      expect(body).to include("First consultation")
+      expect(body).to include("Monday, 21st December 2026")
+      expect(body).to include("9:30 am – 10:30 am")
+      expect(body).to include("Avenida da Liberdade 120, Braga")
+    end
+  end
+
   describe "#accepted" do
     subject(:mail) { described_class.with(appointment_request: request).accepted }
 
@@ -30,15 +41,10 @@ RSpec.describe AppointmentRequestMailer do
     end
 
     it "has the patient, service, date, times and location in both parts" do
+      expect_details(mail)
       parts(mail).each do |body|
-        expect(body).to include("Hi Rita Lopes,")
         expect(body).to include("confirmed")
-        expect(body).to include("First consultation")
-        expect(body).to include("Monday, 21st December 2026")
-        expect(body).to include("9:30 am – 10:30 am")
         expect(body).to include("Clínica Nutri Braga")
-        expect(body).to include("Avenida da Liberdade 120")
-        expect(body).to include("Braga")
       end
     end
 
@@ -60,14 +66,9 @@ RSpec.describe AppointmentRequestMailer do
       expect(mail.subject).to eq("Your appointment request with Dr. Ana Costa was declined")
     end
 
-    it "has the details and a link to request another time in both parts" do
-      parts(mail).each do |body|
-        expect(body).to include("Hi Rita Lopes,")
-        expect(body).to include("declined")
-        expect(body).to include("First consultation")
-        expect(body).to include("Monday, 21st December 2026")
-        expect(body).to include("9:30 am – 10:30 am")
-      end
+    it "has the details in both parts" do
+      expect_details(mail)
+      parts(mail).each { |body| expect(body).to include("declined") }
     end
 
     it "links to the app to request another time" do
