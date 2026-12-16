@@ -115,51 +115,21 @@ RSpec.describe AppointmentRequests::Reject do
   end
 end
 
-# Real commits are needed for threads to see each other's rows, so this
-# group runs outside the per-example transaction and cleans up after itself.
-RSpec.describe AppointmentRequests::Reject, "under concurrency" do
-  self.use_transactional_tests = false
-
+# Threads see each other's rows through real commits (see Concurrency).
+RSpec.describe AppointmentRequests::Reject, "under concurrency", :concurrency do
   let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
   let!(:request) { create(:appointment_request, starts_at: now + 1.day) }
 
-  after do
-    ActiveRecord::Base.connection.truncate_tables(
-      "appointment_requests", "patients", "services", "nutritionists", "locations"
-    )
-  end
-
-  def reject
-    ActiveRecord::Base.connection_pool.with_connection do
-      described_class.call(nutritionist: request.nutritionist, id: request.id, now:)
-    end
-  end
+  def reject = -> { described_class.call(nutritionist: request.nutritionist, id: request.id, now:) }
 
   # Reject A pauses right after reading the ids it will reject; reject B runs
-  # in that gap. The row lock makes B wait for A (A stops waiting for B after
-  # 1 s), so B then finds the request answered. Without the lock both would
-  # update the row and both would succeed.
+  # in that gap. The row lock makes B wait for A, so B then finds the request
+  # answered. Without the lock both would update the row and both would
+  # succeed.
   it "makes a second reject wait for the first one and then conflict" do
-    ids_read = Concurrent::CountDownLatch.new(1)
-    second_done = Concurrent::CountDownLatch.new(1)
-    pause_after_ids = lambda do |*, payload|
-      next unless Thread.current[:pause_after_ids] && payload[:sql].start_with?('SELECT "appointment_requests"."id"')
-
-      ids_read.count_down
-      second_done.wait(1)
-    end
-
-    first, second = ActiveSupport::Notifications.subscribed(pause_after_ids, "sql.active_record") do
-      first = Thread.new do
-        Thread.current[:pause_after_ids] = true
-        reject
-      end
-      second = Thread.new do
-        ids_read.wait
-        reject.tap { second_done.count_down }
-      end
-      [ first.value, second.value ]
-    end
+    first, second = run_with_first_paused(
+      after: /\ASELECT "appointment_requests"."id"/, first: reject, second: reject
+    )
 
     expect(first).to be_success
     expect(second.error).to eq(:conflict)
