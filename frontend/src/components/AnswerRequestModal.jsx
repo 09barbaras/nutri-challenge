@@ -5,6 +5,7 @@ import {
   rejectAppointmentRequest,
 } from '../api/client.js'
 import { formatRequestDate, formatRequestTime } from '../utils/lisbonTime'
+import Button from './Button'
 import Modal from './Modal'
 
 // The nutritionist answers one pending request: who asked, for which
@@ -113,28 +114,27 @@ function AnswerRequest({
       {/* Reject in the app's orange, Accept in its darkest green: the
           green that keeps white text readable. */}
       <div className="grid grid-cols-2 gap-3">
-        <button
-          type="button"
+        <Button
           onClick={() => {
             accepting.reset()
             rejecting.mutate()
           }}
           disabled={busy}
-          className="h-11 rounded-card bg-accent-500 text-sm font-semibold text-white hover:brightness-95 disabled:cursor-wait disabled:opacity-70"
+          className="font-semibold hover:brightness-95"
         >
           {rejecting.isPending ? 'Rejecting…' : 'Reject'}
-        </button>
-        <button
-          type="button"
+        </Button>
+        <Button
           onClick={() => {
             rejecting.reset()
             accepting.mutate()
           }}
           disabled={busy}
-          className="h-11 rounded-card bg-brand-text text-sm font-semibold text-white hover:brightness-95 disabled:cursor-wait disabled:opacity-70"
+          variant="secondary"
+          className="font-semibold hover:brightness-95"
         >
           {accepting.isPending ? 'Accepting…' : 'Accept'}
-        </button>
+        </Button>
       </div>
     </div>
   )

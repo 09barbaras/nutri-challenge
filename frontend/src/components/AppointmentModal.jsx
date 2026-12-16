@@ -5,6 +5,7 @@ import formErrors from '../utils/formErrors'
 import formatPrice from '../utils/formatPrice'
 import { formatLisbon, toLisbonIso } from '../utils/lisbonTime'
 import { timeSlots } from '../utils/slots'
+import Button from './Button'
 import DateCalendar from './DateCalendar'
 import { Field, FieldError } from './Field'
 import Modal from './Modal'
@@ -176,13 +177,13 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
           </p>
         )}
 
-        <button
+        <Button
           type="submit"
           disabled={mutation.isPending}
-          className="h-11 w-full rounded-card bg-accent-500 text-sm font-semibold text-white disabled:cursor-wait disabled:opacity-70"
+          className="w-full font-semibold"
         >
           {mutation.isPending ? 'Sending…' : 'Request appointment'}
-        </button>
+        </Button>
       </form>
     </>
   )
@@ -216,13 +217,13 @@ function RequestSent({ nutritionist, service, sent, titleId, onClose }) {
           {replacedMessage(replaced, nutritionist)}
         </p>
       )}
-      <button
-        type="button"
+      <Button
+        variant="tint"
         onClick={onClose}
-        className="mt-6 h-11 w-full rounded-card bg-brand-tint text-sm font-semibold text-brand-text"
+        className="mt-6 w-full font-semibold"
       >
         Done
-      </button>
+      </Button>
     </>
   )
 }

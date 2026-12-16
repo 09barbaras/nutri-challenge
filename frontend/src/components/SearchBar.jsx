@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import Button from './Button'
 
 // The controls in the green band. Searches only on Enter or the Search
 // button, never while typing. The location input joins it in F5.1.
@@ -24,12 +25,9 @@ function SearchBar({ term = '', onSearch }) {
           onChange={(event) => setValue(event.target.value)}
           className="h-11 min-w-0 rounded-card md:flex-1 bg-surface px-5 text-sm text-ink placeholder:text-placeholder"
         />
-        <button
-          type="submit"
-          className="h-11 rounded-card bg-accent-500 px-6 text-sm text-white md:w-34"
-        >
+        <Button type="submit" className="px-6 md:w-34">
           Search
-        </button>
+        </Button>
       </form>
     </search>
   )
