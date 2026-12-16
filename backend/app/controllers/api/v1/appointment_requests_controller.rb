@@ -6,7 +6,7 @@ module Api
       # Safety net: Create serialises same-email submits, so the one-pending
       # index should never fire. Anything else is still a 500.
       rescue_from ActiveRecord::RecordNotUnique do |error|
-        raise error unless error.message.include?(PENDING_INDEX)
+        raise error unless constraint_name(error) == PENDING_INDEX
 
         render json: { error: "Another request for this email was sent at the same time. Please try again." },
                status: :conflict
@@ -27,6 +27,13 @@ module Api
         else
           render json: { errors: result.errors }, status: :unprocessable_content
         end
+      end
+
+      private
+
+      # The index Postgres names in the error, not a match on its message.
+      def constraint_name(error)
+        error.cause.try(:result)&.error_field(PG::Result::PG_DIAG_CONSTRAINT_NAME)
       end
     end
   end

@@ -192,11 +192,12 @@ RSpec.describe "Appointment requests", type: :request do
             patient: { name: "Ana Silva", email: "ana@example.com" } }
         end
 
+        # Hits the real index: a second pending request for one patient.
         before do
-          allow(AppointmentRequests::Create).to receive(:call).and_raise(
-            ActiveRecord::RecordNotUnique,
-            'duplicate key value violates unique constraint "index_appointment_requests_one_pending_per_patient"'
-          )
+          allow(AppointmentRequests::Create).to receive(:call) do
+            patient = create(:patient)
+            create_list(:appointment_request, 2, patient:)
+          end
         end
 
         run_test! do
