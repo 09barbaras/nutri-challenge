@@ -10,10 +10,7 @@ function Header() {
 
   return (
     <header className="bg-brand-500">
-      {/* Mobile: the professional link gets its own row under the logo
-          instead of wrapping beside it; without it the row stays 60px.
-          md+: one 60px row. */}
-      <div className="mx-auto flex min-h-15 max-w-page flex-col items-start justify-center gap-1 px-4 py-3 md:h-15 md:flex-row md:items-center md:justify-between md:gap-4 md:py-0">
+      <div className="mx-auto flex h-15 max-w-page items-center justify-between gap-4 px-4">
         <Link
           to="/"
           aria-label="Nutri, home"
@@ -25,9 +22,18 @@ function Header() {
         {!onNutritionistPages && (
           <Link
             to="/nutritionists"
-            className="flex items-center gap-1.5 text-xs text-white hover:underline md:text-right md:text-[13px]"
+            className="flex items-center gap-1.5 text-right text-[13px] text-white hover:underline"
           >
-            Are you a nutrition professional? Get to know our software
+            {/* Below md the link wraps between its two sentences, never
+                inside one. */}
+            <span>
+              <span className="block md:inline">
+                Are you a nutrition professional?
+              </span>{' '}
+              <span className="whitespace-nowrap">
+                Get to know our software
+              </span>
+            </span>
             <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
         )}
