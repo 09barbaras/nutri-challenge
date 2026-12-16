@@ -81,10 +81,16 @@ module AppointmentRequests
       patient.appointment_requests.pending.lock.first&.tap(&:cancelled!)
     end
 
+    # An ISO-8601 string from the API, or a time from Ruby callers. Anything
+    # else JSON can send (a number, true, an array, an object) is invalid.
     def parse_starts_at
       return if @starts_at_input.blank?
 
-      @starts_at_input.is_a?(String) ? Time.zone.iso8601(@starts_at_input) : @starts_at_input.in_time_zone
+      case @starts_at_input
+      when String then Time.zone.iso8601(@starts_at_input)
+      when Time, ActiveSupport::TimeWithZone then @starts_at_input.in_time_zone
+      else raise ArgumentError
+      end
     rescue ArgumentError
       @errors[:starts_at] << "is invalid"
       nil

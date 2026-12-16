@@ -192,17 +192,35 @@ RSpec.describe "Appointment requests", type: :request do
             patient: { name: "Ana Silva", email: "ana@example.com" } }
         end
 
+        # Hits the real index: a second pending request for one patient.
         before do
-          allow(AppointmentRequests::Create).to receive(:call).and_raise(
-            ActiveRecord::RecordNotUnique,
-            'duplicate key value violates unique constraint "index_appointment_requests_one_pending_per_patient"'
-          )
+          allow(AppointmentRequests::Create).to receive(:call) do
+            patient = create(:patient)
+            create_list(:appointment_request, 2, patient:)
+          end
         end
 
         run_test! do
           expect(response.parsed_body["error"])
             .to eq("Another request for this email was sent at the same time. Please try again.")
         end
+      end
+    end
+  end
+
+  # Outside the Swagger docs: JSON can send starts_at as any type, and none
+  # of them may be a 500.
+  describe "POST with a starts_at that isn't a string" do
+    let(:service) { create(:service) }
+
+    [ 123, true, [ "2026-12-16T10:30:00+00:00" ], { "at" => "10:30" } ].each do |starts_at|
+      it "answers 422 for #{starts_at.class}" do
+        post "/api/v1/appointment_requests", as: :json, params: {
+          service_id: service.id, starts_at:, patient: { name: "Ana Silva", email: "ana@example.com" }
+        }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body.dig("errors", "starts_at")).to eq([ "is invalid" ])
       end
     end
   end

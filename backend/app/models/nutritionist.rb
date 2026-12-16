@@ -1,5 +1,8 @@
 class Nutritionist < ApplicationRecord
-  has_many :services, dependent: :destroy
+  # Like Location and Patient: a nutritionist with services or requests
+  # is kept, not destroyed along with them.
+  has_many :services, dependent: :restrict_with_error
+  has_many :appointment_requests, dependent: :restrict_with_error
 
   # Every nutritionist by name, each with pending_count: their upcoming
   # pending requests, counted in one correlated subquery (no N+1).

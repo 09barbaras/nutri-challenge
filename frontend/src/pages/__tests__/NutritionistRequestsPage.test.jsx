@@ -106,10 +106,8 @@ describe('NutritionistRequestsPage', () => {
 
     expect(await screen.findByTestId('url-search')).toHaveTextContent('?page=3')
     expect(
-      await screen.findByLabelText('Next page', {
-        selector: '[aria-disabled]',
-      }),
-    ).toBeInTheDocument()
+      await screen.findByRole('button', { name: 'Next page' }),
+    ).toBeDisabled()
     expect(screen.getByRole('link', { name: 'Previous page' })).toHaveAttribute(
       'href',
       '/nutritionists/1/requests?page=2',
@@ -120,15 +118,10 @@ describe('NutritionistRequestsPage', () => {
     renderPage()
 
     await screen.findByText(first.patient.name)
-    expect(screen.queryByRole('link', { name: /page/ })).not.toBeInTheDocument()
-    expect(screen.getByLabelText('Previous page')).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
-    expect(screen.getByLabelText('Next page')).toHaveAttribute(
-      'aria-disabled',
-      'true',
-    )
+    for (const name of ['Previous page', 'Next page']) {
+      const arrow = screen.getByRole('button', { name })
+      expect(arrow).toBeDisabled()
+    }
   })
 
   it('goes to the last page when ?page= is past it', async () => {

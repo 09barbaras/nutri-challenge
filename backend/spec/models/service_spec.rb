@@ -5,6 +5,7 @@ RSpec.describe Service, type: :model do
 
   it { is_expected.to belong_to(:nutritionist) }
   it { is_expected.to belong_to(:location) }
+  it { is_expected.to have_many(:appointment_requests).dependent(:restrict_with_error) }
 
   it { is_expected.to validate_presence_of(:name) }
   it { is_expected.to validate_presence_of(:currency) }

@@ -19,7 +19,10 @@ const FIELD_LABELS = {
 function generalMessage(error) {
   if (!error) return null
   if (!(error instanceof ValidationError)) {
-    return 'Something went wrong. Please try again.'
+    // A 409 is a sentence from the API; anything else is unexpected.
+    return error.status === 409
+      ? error.message
+      : 'Something went wrong. Please try again.'
   }
   if (error.errors.service_id) return 'This service is no longer available.'
   return null

@@ -167,6 +167,39 @@ RSpec.describe AppointmentRequest, type: :model do
     end
   end
 
+  describe ".accept_pending" do
+    let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
+    let(:service) { create(:service) }
+
+    def request_at(starts_at, **attributes)
+      create(:appointment_request, service:, starts_at:, ends_at: starts_at + 1.hour, **attributes)
+    end
+
+    it "accepts a pending future request, stamps it and returns its id" do
+      request = request_at(now + 1.day)
+
+      ids = AppointmentRequest.where(id: request).accept_pending(now:)
+
+      expect(ids).to eq([ request.id ])
+      expect(request.reload).to be_accepted
+      expect(request.answered_at).to eq(now)
+      expect(request.updated_at).to eq(now)
+    end
+
+    it "skips past, answered and cancelled requests" do
+      past = request_at(now - 1.hour)
+      rejected = request_at(now + 1.day, status: :rejected, answered_at: now - 1.day)
+      cancelled = request_at(now + 2.days, status: :cancelled)
+
+      ids = AppointmentRequest.all.accept_pending(now:)
+
+      expect(ids).to be_empty
+      expect(past.reload).to be_pending
+      expect(rejected.reload).to be_rejected
+      expect(cancelled.reload).to be_cancelled
+    end
+  end
+
   describe "database constraints" do
     let(:request) { create(:appointment_request) }
 

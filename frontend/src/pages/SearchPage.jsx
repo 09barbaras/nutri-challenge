@@ -103,7 +103,7 @@ function Results({ q, page, hrefFor }) {
 }
 
 // The green band holds the search controls (name in F1.6, location in
-// F1.8, crosshair in F1.9). The term lives in ?q= and the page in
+// F5.1, crosshair in F5.2). The term lives in ?q= and the page in
 // ?page=, so reload and the back button keep both.
 function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()

@@ -60,6 +60,22 @@ describe('createAppointmentRequest', () => {
     expect(error.errors).toEqual(errors)
   })
 
+  it("throws with the status and the API's message on a 409", async () => {
+    const message =
+      'Another request for this email was sent at the same time. Please try again.'
+    server.use(
+      http.post(`${API_URL}/api/v1/appointment_requests`, () =>
+        HttpResponse.json({ error: message }, { status: 409 }),
+      ),
+    )
+
+    const error = await createAppointmentRequest(input).catch((e) => e)
+
+    expect(error).not.toBeInstanceOf(ValidationError)
+    expect(error.status).toBe(409)
+    expect(error.message).toBe(message)
+  })
+
   it('throws a plain error when the API fails', async () => {
     server.use(
       http.post(

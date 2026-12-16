@@ -186,6 +186,13 @@ RSpec.describe AppointmentRequests::Create do
       expect(call(starts_at: "tomorrow at ten").errors).to eq(starts_at: [ "is invalid" ])
     end
 
+    # JSON can send any type: none of these may raise (a 500).
+    [ 1_765_879_200, true, [ "2026-12-16T10:30:00+00:00" ], { "at" => "10:30" } ].each do |starts_at|
+      it "reports a start sent as #{starts_at.class} as invalid" do
+        expect(call(starts_at:).errors).to eq(starts_at: [ "is invalid" ])
+      end
+    end
+
     it "reports a start that breaks the slot rules" do
       expect(call(starts_at: "2026-12-19T10:00:00+00:00").errors).to eq(starts_at: [ "must be on a weekday" ])
     end

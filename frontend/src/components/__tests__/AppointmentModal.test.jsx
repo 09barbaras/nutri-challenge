@@ -386,7 +386,7 @@ describe('AppointmentModal', () => {
     )
   })
 
-  it('shows a general message on a 409 and keeps the values', async () => {
+  it("shows the API's message on a 409 and keeps the values", async () => {
     respondWith(409, {
       error:
         'Another request for this email was sent at the same time. Please try again.',
@@ -397,7 +397,7 @@ describe('AppointmentModal', () => {
     submit()
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Something went wrong. Please try again.',
+      'Another request for this email was sent at the same time. Please try again.',
     )
     expect(screen.getByLabelText('Name')).toHaveValue('Ana Silva')
     expect(screen.getByLabelText('Email')).toHaveValue('ana@example.com')
