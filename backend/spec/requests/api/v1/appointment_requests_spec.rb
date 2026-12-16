@@ -206,4 +206,21 @@ RSpec.describe "Appointment requests", type: :request do
       end
     end
   end
+
+  # Outside the Swagger docs: JSON can send starts_at as any type, and none
+  # of them may be a 500.
+  describe "POST with a starts_at that isn't a string" do
+    let(:service) { create(:service) }
+
+    [ 123, true, [ "2026-12-16T10:30:00+00:00" ], { "at" => "10:30" } ].each do |starts_at|
+      it "answers 422 for #{starts_at.class}" do
+        post "/api/v1/appointment_requests", as: :json, params: {
+          service_id: service.id, starts_at:, patient: { name: "Ana Silva", email: "ana@example.com" }
+        }
+
+        expect(response).to have_http_status(:unprocessable_content)
+        expect(response.parsed_body.dig("errors", "starts_at")).to eq([ "is invalid" ])
+      end
+    end
+  end
 end
