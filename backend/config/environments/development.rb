@@ -35,6 +35,15 @@ Rails.application.configure do
   # Set localhost to be used by links generated in mailer templates.
   config.action_mailer.default_url_options = { host: "localhost", port: 3000 }
 
+  # Save emails to tmp/letter_opener instead of sending them; see them at
+  # /letter_opener.
+  config.action_mailer.delivery_method = :letter_opener_web
+
+  # /letter_opener and /sidekiq are HTML pages with CSRF-protected forms, so
+  # they need the cookie session an API-only app leaves out. Development only.
+  config.middleware.use ActionDispatch::Cookies
+  config.middleware.use ActionDispatch::Session::CookieStore, key: "_nutri_dev_session"
+
   # Print deprecation notices to the Rails logger.
   config.active_support.deprecation = :log
 

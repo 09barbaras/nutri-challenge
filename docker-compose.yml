@@ -34,6 +34,9 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
       REDIS_URL: redis://redis:6379/0 # the redis service
+    volumes: &mail-volume
+      # sidekiq saves the emails, api shows them at /letter_opener.
+      - mail:/app/tmp/letter_opener
     ports:
       - "3000:3000"
     depends_on: &backend-deps
@@ -47,6 +50,7 @@ services:
     build: ./backend
     command: ["bundle", "exec", "sidekiq"]
     environment: *backend-env
+    volumes: *mail-volume
     depends_on: *backend-deps
 
   frontend:
@@ -58,3 +62,4 @@ services:
 
 volumes:
   pgdata:
+  mail:

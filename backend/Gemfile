@@ -66,4 +66,7 @@ group :development do
   # Serve the OpenAPI file and Swagger UI at /api-docs (development only)
   gem "rswag-api"
   gem "rswag-ui"
+
+  # Saves emails instead of sending them and shows them at /letter_opener [https://github.com/fgrehm/letter_opener_web]
+  gem "letter_opener_web", "~> 3.0"
 end
