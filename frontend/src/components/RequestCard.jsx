@@ -32,7 +32,7 @@ function RequestCard({ request, onAnswer }) {
         />
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="truncate text-xl">{patient.name}</h3>
-          <p className="mb-2 text-[11px]">{service.name}</p>
+          <p className="mb-4 text-[11px]">{service.name}</p>
           <When icon={Calendar}>{formatRequestDate(startsAt)}</When>
           <When icon={Clock}>{formatRequestTime(startsAt)}</When>
         </div>
