@@ -11,8 +11,9 @@ function Header() {
   return (
     <header className="bg-brand-500">
       {/* Mobile: the professional link gets its own row under the logo
-          instead of wrapping beside it. md+: one 60px row. */}
-      <div className="mx-auto flex max-w-page flex-col items-start gap-1 px-4 py-3 md:h-15 md:flex-row md:items-center md:justify-between md:gap-4 md:py-0">
+          instead of wrapping beside it; without it the row stays 60px.
+          md+: one 60px row. */}
+      <div className="mx-auto flex min-h-15 max-w-page flex-col items-start justify-center gap-1 px-4 py-3 md:h-15 md:flex-row md:items-center md:justify-between md:gap-4 md:py-0">
         <Link
           to="/"
           aria-label="Nutri, home"

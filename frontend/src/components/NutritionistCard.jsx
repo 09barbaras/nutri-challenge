@@ -13,9 +13,9 @@ import ServiceSelect from './ServiceSelect'
 
 // One labelled row of the service details. The label is for screen
 // readers; sighted users get the icon.
-function Detail({ label, icon: Icon, className = '', children }) {
+function Detail({ label, icon: Icon, children }) {
   return (
-    <div className={`flex gap-2 ${className}`}>
+    <div className="flex gap-2">
       <dt className="sr-only">{label}</dt>
       <Icon
         aria-hidden="true"
@@ -79,6 +79,7 @@ function NutritionistCard({ nutritionist }) {
     services.find((service) => service.id === selectedId) ?? services[0]
   const [scheduling, setScheduling] = useState(false)
 
+  // The third column is as wide as the buttons were (226px).
   return (
     <article className="grid gap-6 rounded-card bg-surface p-6 shadow-card md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_14.125rem] md:gap-8 md:px-8">
       <div className="flex items-center gap-6 md:items-start">
@@ -91,8 +92,9 @@ function NutritionistCard({ nutritionist }) {
         </div>
       </div>
 
-      {/* Always rendered, so the third column stays the third. */}
-      <dl className="text-xs">
+      {/* Always rendered from md up, so the third column stays the third;
+          hidden on mobile when empty, so it adds no gap. */}
+      <dl className={`text-xs ${selected ? '' : 'max-md:hidden'}`}>
         {selected && (
           <Detail label="Location" icon={MapPin}>
             <LocationLines location={selected.location} />

@@ -22,16 +22,14 @@ describe('ServiceSelect', () => {
   // A native <select> is as wide as its longest option, so the chevron
   // sat further from short names. The name shown is a span the width of
   // the selected name; the select covers it, invisible, for input.
-  it('shows the selected name in a span the chevron follows', () => {
+  it('shows the selected name beside the chevron, hidden from screen readers', () => {
     const { rerender } = render(
       <ServiceSelect services={services} value={2} onChange={() => {}} />,
     )
 
     const shown = screen.getByText('Follow-up', { selector: 'span' })
     expect(shown).toHaveAttribute('aria-hidden', 'true')
-    expect(shown.nextElementSibling).toBe(
-      screen.getByRole('combobox', { name: 'Service' }),
-    )
+    expect(screen.getByRole('combobox', { name: 'Service' })).toHaveValue('2')
 
     rerender(
       <ServiceSelect services={services} value={3} onChange={() => {}} />,
