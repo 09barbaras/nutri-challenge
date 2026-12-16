@@ -1,17 +1,14 @@
-import { useEffect, useId, useRef, useState } from 'react'
+import { useId, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { X } from 'lucide-react'
 import { ValidationError, createAppointmentRequest } from '../api/client.js'
 import formatPrice from '../utils/formatPrice'
 import { formatLisbon, toLisbonIso } from '../utils/lisbonTime'
 import { timeSlots } from '../utils/slots'
 import DateCalendar from './DateCalendar'
+import Modal from './Modal'
 
-// A guest asks for an appointment with the service picked on the card.
-// Native <dialog> + showModal(): the browser blocks the page behind it,
-// keeps focus inside and closes on Escape ("cancel"). A click on the
-// backdrop lands on the <dialog> itself (the content fills it), so that
-// closes it too. Mounted only while open, so each opening starts fresh.
+// A guest asks for an appointment with the service picked on the card,
+// in the app's Modal shell.
 
 const FIELD_LABELS = {
   'patient.name': 'Name',
@@ -281,49 +278,12 @@ function RequestSent({ nutritionist, service, sent, titleId, onClose }) {
 }
 
 function AppointmentModal({ nutritionist, service, onClose }) {
-  const dialogRef = useRef(null)
-  const titleId = useId()
   const [sent, setSent] = useState(null)
 
-  // No cleanup: closing would fire "close" and, under StrictMode's double
-  // effects, unmount the modal right after it opens. Removing the dialog
-  // from the page is enough.
-  useEffect(() => {
-    const dialog = dialogRef.current
-    if (!dialog.open) dialog.showModal()
-  }, [])
-
-  // Every way out closes the <dialog> first (Escape does so natively):
-  // that's what hands focus back to the button that opened it. Its "close"
-  // event then tells the parent to unmount it.
-  const close = () => dialogRef.current.close()
-
-  function handleClick(event) {
-    if (event.target === dialogRef.current) close()
-  }
-
   return (
-    // The click handler only catches backdrop clicks; Escape is handled
-    // natively by the dialog.
-    // oxlint-disable-next-line jsx-a11y/click-events-have-key-events, jsx-a11y/no-noninteractive-element-interactions
-    <dialog
-      ref={dialogRef}
-      aria-labelledby={titleId}
-      onClose={onClose}
-      onClick={handleClick}
-      className="m-auto w-full max-w-md rounded-card border-0 bg-surface p-0 text-ink shadow-lg backdrop:bg-ink/50"
-    >
-      <div className="relative p-6">
-        <button
-          type="button"
-          aria-label="Close"
-          onClick={close}
-          className="absolute top-4 right-4 rounded-sm p-1 text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500"
-        >
-          <X aria-hidden="true" className="size-5" strokeWidth={1.5} />
-        </button>
-
-        {sent ? (
+    <Modal onClose={onClose}>
+      {({ close, titleId }) =>
+        sent ? (
           <RequestSent
             nutritionist={nutritionist}
             service={service}
@@ -338,9 +298,9 @@ function AppointmentModal({ nutritionist, service, onClose }) {
             titleId={titleId}
             onSent={setSent}
           />
-        )}
-      </div>
-    </dialog>
+        )
+      }
+    </Modal>
   )
 }
 
