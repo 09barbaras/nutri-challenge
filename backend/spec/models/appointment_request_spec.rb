@@ -108,7 +108,7 @@ RSpec.describe AppointmentRequest, type: :model do
       request_at(slot, service: create(:service)) # another nutritionist's
       alone = request_at(slot + 5.hours)
 
-      counts = AppointmentRequest.overlapping_pending_counts([ request.id, overlapping.id, alone.id ], now:)
+      counts = AppointmentRequest.overlapping_pending_counts([ request, overlapping, alone ], now:)
 
       expect(counts).to eq(request.id => 2, overlapping.id => 2)
     end
@@ -117,7 +117,7 @@ RSpec.describe AppointmentRequest, type: :model do
       request = request_at(now + 15.minutes)
       request_at(now - 30.minutes)
 
-      expect(AppointmentRequest.overlapping_pending_counts([ request.id ], now:)).to eq({})
+      expect(AppointmentRequest.overlapping_pending_counts([ request ], now:)).to eq({})
     end
   end
 

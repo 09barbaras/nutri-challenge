@@ -18,21 +18,17 @@ class AppointmentRequest < ApplicationRecord
   # What a nutritionist still has to answer, soonest first.
   scope :upcoming_pending, -> { answerable.order(:starts_at, :id) }
 
-  # For each of these requests, how many of the nutritionist's other
-  # answerable requests overlap it: the ones Accept would reject. One grouped
-  # query; requests with none are left out of the hash.
-  def self.overlapping_pending_counts(ids, now: Time.current)
-    where(id: ids)
-      .joins(<<~SQL)
-        JOIN appointment_requests others
-          ON others.nutritionist_id = appointment_requests.nutritionist_id
-         AND others.id <> appointment_requests.id
-         AND others.starts_at < appointment_requests.ends_at
-         AND others.ends_at > appointment_requests.starts_at
-      SQL
-      .where("others.status = 'pending' AND others.starts_at > ?", now)
-      .group(:id)
-      .count
+  # For each of these requests, how many requests accepting it would reject
+  # (see #overlapping_answerable). One query: each request's set, tagged with
+  # its id, joined with UNION ALL and grouped. Requests with none are left
+  # out of the hash.
+  def self.overlapping_pending_counts(requests, now: Time.current)
+    return {} if requests.empty?
+
+    tagged = requests.map do |request|
+      request.overlapping_answerable(now).select(sanitize_sql([ "? AS request_id", request.id ])).to_sql
+    end
+    unscoped.from("(#{tagged.join(' UNION ALL ')}) AS tagged").group(:request_id).count
   end
 
   # Rejects the answerable requests in this scope and returns their ids.
@@ -43,9 +39,15 @@ class AppointmentRequest < ApplicationRecord
   def self.reject_pending(now: Time.current)
     transaction do
       ids = answerable(now).order(:id).lock.ids
-      where(id: ids).update_all(status: "rejected", answered_at: now, updated_at: now)
+      where(id: ids).update_all(status: :rejected, answered_at: now, updated_at: now)
       ids
     end
+  end
+
+  # The nutritionist's other answerable requests that overlap this one:
+  # what Accept rejects, and what the list's warning counts.
+  def overlapping_answerable(now = Time.current)
+    self.class.answerable(now).where(nutritionist_id:).where.not(id:).overlapping(starts_at, ends_at)
   end
 
   validates :starts_at, :ends_at, presence: true

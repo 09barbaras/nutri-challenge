@@ -21,7 +21,7 @@ module Api
         def index
           requests = AppointmentRequest.where(nutritionist: current_nutritionist).upcoming_pending.includes(:patient, :service)
           pagy, page = pagy(requests, limit: PER_PAGE)
-          overlapping_pending_counts = AppointmentRequest.overlapping_pending_counts(page.map(&:id))
+          overlapping_pending_counts = AppointmentRequest.overlapping_pending_counts(page)
 
           render json: {
             nutritionist: current_nutritionist.slice(:id, :name),

@@ -10,32 +10,22 @@ module AppointmentRequests
   # answers at once only one wins. The exclusion constraint is the last
   # guard: if the time overlaps an accepted request, nothing changes.
   #
-  # Errors in the API's order: :not_found (missing or another nutritionist's)
-  # → :conflict (already answered or cancelled) → :expired → :taken.
-  class Accept
+  # Errors in the API's order: :not_found → :conflict → :expired (see
+  # Answer) → :taken.
+  class Accept < Answer
     Result = Data.define(:appointment_request, :auto_rejected_ids, :error) do
       def success? = error.nil?
     end
 
-    def self.call(nutritionist:, id:, now: Time.current)
-      new(nutritionist, id, now).call
-    end
-
-    def initialize(nutritionist, id, now)
-      @nutritionist = nutritionist
-      @request = AppointmentRequest.find_by(id:)
-      @now = now
-    end
-
     def call
-      return failure(:not_found) unless @request&.nutritionist_id == @nutritionist.id
+      return failure(:not_found) unless own_request?
 
       ActiveRecord::Base.transaction do
         @nutritionist.lock!
         raise ActiveRecord::Rollback unless accept
 
-        success(@request.reload, reject_overlapping)
-      end || failure(@request.reload.pending? ? :expired : :conflict)
+        success(@request.reload, @request.overlapping_answerable(@now).reject_pending(now: @now))
+      end || failure(unanswerable_error)
     rescue ActiveRecord::ExclusionViolation
       failure(:taken)
     end
@@ -44,20 +34,11 @@ module AppointmentRequests
 
     def accept
       AppointmentRequest.where(id: @request).answerable(@now)
-                        .update_all(status: "accepted", answered_at: @now, updated_at: @now)
+                        .update_all(status: :accepted, answered_at: @now, updated_at: @now)
                         .positive?
     end
 
-    def reject_overlapping
-      AppointmentRequest.where(nutritionist_id: @nutritionist.id)
-                        .where.not(id: @request)
-                        .overlapping(@request.starts_at, @request.ends_at)
-                        .reject_pending(now: @now)
-    end
-
-    def success(request, auto_rejected_ids)
-      Result.new(appointment_request: request, auto_rejected_ids:, error: nil)
-    end
+    def success(request, auto_rejected_ids) = Result.new(appointment_request: request, auto_rejected_ids:, error: nil)
 
     def failure(error) = Result.new(appointment_request: nil, auto_rejected_ids: [], error:)
   end
