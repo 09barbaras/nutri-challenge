@@ -16,6 +16,7 @@ RSpec.describe AppointmentRequests::Reject do
 
     expect(result).to be_success
     expect(result.appointment_request).to eq(request)
+    expect(result.auto_rejected_ids).to eq([])
     expect(request.reload).to be_rejected
     expect(request.answered_at).to eq(now)
   end
