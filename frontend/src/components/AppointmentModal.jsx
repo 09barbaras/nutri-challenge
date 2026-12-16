@@ -1,65 +1,16 @@
 import { useId, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
-import { ValidationError, createAppointmentRequest } from '../api/client.js'
+import { createAppointmentRequest } from '../api/client.js'
+import formErrors from '../utils/formErrors'
 import formatPrice from '../utils/formatPrice'
 import { formatLisbon, toLisbonIso } from '../utils/lisbonTime'
 import { timeSlots } from '../utils/slots'
 import DateCalendar from './DateCalendar'
+import { Field, FieldError } from './Field'
 import Modal from './Modal'
 
 // A patient asks for an appointment with the service picked on the card,
 // in the app's Modal shell.
-
-const FIELD_LABELS = {
-  'patient.name': 'Name',
-  'patient.email': 'Email',
-  starts_at: 'Date and time',
-}
-
-function generalMessage(error) {
-  if (!error) return null
-  if (!(error instanceof ValidationError)) {
-    // A 409 is a sentence from the API; anything else is unexpected.
-    return error.status === 409
-      ? error.message
-      : 'Something went wrong. Please try again.'
-  }
-  if (error.errors.service_id) return 'This service is no longer available.'
-  return null
-}
-
-// Rails' field messages are lowercase fragments ("must be on a weekday")
-// that need the label in front; one starting with a capital is already a
-// full sentence ("This time is no longer available. …").
-function fullMessage(field, message) {
-  const isSentence = message[0] !== message[0].toLowerCase()
-  return isSentence ? message : `${FIELD_LABELS[field]} ${message}`
-}
-
-function FieldError({ id, field, errors }) {
-  const messages = errors[field]
-  if (!messages?.length) return null
-
-  return (
-    <p id={id} className="mt-1 text-xs text-red-700">
-      {messages.map((message) => fullMessage(field, message)).join('. ')}
-    </p>
-  )
-}
-
-// The error sits outside the <label> so it doesn't become part of the
-// field's name; aria-describedby links it instead.
-function Field({ label, error, children }) {
-  return (
-    <div>
-      <label className="block text-xs text-ink">
-        <span className="mb-1 block font-semibold">{label}</span>
-        {children}
-      </label>
-      {error}
-    </div>
-  )
-}
 
 const inputClass =
   'h-11 w-full rounded-card border border-border bg-surface px-3 text-sm text-ink placeholder:text-placeholder focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500 aria-invalid:border-red-700'
@@ -105,9 +56,7 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
     mutationFn: createAppointmentRequest,
     onSuccess: onSent,
   })
-  const errors =
-    mutation.error instanceof ValidationError ? mutation.error.errors : {}
-  const general = generalMessage(mutation.error)
+  const { fields: errors, general } = formErrors(mutation.error)
 
   const set = (field) => (event) =>
     setValues((current) => ({ ...current, [field]: event.target.value }))
@@ -158,9 +107,7 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
       <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
         <Field
           label="Name"
-          error={
-            <FieldError id={ids.name} field="patient.name" errors={errors} />
-          }
+          error={<FieldError id={ids.name} message={errors['patient.name']} />}
         >
           <input
             type="text"
@@ -178,7 +125,7 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
         <Field
           label="Email"
           error={
-            <FieldError id={ids.email} field="patient.email" errors={errors} />
+            <FieldError id={ids.email} message={errors['patient.email']} />
           }
         >
           <input
@@ -220,7 +167,7 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
               </select>
             </Field>
           </div>
-          <FieldError id={ids.startsAt} field="starts_at" errors={errors} />
+          <FieldError id={ids.startsAt} message={errors.starts_at} />
         </div>
 
         {general && (
