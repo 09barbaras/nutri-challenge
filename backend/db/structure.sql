@@ -445,6 +445,13 @@ CREATE UNIQUE INDEX index_patients_on_email ON public.patients USING btree (emai
 
 
 --
+-- Name: index_services_on_id_and_nutritionist_id; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE UNIQUE INDEX index_services_on_id_and_nutritionist_id ON public.services USING btree (id, nutritionist_id);
+
+
+--
 -- Name: index_services_on_location_id; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -463,6 +470,14 @@ CREATE UNIQUE INDEX index_services_on_nutritionist_id_and_name ON public.service
 --
 
 CREATE INDEX index_services_on_unaccent_name_trgm ON public.services USING gin (public.immutable_unaccent((name)::text) public.gin_trgm_ops);
+
+
+--
+-- Name: appointment_requests appointment_requests_service_matches_nutritionist; Type: FK CONSTRAINT; Schema: public; Owner: -
+--
+
+ALTER TABLE ONLY public.appointment_requests
+    ADD CONSTRAINT appointment_requests_service_matches_nutritionist FOREIGN KEY (service_id, nutritionist_id) REFERENCES public.services(id, nutritionist_id);
 
 
 --
@@ -512,6 +527,7 @@ ALTER TABLE ONLY public.services
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261216110000'),
 ('20261216100000'),
 ('20261215140000'),
 ('20261215100457'),
