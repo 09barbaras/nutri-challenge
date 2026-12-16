@@ -76,14 +76,14 @@ RSpec.describe "The signed-in nutritionist's appointment requests", type: :reque
         schema "$ref" => "#/components/schemas/error"
         let(:"X-Nutritionist-Id") { nil }
 
-        run_test! { expect(response.parsed_body).to eq("error" => "Pick a nutritionist first") }
+        run_test! { expect(response.parsed_body).to eq("error" => "Unauthorized") }
       end
 
       response "401", "Unknown nutritionist" do
         schema "$ref" => "#/components/schemas/error"
         let(:"X-Nutritionist-Id") { 0 }
 
-        run_test! { expect(response.parsed_body).to eq("error" => "Pick a nutritionist first") }
+        run_test! { expect(response.parsed_body).to eq("error" => "Unauthorized") }
       end
     end
   end
@@ -126,7 +126,7 @@ RSpec.describe "The signed-in nutritionist's appointment requests", type: :reque
         let(:"X-Nutritionist-Id") { nil }
 
         run_test! do
-          expect(response.parsed_body).to eq("error" => "Pick a nutritionist first")
+          expect(response.parsed_body).to eq("error" => "Unauthorized")
           expect(appointment_request.reload).to be_pending
         end
       end

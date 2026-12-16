@@ -17,6 +17,6 @@ module CurrentNutritionist
 
   def require_current_nutritionist
     @current_nutritionist = Nutritionist.find_by(id: request.headers[HEADER])
-    render json: { error: "Pick a nutritionist first" }, status: :unauthorized unless current_nutritionist
+    render json: { error: "Unauthorized" }, status: :unauthorized unless current_nutritionist
   end
 end

@@ -189,14 +189,19 @@ describe('NutritionistRequestsPage', () => {
     expect(within(loading).getAllByTestId('request-skeleton')).toHaveLength(3)
   })
 
-  it('says the nutritionist was not found and offers the picker', async () => {
+  it('asks to log in, by impersonating a nutritionist, when the API says unauthorized', async () => {
     renderPage('/nutritionists/99/requests')
 
     expect(
-      await screen.findByRole('heading', { name: 'Nutritionist not found' }),
+      await screen.findByRole('heading', { name: 'Log in to manage requests' }),
     ).toBeInTheDocument()
     expect(
-      screen.getByRole('link', { name: 'Choose a nutritionist' }),
+      screen.getByText(
+        'There is no real login here: pick a nutritionist to act as.',
+      ),
+    ).toBeInTheDocument()
+    expect(
+      screen.getByRole('link', { name: 'Impersonate a nutritionist' }),
     ).toHaveAttribute('href', '/nutritionists')
   })
 
@@ -276,6 +281,47 @@ describe('NutritionistRequestsPage', () => {
         expect(screen.queryByText(first.patient.name)).not.toBeInTheDocument(),
       )
       expect(screen.getByText(second.patient.name)).toBeInTheDocument()
+    })
+
+    it('goes back a page after answering the only card on the last page', async () => {
+      // Four requests, 3 per page: the fourth is alone on page 2.
+      let requests = [
+        first,
+        second,
+        { ...first, id: 13 },
+        { ...second, id: 14 },
+      ]
+      server.use(
+        http.get(url, ({ request }) => {
+          const page = Number(
+            new URL(request.url).searchParams.get('page') ?? 1,
+          )
+          const pages = Math.ceil(requests.length / 3)
+          return HttpResponse.json({
+            ...nutritionistRequests,
+            appointment_requests: requests.slice((page - 1) * 3, page * 3),
+            meta: { page, pages, count: requests.length, series: [] },
+          })
+        }),
+        http.patch(rejectUrl, ({ params }) => {
+          const rejected = requests.find(({ id }) => String(id) === params.id)
+          requests = requests.filter((request) => request !== rejected)
+          return HttpResponse.json({ appointment_request: rejected })
+        }),
+      )
+      renderPage('/nutritionists/1/requests?page=2')
+
+      fireEvent.click(
+        await screen.findByRole('button', { name: 'Answer request' }),
+      )
+      fireEvent.click(screen.getByRole('button', { name: 'Reject' }))
+
+      await waitFor(() =>
+        expect(screen.getByTestId('url-search')).toBeEmptyDOMElement(),
+      )
+      expect(
+        await screen.findAllByRole('button', { name: 'Answer request' }),
+      ).toHaveLength(3)
     })
 
     it('keeps the modal open with the reason and refreshes the list when it fails', async () => {

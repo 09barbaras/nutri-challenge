@@ -88,18 +88,21 @@ function Requests({ query, onAnswer }) {
   )
 }
 
-// The API doesn't know this nutritionist (401: as if signed in as no one),
-// so send them back to the picker.
-function NutritionistNotFound() {
+// The API answered 401: as if no one were logged in (the id in the URL is
+// no nutritionist). Logging in here means impersonating one on the picker.
+function LogIn() {
   return (
     <div className="mx-auto max-w-page px-4 py-6">
       <div className="flex flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-card">
-        <h1 className="text-xl font-semibold">Nutritionist not found</h1>
+        <h1 className="text-xl font-semibold">Log in to manage requests</h1>
+        <p className="text-sm text-ink-muted">
+          There is no real login here: pick a nutritionist to act as.
+        </p>
         <Link
           to="/nutritionists"
           className="flex h-8 items-center rounded-card bg-accent-500 px-6 text-sm text-white"
         >
-          Choose a nutritionist
+          Impersonate a nutritionist
         </Link>
       </div>
     </div>
@@ -136,7 +139,7 @@ function NutritionistRequestsPage() {
     refresh()
   }
 
-  if (error?.status === 401) return <NutritionistNotFound />
+  if (error?.status === 401) return <LogIn />
 
   const meta = data?.meta
   const previous = meta && meta.page > 1 ? meta.page - 1 : null
