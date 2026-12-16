@@ -2,11 +2,26 @@ import { queryString, withPage } from '../utils/pageParam'
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
+// A 422 from the API: `errors` maps each field to its messages
+// (patient ones as "patient.name"), so a form can show them inline.
+export class ValidationError extends Error {
+  constructor(errors) {
+    super('Validation failed')
+    this.name = 'ValidationError'
+    this.status = 422
+    this.errors = errors
+  }
+}
+
 // A failed response as an error: `status` lets a page tell "not found"
 // (404) or "who are you?" (401) from a failure, and the message is the
-// API's own ({ error }) when it sent one.
+// API's own ({ error }) when it sent one. A 422 with field errors is a
+// ValidationError.
 async function failure(method, path, response) {
   const body = await response.json().catch(() => null)
+  if (response.status === 422 && body?.errors) {
+    return new ValidationError(body.errors)
+  }
   return Object.assign(
     new Error(
       body?.error ?? `${method} ${path} failed with ${response.status}`,
@@ -15,12 +30,17 @@ async function failure(method, path, response) {
   )
 }
 
-// A JSON request with no body; returns the parsed body or throws (see
-// failure).
-async function apiRequest(method, path, { headers = {} } = {}) {
+// A JSON request, with an optional JSON body; returns the parsed body or
+// throws (see failure).
+async function apiRequest(method, path, { headers = {}, body } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     method,
-    headers: { Accept: 'application/json', ...headers },
+    headers: {
+      Accept: 'application/json',
+      ...(body !== undefined && { 'Content-Type': 'application/json' }),
+      ...headers,
+    },
+    body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) throw await failure(method, path, response)
   return response.json()
@@ -29,6 +49,8 @@ async function apiRequest(method, path, { headers = {} } = {}) {
 export const apiGet = (path, options) => apiRequest('GET', path, options)
 
 export const apiPatch = (path, options) => apiRequest('PATCH', path, options)
+
+export const apiPost = (path, body) => apiRequest('POST', path, { body })
 
 // Returns the whole body ({ nutritionists, meta }); origin joins it later.
 // A blank q is left out, which lists everyone; so is page 1.
@@ -89,33 +111,9 @@ export async function acceptAppointmentRequest(nutritionistId, id) {
   return { appointmentRequest, autoRejectedIds }
 }
 
-// A 422 from the API: `errors` maps each field to its messages
-// (patient ones as "patient.name"), so a form can show them inline.
-export class ValidationError extends Error {
-  constructor(errors) {
-    super('Validation failed')
-    this.name = 'ValidationError'
-    this.errors = errors
-  }
-}
-
-export async function apiPost(path, body) {
-  const response = await fetch(`${API_URL}${path}`, {
-    method: 'POST',
-    headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  })
-  if (response.status === 422) {
-    const { errors } = await response.json()
-    throw new ValidationError(errors)
-  }
-  if (!response.ok) {
-    throw new Error(`POST ${path} failed with ${response.status}`)
-  }
-  return response.json()
-}
-
-// Returns the created request; throws ValidationError on a 422.
+// Returns the created request. Throws a ValidationError on a 422, and
+// with the API's message on a 409 (another request for this email at the
+// same time).
 export async function createAppointmentRequest({
   serviceId,
   startsAt,
