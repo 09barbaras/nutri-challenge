@@ -74,7 +74,10 @@ RSpec.describe NutritionistSearch do
 
     # Fresh nutritionists, so the ones above (at the factory's Braga
     # point) don't get in the way.
-    before { Nutritionist.destroy_all }
+    before do
+      Service.delete_all
+      Nutritionist.delete_all
+    end
 
     def nutritionist(name, *services)
       create(:nutritionist, name:).tap do |n|

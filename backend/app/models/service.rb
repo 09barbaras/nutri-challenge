@@ -1,6 +1,7 @@
 class Service < ApplicationRecord
   belongs_to :nutritionist
   belongs_to :location
+  has_many :appointment_requests, dependent: :restrict_with_error
 
   validates :name, :currency, presence: true
   validates :name, uniqueness: { scope: :nutritionist_id }
