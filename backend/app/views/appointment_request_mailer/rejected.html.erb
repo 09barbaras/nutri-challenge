@@ -1,0 +1,4 @@
+<p style="margin: 0 0 16px;">Hi <%= @patient.name %>,</p>
+<p style="margin: 0;">Dr. <%= @nutritionist.name %> declined your appointment request.</p>
+<%= render "details" %>
+<p style="margin: 0;">You can request another time at <%= link_to @rebook_url, @rebook_url, style: "color: #2f8f69;" %></p>

@@ -2,10 +2,10 @@
 
 # Lets the React app (a different origin: its own host/port) read API
 # responses in the browser. Only /api/* is opened up, and only to
-# FRONTEND_ORIGIN. Read more: https://github.com/cyu/rack-cors
+# config.x.frontend_origin (FRONTEND_ORIGIN). Read more: https://github.com/cyu/rack-cors
 Rails.application.config.middleware.insert_before 0, Rack::Cors do
   allow do
-    origins ENV.fetch("FRONTEND_ORIGIN", "http://localhost:5173")
+    origins Rails.configuration.x.frontend_origin
 
     resource "/api/*",
       headers: :any,

@@ -1,0 +1,11 @@
+<table role="presentation" cellpadding="0" cellspacing="0" style="margin: 16px 0; padding: 16px; width: 100%; background: #f3faf7; border-radius: 8px;">
+  <tr><td style="padding: 16px;">
+    <p style="margin: 0 0 8px; font-weight: 600;"><%= @service.name %></p>
+    <p style="margin: 0;"><%= appointment_date(@appointment_request.starts_at) %></p>
+    <p style="margin: 0 0 8px;"><%= appointment_times(@appointment_request.starts_at, @appointment_request.ends_at) %></p>
+    <% if @location.name.present? %>
+      <p style="margin: 0;"><%= @location.name %></p>
+    <% end %>
+    <p style="margin: 0;"><%= @location.address %>, <%= @location.city %></p>
+  </td></tr>
+</table>

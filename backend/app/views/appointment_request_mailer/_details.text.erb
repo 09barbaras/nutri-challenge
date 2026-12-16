@@ -1,0 +1,5 @@
+<%= @service.name %>
+<%= appointment_date(@appointment_request.starts_at) %>
+<%= appointment_times(@appointment_request.starts_at, @appointment_request.ends_at) %>
+<% if @location.name.present? %><%= @location.name %>
+<% end %><%= @location.address %>, <%= @location.city %>
