@@ -26,9 +26,11 @@ class AppointmentRequest < ApplicationRecord
     return {} if requests.empty?
 
     tagged = requests.map do |request|
-      request.overlapping_answerable(now).select(sanitize_sql([ "? AS request_id", request.id ])).to_sql
+      request_id = Arel::Nodes::As.new(Arel::Nodes.build_quoted(request.id), Arel.sql("request_id"))
+      request.overlapping_answerable(now).select(request_id).arel
     end
-    unscoped.from("(#{tagged.join(' UNION ALL ')}) AS tagged").group(:request_id).count
+    union = tagged.reduce { |all, one| Arel::Nodes::UnionAll.new(all, one) }
+    unscoped.from(Arel::Nodes::TableAlias.new(Arel::Nodes::Grouping.new(union), "tagged")).group(:request_id).count
   end
 
   # Rejects the answerable requests in this scope and returns their ids.
