@@ -120,10 +120,11 @@ modal, the answer modal and the search band look the same as before.
 | 7.4 | (D) Mobile header: the professional link no longer wraps beside the logo | `frontend/src/components/Header.jsx` |
 | 7.5 | (E) Mobile requests panel: the arrow buttons sit under the title instead of squeezing it | `frontend/src/pages/NutritionistRequestsPage.jsx` |
 | 7.6 | (F) Service dropdown: the chevron sits at the same distance on every card | `frontend/src/components/ServiceSelect.jsx` |
+| 7.7 | (Added after the grilling) The tab says "Nutri" and the favicon is the header's white heart on the brand green, not Vite's default | `frontend/index.html`, `frontend/public/favicon.svg` |
 
 **Check it yourself:** `http://localhost:5173` and
 `/nutritionists/:id/requests` at 1280px and 375px; screenshots before and
-after in the PR.
+after in the PR; the tab shows the green heart and "Nutri".
 
 ## F4.8 — E2E
 
