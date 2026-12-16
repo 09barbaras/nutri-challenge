@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { getAppointmentRequests } from '../api/client.js'
 import AnswerRequestModal from '../components/AnswerRequestModal'
+import Button from '../components/Button'
 import ComingSoonButton from '../components/ComingSoonButton'
 import { LoadError } from '../components/Message'
 import RequestCard, { RequestCardSkeleton } from '../components/RequestCard'
@@ -98,12 +99,9 @@ function LogIn() {
         <p className="text-sm text-ink-muted">
           There is no real login here: pick a nutritionist to act as.
         </p>
-        <Link
-          to="/nutritionists"
-          className="flex h-8 items-center rounded-card bg-accent-500 px-6 text-sm text-white"
-        >
+        <Button as={Link} to="/nutritionists" size="sm" className="px-6">
           Impersonate a nutritionist
-        </Link>
+        </Button>
       </div>
     </div>
   )

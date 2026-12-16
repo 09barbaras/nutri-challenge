@@ -1,10 +1,7 @@
 require "rails_helper"
 
-# Real commits are needed for threads to see each other's rows, so this
-# file runs outside the per-example transaction and cleans up after itself.
-RSpec.describe AppointmentRequests::Accept, "under concurrency" do
-  self.use_transactional_tests = false
-
+# Threads see each other's rows through real commits (see Concurrency).
+RSpec.describe AppointmentRequests::Accept, "under concurrency", :concurrency do
   # Tuesday 15 December 2026, 10:00 in Lisbon; the slot is the next morning.
   let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
   let(:slot) { now + 1.day }
@@ -12,49 +9,12 @@ RSpec.describe AppointmentRequests::Accept, "under concurrency" do
   let(:nutritionist) { service.nutritionist }
   let!(:request) { request_at(slot) }
 
-  after do
-    ActiveRecord::Base.connection.truncate_tables(
-      "appointment_requests", "patients", "services", "nutritionists", "locations"
-    )
-  end
-
   def request_at(starts_at)
     create(:appointment_request, service:, starts_at:, ends_at: starts_at + 1.hour)
   end
 
   def accept(target = request)
     described_class.call(nutritionist:, id: target.id, now:)
-  end
-
-  # Runs `first` until it has executed SQL matching `after`, then runs
-  # `second` in that gap. `first` waits for `second` at most 1 s, so when
-  # `second` blocks on a lock `first` holds, `first` goes on, commits and
-  # lets `second` through. Fails if `first` never runs matching SQL.
-  # Returns both results.
-  def run_with_first_paused(after:, first:, second:)
-    paused = Concurrent::CountDownLatch.new(1)
-    second_done = Concurrent::CountDownLatch.new(1)
-    pause = lambda do |*, payload|
-      next unless Thread.current[:pause_after] && payload[:sql].match?(after)
-
-      Thread.current[:pause_after] = false
-      paused.count_down
-      second_done.wait(1)
-    end
-    on_connection = ->(work) { ActiveRecord::Base.connection_pool.with_connection { work.call } }
-
-    ActiveSupport::Notifications.subscribed(pause, "sql.active_record") do
-      first_thread = Thread.new do
-        Thread.current[:pause_after] = true
-        on_connection.call(first)
-      end
-      second_thread = Thread.new do
-        raise "first never ran SQL matching #{after.inspect}" unless paused.wait(2)
-
-        on_connection.call(second).tap { second_done.count_down }
-      end
-      [ first_thread.value, second_thread.value ]
-    end
   end
 
   NUTRITIONIST_LOCKED = /\ASELECT "nutritionists".* FOR UPDATE\z/

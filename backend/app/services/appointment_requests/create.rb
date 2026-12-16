@@ -100,10 +100,17 @@ module AppointmentRequests
       @errors[:service_id] << "does not exist" if @service.nil?
     end
 
+    # "Email has already been taken" is skipped: another submit with this
+    # email may save the patient after find_patient looked. lock_patient
+    # waits for it and reuses that patient instead.
     def check_patient(patient)
       return if patient.valid?
 
-      patient.errors.each { |error| @errors[:"patient.#{error.attribute}"] << error.message }
+      patient.errors.each do |error|
+        next if error.type == :taken
+
+        @errors[:"patient.#{error.attribute}"] << error.message
+      end
     end
 
     def check_slot(starts_at)

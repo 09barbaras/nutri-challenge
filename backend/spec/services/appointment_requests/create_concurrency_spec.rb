@@ -1,19 +1,10 @@
 require "rails_helper"
 
-# Real commits are needed for threads to see each other's rows, so this file
-# runs outside the per-example transaction and cleans up after itself.
-RSpec.describe AppointmentRequests::Create, "under concurrency" do
-  self.use_transactional_tests = false
-
+# Threads see each other's rows through real commits (see Concurrency).
+RSpec.describe AppointmentRequests::Create, "under concurrency", :concurrency do
   # Tuesday 15 December 2026, 10:00 in Lisbon.
   let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
   let!(:service) { create(:service, duration_minutes: 45) }
-
-  after do
-    ActiveRecord::Base.connection.truncate_tables(
-      "appointment_requests", "patients", "services", "nutritionists", "locations"
-    )
-  end
 
   # Starts every call at the same moment, each on its own connection, and
   # returns the results (or the errors raised) in order.
@@ -21,19 +12,41 @@ RSpec.describe AppointmentRequests::Create, "under concurrency" do
     start = Concurrent::CountDownLatch.new(1)
     threads = emails.map do |email|
       Thread.new do
-        ActiveRecord::Base.connection_pool.with_connection do
+        on_own_connection(lambda {
           start.wait
-          described_class.call(
-            service_id: service.id, starts_at: "2026-12-16T10:30:00+00:00",
-            patient: { name: "Ana Silva", email: }, now:
-          )
-        rescue StandardError => e
-          e
-        end
+          create_request(email)
+        })
+      rescue StandardError => e
+        e
       end
     end
     start.count_down
     threads.map(&:value)
+  end
+
+  def create_request(email)
+    described_class.call(
+      service_id: service.id, starts_at: "2026-12-16T10:30:00+00:00",
+      patient: { name: "Ana Silva", email: }, now:
+    )
+  end
+
+  PATIENT_LOOKED_UP = /\ASELECT "patients"\.\* FROM "patients" WHERE "patients"\."email"/
+
+  # A was the first to look the patient up and found none; B saves them
+  # before A goes on. A must then wait for B and reuse the patient, not
+  # report the email as taken.
+  it "reuses a patient saved by a submit that finished in between" do
+    first, second = run_with_first_paused(
+      after: PATIENT_LOOKED_UP,
+      first: -> { create_request("ana@example.com") },
+      second: -> { create_request("ana@example.com") }
+    )
+
+    expect(second).to be_success
+    expect(first.errors).to eq({})
+    expect(Patient.count).to eq(1)
+    expect(AppointmentRequest.pending.count).to eq(1)
   end
 
   it "leaves one pending request when the same patient submits several at once" do

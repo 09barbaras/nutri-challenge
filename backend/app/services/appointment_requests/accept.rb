@@ -13,10 +13,6 @@ module AppointmentRequests
   # Errors in the API's order: :not_found → :conflict → :expired (see
   # Answer) → :taken.
   class Accept < Answer
-    Result = Data.define(:appointment_request, :auto_rejected_ids, :error) do
-      def success? = error.nil?
-    end
-
     def call
       return failure(:not_found) unless own_request?
 
@@ -24,7 +20,8 @@ module AppointmentRequests
         @nutritionist.lock!
         raise ActiveRecord::Rollback if AppointmentRequest.where(id: @request).accept_pending(now: @now).empty?
 
-        success(@request.reload, @request.overlapping_answerable(@now).reject_pending(now: @now))
+        auto_rejected_ids = @request.overlapping_answerable(@now).reject_pending(now: @now)
+        success(@request.reload, auto_rejected_ids:)
       end
       return failure(unanswerable_error) unless result
 
@@ -34,11 +31,5 @@ module AppointmentRequests
     rescue ActiveRecord::ExclusionViolation
       failure(:taken)
     end
-
-    private
-
-    def success(request, auto_rejected_ids) = Result.new(appointment_request: request, auto_rejected_ids:, error: nil)
-
-    def failure(error) = Result.new(appointment_request: nil, auto_rejected_ids: [], error:)
   end
 end

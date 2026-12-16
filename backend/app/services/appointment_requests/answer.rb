@@ -6,6 +6,12 @@ module AppointmentRequests
   # pending means it has started (:expired), anything else means it was
   # already answered or cancelled (:conflict).
   class Answer
+    # What Accept and Reject return. auto_rejected_ids is only filled by
+    # Accept (the overlapping requests it rejected); Reject leaves it empty.
+    Result = Data.define(:appointment_request, :auto_rejected_ids, :error) do
+      def success? = error.nil?
+    end
+
     def self.call(nutritionist:, id:, now: Time.current)
       new(nutritionist, id, now).call
     end
@@ -17,6 +23,10 @@ module AppointmentRequests
     end
 
     private
+
+    def success(request, auto_rejected_ids: []) = Result.new(appointment_request: request, auto_rejected_ids:, error: nil)
+
+    def failure(error) = Result.new(appointment_request: nil, auto_rejected_ids: [], error:)
 
     def own_request? = @request&.nutritionist_id == @nutritionist.id
 
