@@ -69,12 +69,11 @@ module AppointmentRequests
       Patient.find_or_initialize_by(email:).tap { |patient| patient.update!(name:) }
     end
 
-    # Overlaps an accepted request of this nutritionist; ranges are half-open,
-    # so back-to-back appointments don't overlap.
+    # Overlaps an accepted request of this nutritionist.
     def taken?(starts_at, ends_at)
       AppointmentRequest.accepted
                         .where(nutritionist_id: @service.nutritionist_id)
-                        .where("starts_at < ? AND ends_at > ?", ends_at, starts_at)
+                        .overlapping(starts_at, ends_at)
                         .exists?
     end
 

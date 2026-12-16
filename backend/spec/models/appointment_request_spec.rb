@@ -67,6 +67,28 @@ RSpec.describe AppointmentRequest, type: :model do
     end
   end
 
+  describe ".overlapping" do
+    let(:starts_at) { Time.zone.local(2026, 12, 21, 10, 0) }
+    let(:service) { create(:service) }
+
+    def request_from(from, to)
+      create(:appointment_request, service:, starts_at: starts_at + from.minutes, ends_at: starts_at + to.minutes)
+    end
+
+    it "returns the requests whose time overlaps the range, not the back-to-back ones" do
+      inside = request_from(15, 45)
+      straddling = request_from(-30, 30)
+      covering = request_from(-30, 90)
+      before = request_from(-60, 0)
+      after = request_from(60, 120)
+
+      result = AppointmentRequest.overlapping(starts_at, starts_at + 1.hour)
+
+      expect(result).to contain_exactly(inside, straddling, covering)
+      expect(result).not_to include(before, after)
+    end
+  end
+
   describe ".reject_pending" do
     let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
     let(:service) { create(:service) }
