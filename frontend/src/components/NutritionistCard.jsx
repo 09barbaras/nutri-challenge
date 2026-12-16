@@ -6,9 +6,10 @@ import ComingSoonButton from './ComingSoonButton'
 import Avatar from './Avatar'
 import ServiceSelect from './ServiceSelect'
 
-// A search result, sized like mockup 1 at ~1000px: identity and buttons
-// on top, the selected service's location, name and price below (the
-// first service until the patient picks another).
+// A search result in three columns: who (avatar, name, title), where
+// (the selected service's location) and what (service, price and the
+// buttons). The first service shows until the patient picks another. On
+// mobile the columns stack, so the buttons end the card.
 
 // One labelled row of the service details. The label is for screen
 // readers; sighted users get the icon.
@@ -46,26 +47,17 @@ function LocationLines({ location }) {
   )
 }
 
-function ServiceDetails({ services, service, onSelect }) {
+function Service({ services, service, onSelect }) {
   return (
-    // Mobile: one column. md+: location on the left spanning two rows,
-    // service and price stacked on the right, like the mockup.
-    <dl className="grid content-start gap-x-4 gap-y-2 text-xs md:grid-cols-2 md:grid-rows-[auto_1fr] md:pl-24">
-      <Detail
-        label="Location"
-        icon={MapPin}
-        className="mb-2 md:row-span-2 md:mb-0"
-      >
-        <LocationLines location={service.location} />
-      </Detail>
-      <Detail label="Service" icon={Briefcase} className="md:self-start">
+    <dl className="flex flex-col gap-2 text-xs">
+      <Detail label="Service" icon={Briefcase}>
         <ServiceSelect
           services={services}
           value={service.id}
           onChange={onSelect}
         />
       </Detail>
-      <Detail label="Price" icon={Banknote} className="md:self-start">
+      <Detail label="Price" icon={Banknote}>
         <span className="text-ink">
           {formatPrice(service.price_cents, service.currency)}
         </span>
@@ -88,43 +80,51 @@ function NutritionistCard({ nutritionist }) {
   const [scheduling, setScheduling] = useState(false)
 
   return (
-    <article className="flex flex-col gap-6 rounded-card bg-surface p-6 shadow-card md:px-8">
-      <div className="flex flex-col gap-4 md:flex-row md:items-start">
-        <div className="flex flex-1 items-center gap-6">
-          <Avatar name={name} url={avatarUrl} />
-          <div>
-            <h2 className="text-xl text-brand-text">{name}</h2>
-            <p className="text-[13px] text-ink-muted">
-              {title} • {licenseNumber}
-            </p>
-          </div>
+    <article className="grid gap-6 rounded-card bg-surface p-6 shadow-card md:grid-cols-[minmax(0,1fr)_minmax(0,1fr)_14.125rem] md:gap-8 md:px-8">
+      <div className="flex items-center gap-6 md:items-start">
+        <Avatar name={name} url={avatarUrl} />
+        <div className="min-w-0">
+          <h2 className="text-xl text-brand-text">{name}</h2>
+          <p className="text-[13px] text-ink-muted">
+            {title} • {licenseNumber}
+          </p>
         </div>
+      </div>
 
+      {/* Always rendered, so the third column stays the third. */}
+      <dl className="text-xs">
+        {selected && (
+          <Detail label="Location" icon={MapPin}>
+            <LocationLines location={selected.location} />
+          </Detail>
+        )}
+      </dl>
+
+      <div className="flex flex-col gap-6">
+        {selected && (
+          <Service
+            services={services}
+            service={selected}
+            onSelect={setSelectedId}
+          />
+        )}
         <div className="flex flex-col gap-2">
           <button
             type="button"
             disabled={!selected}
             onClick={() => setScheduling(true)}
-            className="h-8 w-full rounded-card bg-accent-tint px-4 text-xs text-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 disabled:cursor-not-allowed disabled:opacity-60 md:w-56.5"
+            className="h-8 w-full rounded-card bg-accent-tint px-4 text-xs text-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 disabled:cursor-not-allowed disabled:opacity-60"
           >
             Schedule appointment
           </button>
           <ComingSoonButton
-            className="block w-full md:w-56.5"
+            className="block w-full"
             buttonClassName="h-8 w-full rounded-card bg-brand-tint px-4 text-xs text-brand-text"
           >
             Personal page
           </ComingSoonButton>
         </div>
       </div>
-
-      {selected && (
-        <ServiceDetails
-          services={services}
-          service={selected}
-          onSelect={setSelectedId}
-        />
-      )}
 
       {scheduling && (
         <AppointmentModal
