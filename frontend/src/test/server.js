@@ -94,6 +94,25 @@ export const nutritionistRequests = {
   meta: onePage(2),
 }
 
+// Nutritionist 1 answers (`action`: reject or accept) one of their
+// requests, and the body adds `extra`; anyone else is unknown.
+function answerHandler(action, extra = {}) {
+  return http.patch(
+    `${API_URL}/api/v1/appointment_requests/:id/${action}`,
+    ({ request, params }) => {
+      if (request.headers.get('X-Nutritionist-Id') !== '1') {
+        return HttpResponse.json({ error: 'Unauthorized' }, { status: 401 })
+      }
+      const answered = nutritionistRequests.appointment_requests.find(
+        ({ id }) => String(id) === params.id,
+      )
+      return answered
+        ? HttpResponse.json({ appointment_request: answered, ...extra })
+        : HttpResponse.json({ error: 'Not found' }, { status: 404 })
+    },
+  )
+}
+
 // Default handlers; a test overrides one with server.use(...).
 export const server = setupServer(
   http.get(`${API_URL}/api/v1/nutritionists`, () =>
@@ -109,37 +128,7 @@ export const server = setupServer(
       ? HttpResponse.json(nutritionistRequests)
       : HttpResponse.json({ error: 'Unauthorized' }, { status: 401 }),
   ),
-  // Nutritionist 1 rejects one of their requests; anyone else is unknown.
-  http.patch(
-    `${API_URL}/api/v1/appointment_requests/:id/reject`,
-    ({ request, params }) => {
-      if (request.headers.get('X-Nutritionist-Id') !== '1') {
-        return HttpResponse.json({ error: 'Unauthorized' }, { status: 401 })
-      }
-      const rejected = nutritionistRequests.appointment_requests.find(
-        ({ id }) => String(id) === params.id,
-      )
-      return rejected
-        ? HttpResponse.json({ appointment_request: rejected })
-        : HttpResponse.json({ error: 'Not found' }, { status: 404 })
-    },
-  ),
-  // Same rules for accepting; nothing overlaps unless a test says so.
-  http.patch(
-    `${API_URL}/api/v1/appointment_requests/:id/accept`,
-    ({ request, params }) => {
-      if (request.headers.get('X-Nutritionist-Id') !== '1') {
-        return HttpResponse.json({ error: 'Unauthorized' }, { status: 401 })
-      }
-      const accepted = nutritionistRequests.appointment_requests.find(
-        ({ id }) => String(id) === params.id,
-      )
-      return accepted
-        ? HttpResponse.json({
-            appointment_request: accepted,
-            auto_rejected_ids: [],
-          })
-        : HttpResponse.json({ error: 'Not found' }, { status: 404 })
-    },
-  ),
+  answerHandler('reject'),
+  // Nothing overlaps unless a test says so.
+  answerHandler('accept', { auto_rejected_ids: [] }),
 )
