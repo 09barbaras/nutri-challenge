@@ -39,19 +39,36 @@ services:
       - mail:/app/tmp/letter_opener
     ports:
       - "3000:3000"
-    depends_on: &backend-deps
+    depends_on:
       db:
         condition: service_healthy # waits for pg_isready
       redis:
         condition: service_healthy # waits for redis-cli ping
+    # Healthy once the entrypoint has prepared and seeded the database and
+    # the server answers. No curl in the image, so Ruby asks.
+    healthcheck:
+      test:
+        - CMD
+        - ruby
+        - -rnet/http
+        - -e
+        - exit Net::HTTP.get_response(URI("http://localhost:3000/api/v1/health")).is_a?(Net::HTTPSuccess)
+      interval: 5s
+      timeout: 3s
+      retries: 60 # the first boot loads the schema and the seeds
 
-  # Runs the background jobs (patient emails) the api enqueues.
+  # Runs the background jobs (patient emails) the api enqueues. Only the api
+  # prepares and seeds the database: two containers doing it at once would
+  # race. So sidekiq skips the entrypoint and starts once the api is healthy.
   sidekiq:
     build: ./backend
+    entrypoint: []
     command: ["bundle", "exec", "sidekiq"]
     environment: *backend-env
     volumes: *mail-volume
-    depends_on: *backend-deps
+    depends_on:
+      api:
+        condition: service_healthy
 
   frontend:
     build: ./frontend
