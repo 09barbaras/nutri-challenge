@@ -116,12 +116,15 @@ docs/       PLAN.md (scope, decisions, open questions) and per-feature task list
 ## Status
 
 - [x] F0 Project skeleton and tooling
-- [x] F1 Search (core; the location input and crosshair are extra mile, still to do)
+- [x] F1 Search
 - [x] F2 Request appointment
-- [ ] F3 Answer request
-- [ ] F4 i18n EN/PT (extra mile)
-- [ ] F5 Elasticsearch adapter (extra mile)
-- [ ] F6 Online services (optional)
+- [x] F3 Answer request
+- [ ] F4 Polish & E2E (ready to submit; every later merge keeps it so)
+- [ ] F5 Location input and crosshair (extra mile)
+- [ ] F6 i18n EN/PT (extra mile)
+- [ ] F7 Elasticsearch adapter (extra mile)
+
+Next steps, not planned: history of answered requests, online services (see [docs/PLAN.md](docs/PLAN.md) §4).
 
 ## Decisions
 

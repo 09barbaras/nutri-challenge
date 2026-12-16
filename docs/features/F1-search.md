@@ -1,31 +1,30 @@
 # F1 — Search (match mockup 1)
 
-Status: **core done** (F1.1–F1.8); F1.9 and F1.10 are extra mile, still to do · One branch and PR per sub-step:
+Status: **done** (F1.1–F1.8). F1.9 and F1.10 moved to **F5** (F5.1, F5.2); their task lists stay below as F5's starting point · One branch and PR per sub-step:
 `f1.1-layout`, `f1.2-nutritionists-list`, `f1.3-postgis`,
 `f1.4-services-locations`, `f1.5-service-dropdown`, `f1.6-name-filter`,
 `f1.7-pagination`, `f1.8-braga-distance`, each branched from `main`
-after the previous one is merged. **F1.9 (location input) and F1.10
-(crosshair) are the extra mile and wait until F2 and F3 are done**
-(`f1.9-location-input`, `f1.10-crosshair`). The README is
+after the previous one is merged. The location input and crosshair
+are now F5.1 and F5.2 (see `docs/PLAN.md` §4). The README is
 updated in every sub-step that changes setup, running or behaviour.
 
 ## Goal
 
 A guest finds nutritionists by name or service, nearest to Braga first,
-on a page that matches mockup 1. Typing a location (F1.9) or using the
-current one (F1.10) comes after F3.
+on a page that matches mockup 1. Typing a location or using the
+current one moved to F5 (F5.1, F5.2).
 
 **Acceptance criteria**
 
 - Side-by-side with the mockup at 1280px matches, apart from the agreed
   differences: own logo ("Nutri"), "Personal page" label, no "FOLLOW-UP"
-  pill, no location input or crosshair until F1.9/F1.10, no header link
+  pill, no location input or crosshair until F5, no header link
   until F3.1.
 - The URL round-trips the search (`?q=`, `?page=`).
 - "follow" returns only nutritionists with a matching service, nearest
   to Braga first, each card showing its nearest matching service.
 - `bin/rails db:seed` runs twice without duplicates.
-- F1.9 adds: `?location=` round-trips; request specs use Geocoder's
+- F5.1 adds: `?location=` round-trips; request specs use Geocoder's
   `:test` lookup (no network).
 
 ## Decisions (from the F1 grilling)
@@ -36,14 +35,14 @@ current one (F1.10) comes after F3.
 | Font | `@fontsource/nunito-sans`, weights 300/400/600 only, bundled (no Google Fonts call) |
 | Header link | "Are you a nutrition professional?…" is **left out** until the nutritionists page exists (F3.1) |
 | Router | React Router arrives with the first sub-step that needs URL state (F1.6) |
-| Search band | Each control arrives with its behaviour: name input + Search in F1.6, location input in F1.9, crosshair in F1.10. F1.1 ships the empty band at its final height |
+| Search band | Each control arrives with its behaviour: name input + Search in F1.6, location input in F5.1, crosshair in F1.10. F1.1 ships the empty band at its final height |
 | Q-I | **Alba** for JSON serialization |
 | Avatars | Bundled SVG illustrations in `backend/public/avatars/`, `nutritionists.avatar_url` points at them; initials circle when null |
 | Price | Formatted on the frontend with `Intl.NumberFormat` (EN: `€25.00`), API sends `price_cents` + `currency` |
 | Matching | Substring match, ignoring case and accents (`unaccent` + `ILIKE`, `%`/`_` escaped, trigram GIN indexes). **No typo tolerance in Postgres**: that's F5's job |
 | Submit | Search runs on Enter or the Search button only (no live search) |
-| Crosshair | Browser geolocation in its own sub-step (F1.10) |
-| Geo cache | `Rails.cache` = `:file_store` (`tmp/cache`) in dev/Docker, `:null_store` in tests; moving it to Redis is optional, with F1.9 (F3 decision) |
+| Crosshair | Browser geolocation in its own sub-step (F5.2) |
+| Geo cache | `Rails.cache` = `:file_store` (`tmp/cache`) in dev/Docker, `:null_store` in tests; moving it to Redis is optional, with F5.1 (F3 decision) |
 | Distance | **PostGIS** + `activerecord-postgis-adapter`; `locations.coords geography(Point, 4326) NOT NULL`, `ST_Distance`. **No GiST index**: the sort takes each nutritionist's nearest service (a per-nutritionist minimum), which can't use it; add one when a query can (nearest locations, `ST_DWithin` radius). Image `postgis/postgis:17-3.5-alpine` |
 | PostGIS timing | Its own infra-only sub-step (F1.3), right before the first table that needs it |
 | Location scope | Distance ordering is core (the brief's search page: "ordered by distance", Braga by default), so F1.8 sorts from **Braga** with no input. The location input (geocoding, banner, distance line) and the crosshair are extra mile: F1.9 and F1.10, **after F3** |
@@ -172,7 +171,7 @@ page 2 → URL has `?page=2`, reload keeps it; search again → back to page 1.
 ## F1.8 — Distance from Braga
 
 Core: results nearest to Braga first, no location input. The Braga
-point is a fixed constant (no API call); F1.9 replaces it with the typed
+point is a fixed constant (no API call); F5.1 replaces it with the typed
 location.
 
 | # | Task | Files |
@@ -185,7 +184,7 @@ first, then the farther cities; each card opens on its service nearest
 to Braga. Search "follow" → each card opens on its follow-up service,
 even when another of its services is nearer. Paging keeps the order.
 
-## F1.9 — Location input (extra mile, after F3)
+## F1.9 → F5.1 — Location input (moved to F5)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -202,7 +201,7 @@ even when another of its services is nearer. Paging keeps the order.
 "Atlantis" → "We couldn't find "Atlantis"…" banner, Braga order, no
 distance.
 
-## F1.10 — Crosshair (current location, extra mile, after F3)
+## F1.10 → F5.2 — Crosshair (current location, moved to F5)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -220,4 +219,4 @@ you, with distances; deny → inline message.
 - [x] Side-by-side with mockup 1 at 1280px, differences only as listed
 - [x] Backend and frontend workflows green on every sub-step PR
 - [x] F1.1–F1.8 PRs merged to `main` with your approval (F1.9 and
-      F1.10 after F3)
+      F1.10 moved to F5)
