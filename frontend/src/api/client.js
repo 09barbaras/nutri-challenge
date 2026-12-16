@@ -1,3 +1,5 @@
+import { queryString, withPage } from '../utils/pageParam'
+
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
 export async function apiGet(path) {
@@ -20,9 +22,7 @@ export function getNutritionists({ q = '', page = 1 } = {}) {
   const params = new URLSearchParams()
   const term = q.trim()
   if (term) params.set('q', term)
-  if (page > 1) params.set('page', page)
-  const query = params.size ? `?${params}` : ''
-  return apiGet(`/api/v1/nutritionists${query}`)
+  return apiGet(`/api/v1/nutritionists${queryString(withPage(params, page))}`)
 }
 
 // The impersonation picker: every nutritionist by name, each with
@@ -36,7 +36,7 @@ export async function getNutritionistPicker() {
 // first, 3 per page: { nutritionist, appointment_requests, meta }. Page 1
 // leaves ?page= out. Throws with status 404 for an unknown nutritionist.
 export function getAppointmentRequests(nutritionistId, { page = 1 } = {}) {
-  const query = page > 1 ? `?page=${page}` : ''
+  const query = queryString(withPage(new URLSearchParams(), page))
   return apiGet(
     `/api/v1/nutritionists/${nutritionistId}/appointment_requests${query}`,
   )

@@ -5,6 +5,8 @@ import { getAppointmentRequests } from '../api/client.js'
 import ComingSoonButton from '../components/ComingSoonButton'
 import { LoadError } from '../components/Message'
 import RequestCard, { RequestCardSkeleton } from '../components/RequestCard'
+import PageArrow from '../components/PageArrow'
+import { pageFrom, queryString, withPage } from '../utils/pageParam'
 import NotFoundPage from './NotFoundPage'
 
 // Mockup 2's panel: a nutritionist's pending requests that start in the
@@ -16,38 +18,9 @@ const GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-3'
 const ICON_BUTTON =
   'grid size-8 place-items-center rounded-card border border-border'
 
-// ?page= as a page number; missing or invalid means 1.
-function pageFrom(searchParams) {
-  const page = Number.parseInt(searchParams.get('page'), 10)
-  return page >= 1 ? page : 1
-}
-
 // Page 1 leaves ?page= out.
 function hrefFor(page) {
-  return { search: page > 1 ? `?page=${page}` : '' }
-}
-
-function Arrow({ label, page, children }) {
-  if (page === null) {
-    return (
-      <span
-        aria-label={label}
-        aria-disabled="true"
-        className={`${ICON_BUTTON} text-placeholder`}
-      >
-        {children}
-      </span>
-    )
-  }
-  return (
-    <Link
-      to={hrefFor(page)}
-      aria-label={label}
-      className={`${ICON_BUTTON} text-ink hover:bg-brand-tint hover:text-brand-text`}
-    >
-      {children}
-    </Link>
-  )
+  return { search: queryString(withPage(new URLSearchParams(), page)) }
 }
 
 // Skeletons fill the slots a short page leaves; on mobile, where the
@@ -165,12 +138,20 @@ function NutritionistRequestsPage() {
             </p>
           </div>
           <div className="flex gap-2">
-            <Arrow label="Previous page" page={previous}>
+            <PageArrow
+              label="Previous page"
+              to={previous === null ? null : hrefFor(previous)}
+              className={ICON_BUTTON}
+            >
               <ChevronLeft aria-hidden="true" className="size-4" />
-            </Arrow>
-            <Arrow label="Next page" page={next}>
+            </PageArrow>
+            <PageArrow
+              label="Next page"
+              to={next === null ? null : hrefFor(next)}
+              className={ICON_BUTTON}
+            >
               <ChevronRight aria-hidden="true" className="size-4" />
-            </Arrow>
+            </PageArrow>
             <ComingSoonButton
               aria-label="Request history"
               buttonClassName={`${ICON_BUTTON} text-ink`}
