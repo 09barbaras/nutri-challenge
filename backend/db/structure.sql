@@ -425,6 +425,13 @@ CREATE UNIQUE INDEX index_locations_on_address_and_city ON public.locations USIN
 
 
 --
+-- Name: index_locations_on_coords; Type: INDEX; Schema: public; Owner: -
+--
+
+CREATE INDEX index_locations_on_coords ON public.locations USING gist (coords);
+
+
+--
 -- Name: index_nutritionists_on_license_number; Type: INDEX; Schema: public; Owner: -
 --
 
@@ -528,6 +535,7 @@ ALTER TABLE ONLY public.services
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261217100000'),
 ('20261216110200'),
 ('20261216110100'),
 ('20261216110000'),
