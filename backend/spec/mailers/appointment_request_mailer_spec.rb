@@ -132,6 +132,26 @@ RSpec.describe AppointmentRequestMailer do
         .to include('Pode pedir outro horário em <a style="color: #2f8f69;" href="http://localhost:5173">')
     end
 
+    it "writes the date and times the Portuguese way" do
+      mail = described_class.with(appointment_request: request).accepted
+
+      parts(mail).each do |body|
+        expect(body).to include("segunda-feira, 21 de dezembro de 2026")
+        expect(body).to include("09:30 – 10:30")
+      end
+    end
+
+    it "shows times in Lisbon time in summer (UTC+1)" do
+      request.update!(starts_at: Time.utc(2027, 7, 5, 8, 30), ends_at: Time.utc(2027, 7, 5, 9, 30))
+
+      mail = described_class.with(appointment_request: request).accepted
+
+      parts(mail).each do |body|
+        expect(body).to include("segunda-feira, 5 de julho de 2027")
+        expect(body).to include("09:30 – 10:30")
+      end
+    end
+
     it "leaves the app's locale as it was" do
       described_class.with(appointment_request: request).accepted.deliver_now
 

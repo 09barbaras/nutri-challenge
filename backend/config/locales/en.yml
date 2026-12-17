@@ -4,6 +4,7 @@ en:
       body: "%{name} confirmed your appointment."
       sign_off: "See you there!"
       subject: "Your appointment with %{name} is confirmed"
+    date: "%{weekday}, %{day} %{month} %{year}"
     greeting: "Hi %{name},"
     rejected:
       body: "%{name} declined your appointment request."
@@ -27,3 +28,6 @@ en:
       too_far_ahead: "must be within %{months} months"
   geo:
     current_location: "Current location"
+  time:
+    formats:
+      appointment_time: "%-l:%M %P"

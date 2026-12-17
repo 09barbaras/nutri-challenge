@@ -4,6 +4,7 @@ pt:
       body: "%{name} confirmou a sua consulta."
       sign_off: "Até breve!"
       subject: "A sua consulta com %{name} está confirmada"
+    date: "%{weekday}, %{day} de %{month} de %{year}"
     greeting: "Olá %{name},"
     rejected:
       body: "%{name} recusou o seu pedido de consulta."
@@ -27,3 +28,6 @@ pt:
       too_far_ahead: "tem de ser nos próximos %{months} meses"
   geo:
     current_location: "Localização atual"
+  time:
+    formats:
+      appointment_time: "%H:%M"
