@@ -1,7 +1,8 @@
 {
   "common": {
     "comingSoon": "Coming soon",
-    "tryAgain": "Try again"
+    "tryAgain": "Try again",
+    "close": "Close"
   },
   "header": {
     "home": "Nutri, home",
@@ -35,6 +36,28 @@
     "label": "Pagination",
     "previous": "Previous page",
     "next": "Next page"
+  },
+  "form": {
+    "name": "Name",
+    "email": "Email",
+    "dateAndTime": "Date and time",
+    "serviceGone": "This service is no longer available.",
+    "failed": "Something went wrong. Please try again."
+  },
+  "appointment": {
+    "title": "Request an appointment with <name>{{name}}</name>",
+    "date": "Date",
+    "time": "Time",
+    "pickDateFirst": "Pick a date first",
+    "selectTime": "Select a time",
+    "noTimesLeft": "No times left today",
+    "sending": "Sending…",
+    "submit": "Request appointment",
+    "sentTitle": "Request sent to <name>{{name}}</name>",
+    "willEmail": "We'll email you at {{email}} when it's answered.",
+    "replacesOwn": "This replaces your previous pending request ({{when}}).",
+    "replacesOther": "This replaces your pending request with {{name}} ({{when}}).",
+    "done": "Done"
   },
   "picker": {
     "loadError": "Something went wrong loading nutritionists."

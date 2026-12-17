@@ -1,5 +1,6 @@
 import { useEffect, useId, useState } from 'react'
 import { X } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 
 // The app's modal shell. Native <dialog> + showModal(): the browser blocks
 // the page behind it, keeps focus inside and closes on Escape ("cancel").
@@ -10,6 +11,7 @@ import { X } from 'lucide-react'
 // `children({ close, titleId })` renders the content: put `titleId` on its
 // heading (it names the dialog) and call `close` to close it from inside.
 function Modal({ onClose, children }) {
+  const { t } = useTranslation()
   // The <dialog> element, set once it's on the page.
   const [dialog, setDialog] = useState(null)
   const titleId = useId()
@@ -44,7 +46,7 @@ function Modal({ onClose, children }) {
       <div className="relative p-6">
         <button
           type="button"
-          aria-label="Close"
+          aria-label={t('common.close')}
           onClick={close}
           className="absolute top-4 right-4 rounded-sm p-1 text-ink-muted hover:text-ink focus-visible:outline-2 focus-visible:outline-brand-500"
         >

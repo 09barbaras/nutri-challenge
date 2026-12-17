@@ -1,5 +1,6 @@
 import { useId, useState } from 'react'
 import { useMutation } from '@tanstack/react-query'
+import { Trans, useTranslation } from 'react-i18next'
 import { createAppointmentRequest } from '../api/client.js'
 import formErrors from '../utils/formErrors'
 import formatPrice from '../utils/formatPrice'
@@ -18,6 +19,7 @@ const inputClass =
   'h-11 w-full rounded-card border border-border bg-surface px-3 text-sm text-ink placeholder:text-placeholder focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500 aria-invalid:border-red-700'
 
 function ServiceSummary({ service }) {
+  const { t } = useTranslation()
   const locale = useLocale()
   const { location } = service
   const place = [location.name, location.address, location.city]
@@ -27,14 +29,14 @@ function ServiceSummary({ service }) {
   return (
     <dl className="mt-2 space-y-0.5 text-xs text-ink-muted">
       <div className="flex gap-1">
-        <dt className="sr-only">Service</dt>
+        <dt className="sr-only">{t('card.service')}</dt>
         <dd>
           {service.name} ·{' '}
           {formatPrice(service.price_cents, service.currency, locale)}
         </dd>
       </div>
       <div>
-        <dt className="sr-only">Location</dt>
+        <dt className="sr-only">{t('card.location')}</dt>
         <dd>{place}</dd>
       </div>
     </dl>
@@ -42,6 +44,7 @@ function ServiceSummary({ service }) {
 }
 
 function RequestForm({ nutritionist, service, titleId, onSent }) {
+  const { t } = useTranslation()
   const ids = {
     name: useId(),
     email: useId(),
@@ -60,7 +63,7 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
     mutationFn: createAppointmentRequest,
     onSuccess: onSent,
   })
-  const { fields: errors, general } = formErrors(mutation.error)
+  const { fields: errors, general } = formErrors(mutation.error, t)
 
   const set = (field) => (event) =>
     setValues((current) => ({ ...current, [field]: event.target.value }))
@@ -69,10 +72,10 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
     ? timeSlots(service.duration_minutes, values.date, now)
     : []
   const timePlaceholder = !values.date
-    ? 'Pick a date first'
+    ? t('appointment.pickDateFirst')
     : slots.length
-      ? 'Select a time'
-      : 'No times left today'
+      ? t('appointment.selectTime')
+      : t('appointment.noTimesLeft')
 
   // A new day keeps the time only if that day offers it too.
   function setDate(date) {
@@ -103,14 +106,17 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
   return (
     <>
       <h2 id={titleId} className="pr-8 text-lg font-light text-ink">
-        Request an appointment with{' '}
-        <span className="text-brand-text">{nutritionist.name}</span>
+        <Trans
+          i18nKey="appointment.title"
+          values={{ name: nutritionist.name }}
+          components={{ name: <span className="text-brand-text" /> }}
+        />
       </h2>
       <ServiceSummary service={service} />
 
       <form noValidate onSubmit={handleSubmit} className="mt-6 space-y-4">
         <Field
-          label="Name"
+          label={t('form.name')}
           error={<FieldError id={ids.name} message={errors['patient.name']} />}
         >
           <input
@@ -127,7 +133,7 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
         </Field>
 
         <Field
-          label="Email"
+          label={t('form.email')}
           error={
             <FieldError id={ids.email} message={errors['patient.email']} />
           }
@@ -147,12 +153,12 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
         <div>
           <fieldset aria-describedby={describedBy('starts_at', ids.startsAt)}>
             <legend className="mb-1 text-xs font-semibold text-ink">
-              Date
+              {t('appointment.date')}
             </legend>
             <DateCalendar value={values.date} onChange={setDate} now={now} />
           </fieldset>
           <div className="mt-4">
-            <Field label="Time">
+            <Field label={t('appointment.time')}>
               <select
                 required
                 disabled={slots.length === 0}
@@ -185,7 +191,9 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
           disabled={mutation.isPending}
           className="w-full font-semibold"
         >
-          {mutation.isPending ? 'Sending…' : 'Request appointment'}
+          {mutation.isPending
+            ? t('appointment.sending')
+            : t('appointment.submit')}
         </Button>
       </form>
     </>
@@ -193,32 +201,39 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
 }
 
 // The patient's earlier pending request, cancelled by this one.
-function replacedMessage(replaced, nutritionist, locale) {
+function replacedMessage(replaced, nutritionist, locale, t) {
   const when = formatLisbon(replaced.starts_at, locale, { year: false })
   return replaced.nutritionist_id === nutritionist.id
-    ? `This replaces your previous pending request (${when}).`
-    : `This replaces your pending request with ${replaced.nutritionist_name} (${when}).`
+    ? t('appointment.replacesOwn', { when })
+    : t('appointment.replacesOther', {
+        name: replaced.nutritionist_name,
+        when,
+      })
 }
 
 function RequestSent({ nutritionist, service, sent, titleId, onClose }) {
+  const { t } = useTranslation()
   const locale = useLocale()
   const { appointmentRequest: request, replaced } = sent
 
   return (
     <>
       <h2 id={titleId} className="pr-8 text-lg font-light text-ink">
-        Request sent to{' '}
-        <span className="text-brand-text">{nutritionist.name}</span>
+        <Trans
+          i18nKey="appointment.sentTitle"
+          values={{ name: nutritionist.name }}
+          components={{ name: <span className="text-brand-text" /> }}
+        />
       </h2>
       <p className="mt-2 text-sm text-ink">
         {service.name} · {formatLisbon(request.starts_at, locale)}
       </p>
       <p className="mt-4 text-sm text-ink-muted">
-        We&apos;ll email you at {request.patient.email} when it&apos;s answered.
+        {t('appointment.willEmail', { email: request.patient.email })}
       </p>
       {replaced && (
         <p className="mt-2 text-sm text-ink-muted">
-          {replacedMessage(replaced, nutritionist, locale)}
+          {replacedMessage(replaced, nutritionist, locale, t)}
         </p>
       )}
       <Button
@@ -226,7 +241,7 @@ function RequestSent({ nutritionist, service, sent, titleId, onClose }) {
         onClick={onClose}
         className="mt-6 w-full font-semibold"
       >
-        Done
+        {t('appointment.done')}
       </Button>
     </>
   )
