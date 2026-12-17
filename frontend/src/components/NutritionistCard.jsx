@@ -51,9 +51,11 @@ function LocationLines({ location }) {
 function ServiceDetails({ services, service, onSelect, className }) {
   return (
     // Mobile: one column. md+: location on the left spanning two rows,
-    // service and price stacked on the right, like the mockup.
+    // service and price stacked on the right, like the mockup. lg+: a
+    // fixed-width location column, so service and price start at the same
+    // place on every card, well clear of the address.
     <dl
-      className={`grid content-start gap-x-4 gap-y-2 text-xs md:grid-cols-2 md:grid-rows-[auto_1fr] ${className}`}
+      className={`grid content-start gap-x-8 gap-y-2 text-xs md:grid-cols-2 lg:grid-cols-[18rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] ${className}`}
     >
       <Detail
         label="Location"
