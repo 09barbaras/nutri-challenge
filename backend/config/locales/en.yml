@@ -15,3 +15,5 @@ en:
       off_grid: "must start on the hour or half hour"
       on_weekend: "must be on a weekday"
       too_far_ahead: "must be within %{months} months"
+  geo:
+    current_location: "Current location"

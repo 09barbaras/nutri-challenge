@@ -11,8 +11,9 @@ module Geo
     end
 
     # The patient's own position (the crosshair): nothing typed, no lookup.
+    # Named in the request's language; never cached, so that's safe.
     def self.current(lat:, lng:)
-      new(query: nil, name: "Current location", lat:, lng:, fallback: false)
+      new(query: nil, name: I18n.t("geo.current_location"), lat:, lng:, fallback: false)
     end
 
     # Searching from Braga by default (nothing given, or not found): the

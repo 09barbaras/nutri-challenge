@@ -15,3 +15,5 @@ pt:
       off_grid: "tem de começar à hora certa ou à meia hora"
       on_weekend: "tem de ser num dia útil"
       too_far_ahead: "tem de ser nos próximos %{months} meses"
+  geo:
+    current_location: "Localização atual"

@@ -72,6 +72,12 @@ RSpec.describe "Request locale", type: :request do
       expect(answer(:accept)).to eq("Este horário acabou de ser ocupado.")
     end
 
+    it "names the patient's own position" do
+      get "/api/v1/nutritionists", params: { lat: 41.1579, lng: -8.6291 }, headers: pt
+
+      expect(response.parsed_body.dig("meta", "origin", "name")).to eq("Localização atual")
+    end
+
     it "says another request for the email was sent at the same time" do
       allow(AppointmentRequests::Create).to receive(:call) do
         create_list(:appointment_request, 2, patient: create(:patient))
