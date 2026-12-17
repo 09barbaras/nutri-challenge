@@ -1,6 +1,6 @@
 # F4 — Polish & E2E
 
-Status: **in progress** (F4.1 merged) · One branch and PR per sub-step:
+Status: **done** (F4.1–F4.10 merged) · One branch and PR per sub-step:
 `f4.1-patient-rename`, `f4.2-email-job-notes`, `f4.3-review-fixes`,
 `f4.4-db-integrity`, `f4.5-structure`, `f4.6-accept-page-test`,
 `f4.7-design-tweaks`, `f4.8-e2e`, `f4.9-readme`, `f4.10-plan-review`,
@@ -50,7 +50,7 @@ Nothing.
 **Check it yourself:** `git grep -i guest -- backend frontend` → nothing;
 `bin/setup --reset` → `/nutritionists` still shows the pending counts.
 
-## F4.2 — Email job notes
+## F4.2 — Email job notes ✅
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ Nothing.
 **Check it yourself:** `bundle exec sidekiq` starts; accept a request →
 the email appears at `/letter_opener`.
 
-## F4.3 — Review fixes (group 1)
+## F4.3 — Review fixes (group 1) ✅
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ the email appears at `/letter_opener`.
 → 422; the full backend and frontend checks green; `docker compose up
 --build` from an empty volume → every container stays up.
 
-## F4.4 — DB integrity (group 2)
+## F4.4 — DB integrity (group 2) ✅
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ the email appears at `/letter_opener`.
 **Check it yourself:** `backend/db/structure.sql` shows the new FK and
 CHECK and no `timestamp without time zone`; `bin/setup --reset` works.
 
-## F4.5 — Structure (group 3)
+## F4.5 — Structure (group 3) ✅
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ CHECK and no `timestamp without time zone`; `bin/setup --reset` works.
 **Check it yourself:** the full backend and frontend checks green; the
 modal, the answer modal and the search band look the same as before.
 
-## F4.6 — Accept page test
+## F4.6 — Accept page test ✅
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ modal, the answer modal and the search band look the same as before.
 
 **Check it yourself:** `npm test -- NutritionistRequestsPage` → green.
 
-## F4.7 — Design tweaks
+## F4.7 — Design tweaks ✅
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ modal, the answer modal and the search band look the same as before.
 `/nutritionists/:id/requests` at 1280px and 375px; screenshots before and
 after in the PR; the tab shows the green heart and "Nutri".
 
-## F4.8 — E2E
+## F4.8 — E2E ✅
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ after in the PR; the tab shows the green heart and "Nutri".
 **Check it yourself:** `docker compose up --build` → in `frontend/`,
 `npx playwright test` → 2 passed; the e2e workflow green on the PR.
 
-## F4.9 — README
+## F4.9 — README ✅
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -148,7 +148,7 @@ after in the PR; the tab shows the green heart and "Nutri".
 **Check it yourself:** read it top to bottom on GitHub; follow its steps
 from a fresh clone.
 
-## F4.10 — Plan review
+## F4.10 — Plan review ✅
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -160,8 +160,8 @@ from a fresh clone.
 
 ## Done when
 
-- [ ] Every F4.x check above passes and is shown with its output
-- [ ] Backend, frontend and e2e workflows green on every sub-step PR
-- [ ] F4.1–F4.10 PRs merged to `main` with your approval
-- [ ] Ready to submit: `docker compose up` from a fresh clone, README
+- [x] Every F4.x check above passes and is shown with its output
+- [x] Backend, frontend and e2e workflows green on every sub-step PR (e2e from F4.8)
+- [x] F4.1–F4.10 PRs merged to `main` with your approval
+- [x] Ready to submit: `docker compose up` from a fresh clone, README
       current, CI green, nothing half-built in the UI

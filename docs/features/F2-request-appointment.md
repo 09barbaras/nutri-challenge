@@ -9,9 +9,9 @@ is updated in every sub-step that changes setup, running or behaviour.
 
 ## Goal
 
-A guest asks for an appointment from a nutritionist's card: name,
+A patient asks for an appointment from a nutritionist's card: name,
 email, a weekday and a 30-minute slot. A new request replaces the
-guest's earlier pending one.
+patient's earlier pending one.
 
 **Acceptance criteria**
 
@@ -31,12 +31,12 @@ guest's earlier pending one.
 | --- | --- |
 | Q3 Date/time | A date plus a fixed **30-minute time list** (a dropdown, chosen over a button grid in F2.3). **Weekdays only**, first slot **09:00**, the appointment must **end by 19:00** (so a 60-min service's last slot is 18:00), **today to 6 months ahead**, past slots hidden. No availability calendar: taken slots are caught at submit (Q-G). Same rules checked in the UI and the API, in `Europe/Lisbon` |
 | Date picker | **`@daypicker/react`** (DayPicker v10; `react-day-picker` is its legacy name), an inline calendar styled with Tailwind: weekends and out-of-range days greyed out and not clickable. The native date input can't block weekends |
-| Guest data | A **`patients` table** (`name`, `email` unique). Each request finds or creates the patient by email and **updates the name to the newest one typed**. Ready for patient login later: with login, the controller passes `current_patient` and nothing else changes |
+| Patient data | A **`patients` table** (`name`, `email` unique). Each request finds or creates the patient by email and **updates the name to the newest one typed**. Ready for patient login later: with login, the controller passes `current_patient` and nothing else changes |
 | Q-B Email | Plain string + `normalizes :email` (strip + downcase): stored as `ana@x.com`. Unique index on `email`. No `citext` |
 | Q1 One pending | Required by the brief. The patient's earlier pending request(s) become **`cancelled`**, with **no email**. The 201 returns `replaced: {nutritionist_name, starts_at}` (or `null`) |
 | Success copy | "**Request sent to Dr. Ana Silva**" · service · date and time · "We'll email you at ana@x.com when it's answered." Plus, only when something was replaced: "This replaces your pending request with Dr. Rui Costa (Tue, 15 Dec at 09:00)." Same nutritionist: "This replaces your previous pending request (…)." No warning before submit (would leak whether an email has requests) |
-| Q-G Slot taken | 422 "This time is no longer available. Please pick another." when the range **overlaps an accepted request** of that nutritionist (half-open `[)`, so back-to-back is fine). Overlap with other guests' **pending** requests is allowed: the nutritionist chooses in F3. **Race with Accept:** `Create` locks the nutritionist row `FOR SHARE` before the overlap check (guests don't block each other; F3.4's `FOR UPDATE` waits for them, and they wait for it), so a new pending request can't slip in next to a just-accepted one. The nutritionist is locked **before** the old pending request is cancelled, to avoid a deadlock with `Accept` |
-| Q-D Race | One transaction: **`pg_advisory_xact_lock(hashtext(email))`** on the normalised email → find or create the patient → cancel pending → overlap check → insert. The lock is released at commit or rollback, so a failed insert leaves no patient behind. Only the same email's submits wait; other guests run in parallel. (`create_or_find_by!` was dropped: the model's uniqueness validation raises before it can fall back.) The partial unique index stays as a safety net → **409** |
+| Q-G Slot taken | 422 "This time is no longer available. Please pick another." when the range **overlaps an accepted request** of that nutritionist (half-open `[)`, so back-to-back is fine). Overlap with other patients' **pending** requests is allowed: the nutritionist chooses in F3. **Race with Accept:** `Create` locks the nutritionist row `FOR SHARE` before the overlap check (patients don't block each other; F3.4's `FOR UPDATE` waits for them, and they wait for it), so a new pending request can't slip in next to a just-accepted one. The nutritionist is locked **before** the old pending request is cancelled, to avoid a deadlock with `Accept` |
+| Q-D Race | One transaction: **`pg_advisory_xact_lock(hashtext(email))`** on the normalised email → find or create the patient → cancel pending → overlap check → insert. The lock is released at commit or rollback, so a failed insert leaves no patient behind. Only the same email's submits wait; other patients run in parallel. (`create_or_find_by!` was dropped: the model's uniqueness validation raises before it can fall back.) The partial unique index stays as a safety net → **409** |
 | Modal | Header: nutritionist, service, price, location (service **fixed**: change it on the card). Name, email, inline calendar, time dropdown (enabled once a date is picked). **All fields required.** The button is disabled while sending. Success replaces the form, with **Close** |
 | Modal element | Native `<dialog>` + `showModal()`, styled with Tailwind (`backdrop:` for the overlay). No library: the browser handles Escape, focus and the inert page; a backdrop click closes it too. Tests polyfill `showModal`/`close` (jsdom lacks them) |
 | Status | **Postgres enum** `appointment_request_status` with all 4 values (`pending accepted rejected cancelled`) from F2.1 |
@@ -67,9 +67,9 @@ valid; the service exists; `starts_at` on the grid (weekday, on a
 `:00`/`:30` mark, from 09:00, ends by 19:00, in the future, ≤ 6 months
 ahead).
 
-**Edge cases:** double submit; the same guest with the same or another
+**Edge cases:** double submit; the same patient with the same or another
 nutritionist; earlier accepted requests don't block a new one; email
-casing and spaces; a returning guest with a new name; today with no
+casing and spaces; a returning patient with a new name; today with no
 slots left; a service whose duration doesn't fit any slot; the modal's
 Escape, overlay click and focus; values kept after a 422.
 

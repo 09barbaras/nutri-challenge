@@ -10,7 +10,7 @@ updated in every sub-step that changes setup, running or behaviour.
 
 ## Goal
 
-A guest finds nutritionists by name or service, nearest to Braga first,
+A patient finds nutritionists by name or service, nearest to Braga first,
 on a page that matches mockup 1. Typing a location or using the
 current one moved to F5 (F5.1, F5.2).
 
@@ -35,18 +35,18 @@ current one moved to F5 (F5.1, F5.2).
 | Font | `@fontsource/nunito-sans`, weights 300/400/600 only, bundled (no Google Fonts call) |
 | Header link | "Are you a nutrition professional?…" is **left out** until the nutritionists page exists (F3.1) |
 | Router | React Router arrives with the first sub-step that needs URL state (F1.6) |
-| Search band | Each control arrives with its behaviour: name input + Search in F1.6, location input in F5.1, crosshair in F1.10. F1.1 ships the empty band at its final height |
+| Search band | Each control arrives with its behaviour: name input + Search in F1.6, location input in F5.1, crosshair in F5.2. F1.1 ships the empty band at its final height |
 | Q-I | **Alba** for JSON serialization |
 | Avatars | Bundled SVG illustrations in `backend/public/avatars/`, `nutritionists.avatar_url` points at them; initials circle when null |
 | Price | Formatted on the frontend with `Intl.NumberFormat` (EN: `€25.00`), API sends `price_cents` + `currency` |
-| Matching | Substring match, ignoring case and accents (`unaccent` + `ILIKE`, `%`/`_` escaped, trigram GIN indexes). **No typo tolerance in Postgres**: that's F5's job |
+| Matching | Substring match, ignoring case and accents (`unaccent` + `ILIKE`, `%`/`_` escaped, trigram GIN indexes). **No typo tolerance in Postgres**: that's F7's job (Elasticsearch) |
 | Submit | Search runs on Enter or the Search button only (no live search) |
 | Crosshair | Browser geolocation in its own sub-step (F5.2) |
 | Geo cache | `Rails.cache` = `:file_store` (`tmp/cache`) in dev/Docker, `:null_store` in tests; moving it to Redis is optional, with F5.1 (F3 decision) |
 | Distance | **PostGIS** + `activerecord-postgis-adapter`; `locations.coords geography(Point, 4326) NOT NULL`, `ST_Distance`. **No GiST index**: the sort takes each nutritionist's nearest service (a per-nutritionist minimum), which can't use it; add one when a query can (nearest locations, `ST_DWithin` radius). Image `postgis/postgis:17-3.5-alpine` |
 | PostGIS timing | Its own infra-only sub-step (F1.3), right before the first table that needs it |
 | Location scope | Distance ordering is core (the brief's search page: "ordered by distance", Braga by default), so F1.8 sorts from **Braga** with no input. The location input (geocoding, banner, distance line) and the crosshair are extra mile: F1.9 and F1.10, **after F3** |
-| Card service order | Found **only through a service name** → the matching services first, then the rest, each nearest first: the card opens on the service the guest searched for, not on a nearer non-matching one. **Name matched** (even if a service matched too) or no term → all services nearest first. The card already preselects the first service |
+| Card service order | Found **only through a service name** → the matching services first, then the rest, each nearest first: the card opens on the service the patient searched for, not on a nearer non-matching one. **Name matched** (even if a service matched too) or no term → all services nearest first. The card already preselects the first service |
 | Name match wins | When the term matches the nutritionist's name, their distance is to their nearest service of all, even if a service also matched. Only a nutritionist found through a service name alone is measured to that matching service |
 | Distance on card | Muted line under the location ("2.3 km away", `850 m` under 1 km), **only when the user's location was found** |
 | Origin banner | **Only when the location was not found**: "We couldn't find "xyz". Showing results near Braga." Blank or found → no banner |

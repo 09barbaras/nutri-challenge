@@ -1,6 +1,6 @@
 # F3 — Answer request
 
-Status: **built** (F3.1–F3.5 merged) · One branch and PR per sub-step:
+Status: **done** (F3.1–F3.5 merged) · One branch and PR per sub-step:
 `f3.1-picker`, `f3.2-requests-list`, `f3.3-reject`, `f3.4-accept`,
 `f3.5-email`, each branched from `main` after the previous one is
 merged. F3.6 E2E moved to **F4**; F3.7 History moved to **Next steps**
@@ -12,12 +12,12 @@ Accept, the email job).
 
 A nutritionist (picked on an impersonation page, no auth) sees their
 future pending requests in the mockup's panel, accepts or rejects them,
-and the guest gets an email. Accepting rejects the other overlapping
+and the patient gets an email. Accepting rejects the other overlapping
 pending requests.
 
 **Acceptance criteria**
 
-- The guest pages' header link → `/nutritionists` → pick a nutritionist
+- The patient pages' header link → `/nutritionists` → pick a nutritionist
   → their pending requests, 3 per page, soonest first.
 - **Answer request** opens a modal with Reject / Accept; the list
   updates without a reload, and a toast confirms the answer.
@@ -37,9 +37,9 @@ pending requests.
 | Which pending | **Future only** (`starts_at > now`), soonest first. A past pending request stays `pending` in the DB but is hidden; answering it → **422** "This request has expired." No new status, no cron |
 | Carousel | **Server pages of 3** (Pagy, same `meta` as search). The ‹ › arrows go to the prev/next page, disabled at the ends. Empty slots on a page show skeleton cards. After an answer the page is fetched again |
 | Mobile | Below `sm` (640px) the cards stack (`grid-cols-1 sm:grid-cols-3`); arrows still page; skeleton slots hidden |
-| Answer request | Opens a native `<dialog>` modal (same pattern as F2): guest name + email, service, date, start–end time, **Reject** and **Accept**. Errors show inside it. The link keeps the card true to the mockup and prevents mis-clicks while paging |
+| Answer request | Opens a native `<dialog>` modal (same pattern as F2): patient name + email, service, date, start–end time, **Reject** and **Accept**. Errors show inside it. The link keeps the card true to the mockup and prevents mis-clicks while paging |
 | Picker | `/nutritionists`: avatar, name, title and "N pending" (future pending) per nutritionist, sorted by name, links to `/nutritionists/:id/requests`. **Its own endpoint** `GET /api/v1/nutritionists/picker` (name open to change in review), not the search endpoint. Its code comment and Swagger description say it only exists to pick a nutritionist to impersonate |
-| Card | Initials in a green circle (no patient photos), guest name, service name, "21st December 2025", "9:30 am" (start only), all in `Europe/Lisbon` via a `formatRequestDate` helper. The capitalised month is an agreed difference from the mockup |
+| Card | Initials in a green circle (no patient photos), patient name, service name, "21st December 2025", "9:30 am" (start only), all in `Europe/Lisbon` via a `formatRequestDate` helper. The capitalised month is an agreed difference from the mockup |
 | Sign-in stand-in | (F3.3) The nutritionist side has no nutritionist id in its routes, as with a real sign-in: the picked nutritionist is sent as the **`X-Nutritionist-Id`** header (`CurrentNutritionist` concern; Swagger `apiKey` scheme with **Authorize**). Missing or unknown → **401** "Unauthorized". Routes: `GET /api/v1/appointment_requests`, `PATCH /api/v1/appointment_requests/:id/reject` (and `/accept`), Swagger tag **Appointment requests** |
 | Q-H Errors | Checked in this order: **401** no nutritionist picked → **404** request missing or not theirs → **409** "This request was already answered." (also for a cancelled one) → **422** "This request has expired." → **200** with the request (Accept adds `auto_rejected_ids`). UI: message in the modal + refetch; 404 → "This request no longer exists." |
 | Feedback | The list API adds `overlapping_pending_count` per request; the modal shows "Accepting will reject 2 overlapping requests." Every answer ends with a toast ("Request accepted · 2 overlapping requests rejected" / "Request rejected"). Custom toast, `role="status"`, gone after ~4 s |
@@ -47,10 +47,10 @@ pending requests.
 | Reject | (Changed in F3.3.) Find the request, check it's the nutritionist's (else 404), then `AppointmentRequest.reject_pending`: lock the answerable rows (`FOR UPDATE`, id order), `update_all` them to `rejected` + `answered_at`, return their ids. A concurrent answer is waited for and a no-longer-pending row skipped, never overwritten. Nothing rejected → reload to choose 409 / 422. Accept reuses `reject_pending` for the overlapping requests |
 | Accept | One transaction: lock the nutritionist **`FOR UPDATE`** (waits for `Create`'s `FOR SHARE`, F2.6) → check the request is the nutritionist's (else 404) → accept it with a **conditional** update (`WHERE status = 'pending'`; 0 rows → reload to choose 409 / 422) → auto-reject the other pending requests that overlap with `reject_pending` (`[)`, so back-to-back stays; its ids are `auto_rejected_ids`). Nutritionist first, then request rows, same order as `Create` (no deadlocks). Cancelled requests are never touched |
 | Q-E Email | `NotifyPatientJob(request_id)` on **Sidekiq**: reload → return if `notified_at` is set → `deliver_now` → `update!(notified_at:)`. **No row lock**: retries never overlap and the lock wouldn't prevent the real duplicate (sent, then crashed before saving). 5 retries with backoff, at-least-once. Enqueued **after commit**, once per answered request (auto-rejected included, cancelled never); a rollback enqueues nothing |
-| Email content | Subject "Your appointment with Dr. … is confirmed" / "Your appointment request with Dr. … was declined". "Hi {name}," + decision + service, "Monday, 21st December 2025", "9:30 am – 10:30 am", location name, address, city. Rejected adds "You can request another time at {app URL}" (`FRONTEND_ORIGIN`). From `Nutri <no-reply@nutri.test>` (`MAILER_FROM`). HTML (branded, inline styles) + text. Auto-rejected guests get the same "declined" email. English until F6 (i18n) |
-| Header | Every page has the logo row; the logo links to `/`. The "Are you a nutrition professional?…" link shows **only on guest pages**. The search band belongs to the search page, not the layout |
+| Email content | Subject "Your appointment with Dr. … is confirmed" / "Your appointment request with Dr. … was declined". "Hi {name}," + decision + service, "Monday, 21st December 2025", "9:30 am – 10:30 am", location name, address, city. Rejected adds "You can request another time at {app URL}" (`FRONTEND_ORIGIN`). From `Nutri <no-reply@nutri.test>` (`MAILER_FROM`). HTML (branded, inline styles) + text. Auto-rejected patients get the same "declined" email. English until F6 (i18n) |
+| Header | Every page has the logo row; the logo links to `/`. The "Are you a nutrition professional?…" link shows **only on patient pages**. The search band belongs to the search page, not the layout |
 | Requests page | Above the panel: "Viewing as **{name}** · Switch nutritionist" (→ `/nutritionists`), name from the list API's top-level `nutritionist`. Empty: skeleton cards + "No pending requests", arrows disabled. Loading: skeletons. Unknown id (API 401) → "Log in to manage requests", "There is no real login here: pick a nutritionist to act as." and an **Impersonate a nutritionist** link to `/nutritionists`. **No share icon** (agreed difference from the mockup) |
-| Seeds | Build on `seed-guest-1..3`'s accepted requests. New patients `seed-guest-4..N` (one pending each). **1847N**: about 7 future pending (3 pages), an overlapping group of 3, a back-to-back pair, a past pending (hidden). 2–3 other nutritionists get 1–2 pending; the rest none. No pending overlaps an accepted one, also across runs on later days. Real guest names (renamed by email on each run). Relative dates; each guest's pending request is found by patient (`AppointmentRequest.pending.find_or_initialize_by(patient:)`), so a later run moves it forward instead of adding one |
+| Seeds | Build on `seed-patient-1..3`'s accepted requests. New patients `seed-patient-4..N` (one pending each). **1847N**: about 7 future pending (3 pages), an overlapping group of 3, a back-to-back pair, a past pending (hidden). 2–3 other nutritionists get 1–2 pending; the rest none. No pending overlaps an accepted one, also across runs on later days. Real patient names (renamed by email on each run). Relative dates; each patient's pending request is found by patient (`AppointmentRequest.pending.find_or_initialize_by(patient:)`), so a later run moves it forward instead of adding one |
 | E2E | Moved to **F4** (was F3.6): **Playwright** in `frontend/e2e/` against `docker compose up` with seeds, 2 flows, own CI job. Replaces the plan's Capybara/Cuprite |
 | Redis | For Sidekiq only. `Rails.cache` stays `:file_store`; moving it to Redis waits for F1.9 (geocoding) |
 
@@ -80,7 +80,7 @@ Nothing.
 | # | Task | Files |
 | --- | --- | --- |
 | 1.1 | rswag spec first, then `GET /api/v1/nutritionists/picker`: id, name, title, avatar, `pending_count` (future pending), sorted by name, no pagination. Comment + Swagger description: only for picking a nutritionist to impersonate | `backend/spec/requests/api/v1/nutritionists_picker_spec.rb`, `backend/app/controllers/api/v1/…`, `backend/app/serializers/*`, `backend/config/routes.rb`, `backend/swagger/v1/swagger.yaml` |
-| 1.2 | Tests first, then the header link "Are you a nutrition professional? Get to know our software →" on guest pages only; the logo links to `/` | `frontend/src/components/Header.jsx`, `frontend/src/App.jsx`, `…/__tests__/*` |
+| 1.2 | Tests first, then the header link "Are you a nutrition professional? Get to know our software →" on patient pages only; the logo links to `/` | `frontend/src/components/Header.jsx`, `frontend/src/App.jsx`, `…/__tests__/*` |
 | 1.3 | `getNutritionistPicker()` in the client; MSW handler | `frontend/src/api/client.js`, `frontend/src/test/**` |
 | 1.4 | Tests first, then `/nutritionists`: rows with avatar, name, title, "N pending", linking to `/nutritionists/:id/requests`; loading, empty and error states | `frontend/src/pages/NutritionistPickerPage.jsx`, `…/__tests__/*` |
 | 1.5 | README: how to impersonate a nutritionist | `README.md` |
@@ -116,7 +116,7 @@ none → the empty state; at 375px the cards stack.
 | 3.2a | Simulate sign-in: `X-Nutritionist-Id` header (`CurrentNutritionist`, 401), routes without the nutritionist id (`GET /api/v1/appointment_requests`, `PATCH /api/v1/appointment_requests/:id/reject`), Swagger tag **Appointment requests** + Authorize; client sends the header; page shows "Log in to manage requests" on 401 | `backend/app/controllers/concerns/current_nutritionist.rb`, `backend/app/controllers/api/v1/nutritionists/appointment_requests_controller.rb`, `backend/config/routes.rb`, `backend/spec/**`, `backend/swagger/v1/swagger.yaml`, `frontend/src/api/client.js`, `frontend/src/pages/NutritionistRequestsPage.jsx`, `frontend/src/test/**`, `…/__tests__/*` |
 | 3.3 | `rejectAppointmentRequest()`; MSW handlers | `frontend/src/api/client.js`, `frontend/src/test/**` |
 | 3.4 | Tests first, then the `Toast` component | `frontend/src/components/Toast.jsx`, `…/__tests__/*` |
-| 3.5 | Tests first, then `AnswerRequestModal` (guest name + email, service, date, start–end, Reject; Accept disabled until F3.4), **Answer request** enabled; 404/409/422 messages in the modal; refetch and toast on success | `frontend/src/components/AnswerRequestModal.jsx`, `frontend/src/components/RequestCard.jsx`, `frontend/src/pages/NutritionistRequestsPage.jsx`, `…/__tests__/*` |
+| 3.5 | Tests first, then `AnswerRequestModal` (patient name + email, service, date, start–end, Reject; Accept disabled until F3.4), **Answer request** enabled; 404/409/422 messages in the modal; refetch and toast on success | `frontend/src/components/AnswerRequestModal.jsx`, `frontend/src/components/RequestCard.jsx`, `frontend/src/pages/NutritionistRequestsPage.jsx`, `…/__tests__/*` |
 
 **Check it yourself:** open a request → **Reject** → the card leaves,
 toast "Request rejected"; `/api-docs` → reject another nutritionist's
@@ -135,10 +135,10 @@ request → 404, the same one again → 409.
 
 **Check it yourself:** 1847N → open one of the overlapping group → the
 warning says 2 → **Accept** → those 3 cards leave, the back-to-back one
-stays; as a guest, request that accepted slot → "This time is no longer
+stays; as a patient, request that accepted slot → "This time is no longer
 available."
 
-## F3.5 — Email the guest
+## F3.5 — Email the patient
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -156,7 +156,7 @@ nothing new.
 
 ## F3.6 — E2E (moved to F4)
 
-Kept as F4's starting point; F4's grilling may change it.
+Built as F4.8 (see `docs/features/F4-polish.md`); kept here as it was planned.
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -179,8 +179,8 @@ rejected).
 
 ## Done when
 
-- [ ] Every F3.x check above passes and is shown with its output
-- [ ] Backend and frontend workflows green on every sub-step PR
-- [ ] F3.1–F3.5 PRs merged to `main` with your approval (F3.6 moved to F4)
-- [ ] PLAN.md updated (Q4, Q-C, Q-E, Q-H settled; new F3 split; Redis
+- [x] Every F3.x check above passes and is shown with its output
+- [x] Backend and frontend workflows green on every sub-step PR
+- [x] F3.1–F3.5 PRs merged to `main` with your approval (F3.6 moved to F4)
+- [x] PLAN.md updated (Q4, Q-C, Q-E, Q-H settled; new F3 split; Redis
       cache line; E2E with Playwright) in the F3 docs PR
