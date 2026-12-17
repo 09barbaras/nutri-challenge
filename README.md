@@ -1,85 +1,73 @@
 # Nutritionist Appointments
 
-Guests search for nutritionists by name or service and location, nearest first, and request an appointment. Nutritionists accept or reject those requests, and the guest is notified by email.
+Patients search for nutritionists by name or service, nearest first, and request an appointment for one of their services. Nutritionists see their pending requests and accept or reject them; accepting one rejects the other pending requests that overlap it. Every patient whose request was answered gets an email.
 
-A Rails API (`backend/`) and a React app (`frontend/`) that talk only over HTTP.
+| Search (for patients) |
+| --- |
+| ![Search page](docs/screenshots/search.png) |
 
-## Quick start
+| Pending requests (for nutritionists) |
+| --- |
+| ![Requests page](docs/screenshots/requests.png) |
 
-Needs only Docker.
+## Stack
+
+- **Backend** (`backend/`): Rails 8.1 API-only, PostgreSQL 17 with PostGIS, Sidekiq + Redis for the emails, Alba, Pagy, rswag (Swagger UI).
+- **Frontend** (`frontend/`): React 19 + Vite, JavaScript, Tailwind CSS v4, TanStack Query, React Router.
+- **Tests:** RSpec, Vitest + React Testing Library + MSW, Playwright.
+
+The two apps share nothing but the HTTP API: each has its own dependencies, Dockerfile and CI workflow.
+
+## Prerequisites
+
+- **To run it:** Docker only.
+- **To develop:** also Ruby 3.4.13 (rbenv, pinned in `backend/.ruby-version`), Node 24 (`.nvmrc`), and the Postgres client tools (`pg_dump`, `psql`; no server). Rails writes and loads the schema (`backend/db/structure.sql`) with them. On macOS:
+
+  ```bash
+  brew install libpq && echo 'export PATH="$(brew --prefix libpq)/bin:$PATH"' >> ~/.zshrc
+  ```
+
+The PostGIS image has no arm64 build, so on Apple Silicon the database runs emulated as amd64 (set in `docker-compose.yml`).
+
+## Run it
+
+### Everything in Docker
 
 ```bash
-docker compose up
+docker compose up --build
 ```
 
-After a pull that changes the backend's gems, rebuild the API image: `docker compose up --build`.
+The first boot loads the schema and the seed data. The images copy the code, so after a pull run it with `--build` again.
 
-- App: http://localhost:5173 (the search page with the seeded nutritionists)
+- App: http://localhost:5173
 - API: http://localhost:3000 (health check: `/api/v1/health`)
-- Sent emails: http://localhost:3000/letter_opener (emails are saved here, never sent)
+- Sent emails: http://localhost:3000/letter_opener (saved, never sent)
 - Background jobs: http://localhost:3000/sidekiq
+- API docs (Swagger UI): http://localhost:3000/api-docs
 
-## Try it
+### Or the apps locally
 
-1. Open http://localhost:5173 and pick a service on a nutritionist's card.
-2. Click **Schedule appointment**, fill in your name and email, pick a weekday in the calendar and a time (09:00 to 19:00, Lisbon time), and send it.
-3. The modal confirms the request. Invalid fields show their errors inline.
-
-As a nutritionist:
-
-4. Click **Are you a nutrition professional?** at the top right (or open http://localhost:5173/nutritionists).
-5. Pick a nutritionist. There's no sign-in: the picker lets you act as anyone. The pending count shows who has requests waiting (after `bin/rails db:seed`).
-6. Pick **João Ferreira**: three pages of pending requests, soonest first. Use the arrows to page through. Requests that already started are hidden.
-7. Click **Answer request** on a card: **Reject** declines it; **Accept** confirms it and declines the pending requests that overlap it (the modal says how many first). Try one of João's overlapping 10:00 group: the three cards leave, and the back-to-back pair at 14:00 and 15:00 stays.
-8. Open http://localhost:3000/letter_opener: one email per answered request. Accepting one of the overlapping group sends 1 "confirmed" and 2 "declined" emails.
-
-Demo data from `bin/rails db:seed` (dates are relative to the day you seed; a later run moves them forward):
-
-- **João Ferreira:** an overlapping group of three on the 3rd weekday from today at 10:00, a back-to-back pair at 14:00–15:00 and 15:00–16:00, two more later on, and one from the last weekday that is hidden.
-- **Rui Almeida:** two pending requests. **Catarina Lopes:** one.
-- Accepted requests on the next two weekdays block those times for new requests.
-
-## Local development
-
-Prerequisites: Ruby 3.4.13 (rbenv, pinned in `backend/.ruby-version`), Node 24 (pinned in `.nvmrc`), Docker, and the Postgres client tools (`pg_dump`, `psql`; no server).
-
-The schema lives in `backend/db/structure.sql`, which Rails writes with `pg_dump` and loads with `psql`. On macOS:
-
-```bash
-brew install libpq && echo 'export PATH="$(brew --prefix libpq)/bin:$PATH"' >> ~/.zshrc
-```
-
-Postgres with PostGIS runs in Docker (`postgis/postgis:17-3.5-alpine`). That image has no arm64 build, so on Apple Silicon it runs emulated as amd64 (set in `docker-compose.yml`). Redis, which holds the background job queue, runs in Docker too.
+Postgres and Redis stay in Docker:
 
 ```bash
 docker compose up db redis
 ```
 
-Upgrading from a checkout before F1.3 (plain Postgres image)? Run `docker compose down` and then `docker compose up db` to pull the new image. Your existing data volume keeps working.
-
-Backend (installs gems, prepares the database, adds seed data, starts the server on :3000):
+Backend (installs gems, prepares and seeds the database, starts the API on :3000):
 
 ```bash
 cd backend && bin/setup
 ```
 
-`bin/setup` runs pending migrations and adds any new seed records. It never changes records that already exist, so your local edits and records stay. Run it the first time and after a pull that changes the database or the seeds; otherwise `bin/rails server` is enough. For a clean copy of the seed data, run `bin/setup --reset`.
+`bin/setup` only adds what is missing, so your own records stay. After that, `bin/rails server` is enough; `bin/setup --reset` gives a clean copy of the seed data.
 
-Emails to patients are sent by a background job, so start the Sidekiq worker in a second terminal. Without it, emails wait in the queue:
+Sidekiq sends the emails. Run it in a second terminal, or emails wait in the queue:
 
 ```bash
 cd backend && bundle exec sidekiq
 ```
 
-Development-only pages:
-
-- Sent emails: http://localhost:3000/letter_opener (saved, never sent)
-- Background jobs: http://localhost:3000/sidekiq
-
-Swagger UI for the API is at http://localhost:3000/api-docs (development only).
-The nutritionist endpoints (**Appointment requests**) act as the nutritionist in
-the `X-Nutritionist-Id` header, which stands in for signing in: click
-**Authorize** and enter a nutritionist id (from `/api/v1/nutritionists/picker`).
+Run Sidekiq where the API runs: both local, or both in Docker. Mixed, the emails are saved where that API's `/letter_opener` can't see them, and a Docker Sidekiq runs the code baked into its image, not yours.
 
 Frontend (dev server on :5173):
 
@@ -87,31 +75,85 @@ Frontend (dev server on :5173):
 cd frontend && npm ci && npm run dev
 ```
 
-Nothing needs configuring. To override the defaults (database credentials, CORS origin, Redis URL, email sender, API URL), see `.env.example` and `frontend/.env.example`.
+Nothing needs configuring. To change the defaults (database, CORS origin, Redis, email sender, API URL), see `.env.example` and `frontend/.env.example`.
 
-## Tests and checks
+## Try it
 
-The same commands CI runs.
+As a patient:
 
-Backend, from `backend/`:
+1. Open http://localhost:5173, search "follow", and pick a service on a card.
+2. Click **Schedule appointment**, fill in a name and email, a weekday and a time, and send it.
+
+As a nutritionist:
+
+3. Click **Are you a nutrition professional?** (top right). There is no sign-in: pick anyone.
+4. Pick **João Ferreira** and answer one of the three overlapping requests (10:00, 10:00, 10:30) with **Accept**. The other two overlapping cards leave; the back-to-back pair at 14:00 and 15:00 stays.
+5. Open http://localhost:3000/letter_opener: 1 "confirmed" and 2 "declined" emails.
+
+The seed dates are relative to the day you seed. In the API docs, the nutritionist endpoints act as the nutritionist in the `X-Nutritionist-Id` header (a sign-in stand-in): click **Authorize** and enter an id from `/api/v1/nutritionists/picker`.
+
+## How it was built
+
+[`docs/PLAN.md`](docs/PLAN.md) is the source of truth: scope, decisions, the data model, and the questions sent to the recruiter. Each feature (F0 to F4) was first questioned until nothing was open, then written as a task list in [`docs/features/`](docs/features/) and approved. It shipped as thin vertical sub-steps, each one small, working and tested, with its own branch, review and PR. Domain rules were written tests first. [`CLAUDE.md`](CLAUDE.md) is the working agreement.
+
+## Testing
+
+| Layer | Tool | What |
+| --- | --- | --- |
+| Models | RSpec | Validations, scopes, and the database constraints hit directly |
+| Services and queries | RSpec | Search order, Create/Accept/Reject rules, concurrency (real threads) |
+| API | RSpec request specs (rswag) | Status codes, JSON, permissions; they also generate the Swagger docs |
+| Jobs and mailers | RSpec + Sidekiq testing | Email content, sent once, retries, enqueued after commit |
+| Frontend | Vitest + Testing Library + MSW | Components and pages against a mocked API |
+| End to end | Playwright (Chromium) | Search → schedule; accept → overlaps vanish → emails |
+
+The commands CI runs:
 
 ```bash
-bin/rubocop && bin/brakeman --no-pager && bundle exec rspec
+cd backend && bin/rubocop && bin/brakeman --no-pager && bundle exec rspec
 ```
-
-Frontend, from `frontend/`:
 
 ```bash
-npm run lint && npm run format:check && npm test && npm run build
+cd frontend && npm run lint && npm run format:check && npm test && npm run build
 ```
 
-## Project layout
+End to end, with the stack up (`docker compose up --build`). It **reseeds the Docker database** (`db:seed:replant`) and empties the inbox first:
 
+```bash
+cd frontend && npx playwright install chromium && npm run e2e
 ```
-backend/    Rails 8 API-only app (RSpec, rswag)
-frontend/   React + Vite app (JavaScript, Tailwind v4, Vitest)
-docs/       PLAN.md (scope, decisions, open questions) and per-feature task lists
-```
+
+On Linux, install the browser with `npx playwright install --with-deps chromium` (as CI does).
+
+## Product decisions
+
+Details and reasons are in [`docs/PLAN.md`](docs/PLAN.md) §2a–2b and the feature docs.
+
+- **One pending request per patient** (by email), across all nutritionists. A new request cancels the old one, with no email; the success message says what it replaced.
+- **Times:** weekdays, on a 30-minute grid from 09:00, ending by 19:00 Lisbon time, up to 6 months ahead.
+- **A time already accepted can't be requested** (422). Pending requests may overlap: the nutritionist chooses.
+- **Accept rejects the overlapping pending requests**, and each of those patients gets the "declined" email. Back-to-back requests don't overlap.
+- **Only future pending requests are listed**, soonest first; a request whose time has passed can't be answered (422).
+- **Emails:** "confirmed" or "declined", with the service, date, time and place; the declined one links back to the search.
+- **No sign-in:** a picker lets you act as any nutritionist.
+- **Search** matches a name or a service, ignoring case and accents, and sorts by distance from Braga.
+
+### The database enforces the rules
+
+The services check these first, but Postgres has the last word, so a race or a bug can't break them:
+
+- one pending request per patient (partial unique index);
+- no two accepted requests of one nutritionist overlap (`btree_gist` exclusion constraint);
+- a request's nutritionist is its service's nutritionist (composite foreign key);
+- `ends_at` after `starts_at`, and `answered_at` set exactly when accepted or rejected (`CHECK`s);
+- unique license numbers and patient emails, positive durations, non-negative prices.
+
+## Known limitations and trade-offs
+
+- **Emails are at least once.** The job checks `notified_at` before sending, but a crash between sending and saving it sends a second email.
+- **Emails are enqueued after the service's own commit.** If a caller ever wraps Accept or Reject in an outer transaction (none does today), the jobs would go out before that one commits.
+- **Distance is always from Braga.** The location input and the "use my location" crosshair are F5; a GiST index on `locations.coords` belongs with them.
+- **No typo tolerance** in search (F7, Elasticsearch), **English only** (F6), **no history** of answered requests, **no online services** (next steps).
 
 ## Status
 
@@ -123,9 +165,3 @@ docs/       PLAN.md (scope, decisions, open questions) and per-feature task list
 - [ ] F5 Location input and crosshair (extra mile)
 - [ ] F6 i18n EN/PT (extra mile)
 - [ ] F7 Elasticsearch adapter (extra mile)
-
-Next steps, not planned: history of answered requests, online services (see [docs/PLAN.md](docs/PLAN.md) §4).
-
-## Decisions
-
-Scope, decisions, assumptions and open questions live in [docs/PLAN.md](docs/PLAN.md).
