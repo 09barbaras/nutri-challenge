@@ -62,6 +62,8 @@ class AppointmentRequest < ApplicationRecord
   end
 
   validates :starts_at, :ends_at, presence: true
+  # The language of the patient's emails (F6); the database CHECK backs it.
+  validates :locale, inclusion: { in: ->(_) { I18n.available_locales.map(&:to_s) } }
   validate :ends_after_start
   validate :nutritionist_matches_service
 
