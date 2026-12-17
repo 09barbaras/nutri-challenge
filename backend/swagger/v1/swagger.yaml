@@ -399,7 +399,8 @@ paths:
         in: query
         required: false
         description: The patient's latitude (with lng; the crosshair). Both valid
-          → distances from there, overriding location; otherwise ignored (Braga).
+          → distances from there, overriding location; otherwise ignored (location,
+          or Braga).
         schema:
           type: number
       - name: lng

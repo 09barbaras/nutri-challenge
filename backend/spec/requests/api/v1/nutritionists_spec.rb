@@ -17,7 +17,7 @@ RSpec.describe "Nutritionists", type: :request do
                              "or not found means Braga (not found also sets meta.origin.fallback)."
       parameter name: :lat, in: :query, type: :number, required: false,
                 description: "The patient's latitude (with lng; the crosshair). Both valid → distances from " \
-                             "there, overriding location; otherwise ignored (Braga)."
+                             "there, overriding location; otherwise ignored (location, or Braga)."
       parameter name: :lng, in: :query, type: :number, required: false,
                 description: "The patient's longitude (with lat)."
       parameter name: :page, in: :query, type: :integer, required: false,

@@ -27,7 +27,7 @@ module Geo
     end
 
     def call
-      return Origin.new(query: nil, name: "Current location", **@position, fallback: false) if @position
+      return Origin.current(**@position) if @position
       return Origin::BRAGA unless @query
 
       place = lookup
