@@ -99,6 +99,9 @@
     "acceptedAndRejected_one": "Pedido aceite · {{count}} pedido sobreposto rejeitado",
     "acceptedAndRejected_other": "Pedido aceite · {{count}} pedidos sobrepostos rejeitados"
   },
+  "footer": {
+    "language": "Idioma"
+  },
   "notFound": {
     "title": "Página não encontrada",
     "back": "Voltar à pesquisa"
