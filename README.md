@@ -2,9 +2,13 @@
 
 Patients search for nutritionists by name or service, nearest first, and request an appointment for one of their services. Nutritionists see their pending requests and accept or reject them; accepting one rejects the other pending requests that overlap it. Every patient whose request was answered gets an email.
 
-| Search (patients) | Pending requests (nutritionists) |
-| --- | --- |
-| ![Search page](docs/screenshots/search.png) | ![Requests page](docs/screenshots/requests.png) |
+| Search (for patients) |
+| --- |
+| ![Search page](docs/screenshots/search.png) |
+
+| Pending requests (for nutritionists) |
+| --- |
+| ![Requests page](docs/screenshots/requests.png) |
 
 ## Stack
 
