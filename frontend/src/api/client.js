@@ -1,3 +1,4 @@
+import i18n from '../i18n'
 import { queryString, withPage } from '../utils/pageParam'
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
@@ -31,12 +32,14 @@ async function failure(method, path, response) {
 }
 
 // A JSON request, with an optional JSON body; returns the parsed body or
-// throws (see failure).
+// throws (see failure). Accept-Language asks the API to answer in the
+// app's language, so its messages match the page.
 async function apiRequest(method, path, { headers = {}, body } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     method,
     headers: {
       Accept: 'application/json',
+      'Accept-Language': i18n.resolvedLanguage,
       ...(body !== undefined && { 'Content-Type': 'application/json' }),
       ...headers,
     },
