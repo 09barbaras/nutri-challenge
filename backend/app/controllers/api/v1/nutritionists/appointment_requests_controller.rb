@@ -12,6 +12,10 @@ module Api
 
         # Why an answer failed: its status and message key under
         # appointment_requests.errors (checked in this order).
+        # i18n-tasks-use t("appointment_requests.errors.not_found")
+        # i18n-tasks-use t("appointment_requests.errors.already_answered")
+        # i18n-tasks-use t("appointment_requests.errors.expired")
+        # i18n-tasks-use t("appointment_requests.errors.just_taken")
         ANSWER_ERRORS = {
           not_found: [ :not_found, :not_found ],
           conflict: [ :conflict, :already_answered ],

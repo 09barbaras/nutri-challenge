@@ -38,6 +38,12 @@ module AppointmentRequests
 
     private
 
+    # i18n-tasks-use t("appointment_requests.slot_rules.in_the_past")
+    # i18n-tasks-use t("appointment_requests.slot_rules.on_weekend")
+    # i18n-tasks-use t("appointment_requests.slot_rules.off_grid")
+    # i18n-tasks-use t("appointment_requests.slot_rules.before_opening")
+    # i18n-tasks-use t("appointment_requests.slot_rules.after_closing")
+    # i18n-tasks-use t("appointment_requests.slot_rules.too_far_ahead")
     def message(key, **)
       I18n.t(key, scope: "appointment_requests.slot_rules", **)
     end
