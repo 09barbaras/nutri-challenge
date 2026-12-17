@@ -40,7 +40,7 @@ module AppointmentRequests
         # old pending request is touched, so it can't deadlock with Accept.
         @service.nutritionist.lock!("FOR SHARE")
         if taken?(starts_at, ends_at)
-          @errors[:starts_at] << "This time is no longer available. Please pick another."
+          @errors[:starts_at] << I18n.t("appointment_requests.errors.no_longer_available")
           raise ActiveRecord::Rollback
         end
 
@@ -92,12 +92,12 @@ module AppointmentRequests
       else raise ArgumentError
       end
     rescue ArgumentError
-      @errors[:starts_at] << "is invalid"
+      @errors[:starts_at] << I18n.t("errors.messages.invalid")
       nil
     end
 
     def check_service
-      @errors[:service_id] << "does not exist" if @service.nil?
+      @errors[:service_id] << I18n.t("appointment_requests.errors.service_missing") if @service.nil?
     end
 
     # "Email has already been taken" is skipped: another submit with this
@@ -115,7 +115,7 @@ module AppointmentRequests
 
     def check_slot(starts_at)
       if starts_at.nil?
-        @errors[:starts_at] << "can't be blank" if @starts_at_input.blank?
+        @errors[:starts_at] << I18n.t("errors.messages.blank") if @starts_at_input.blank?
       elsif @service
         error = SlotRules.error_for(starts_at, duration_minutes: @service.duration_minutes, now: @now)
         @errors[:starts_at] << error if error

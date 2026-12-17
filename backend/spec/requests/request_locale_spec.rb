@@ -38,4 +38,49 @@ RSpec.describe "Request locale", type: :request do
 
     expect(I18n.locale).to eq(:en)
   end
+
+  describe "the API's own messages in Portuguese" do
+    let(:pt) { { "Accept-Language" => "pt" } }
+    let(:nutritionist) { create(:nutritionist) }
+    let(:starts_at) { 1.week.from_now.change(hour: 10) }
+    let(:appointment_request) do
+      create(:appointment_request, service: create(:service, nutritionist:), starts_at:)
+    end
+
+    def answer(action)
+      patch "/api/v1/appointment_requests/#{appointment_request.id}/#{action}",
+            headers: pt.merge("X-Nutritionist-Id" => nutritionist.id.to_s)
+      response.parsed_body["error"]
+    end
+
+    it "says a request was already answered" do
+      appointment_request.update!(status: :accepted, answered_at: 1.hour.ago)
+
+      expect(answer(:reject)).to eq("Este pedido já foi respondido.")
+    end
+
+    it "says a request has expired" do
+      appointment_request.update_columns(starts_at: 1.hour.ago, ends_at: 15.minutes.from_now)
+
+      expect(answer(:reject)).to eq("Este pedido expirou.")
+    end
+
+    it "says a time was just taken" do
+      create(:appointment_request, service: appointment_request.service, starts_at: starts_at + 15.minutes,
+                                   status: :accepted, answered_at: 1.day.ago)
+
+      expect(answer(:accept)).to eq("Este horário acabou de ser ocupado.")
+    end
+
+    it "says another request for the email was sent at the same time" do
+      allow(AppointmentRequests::Create).to receive(:call) do
+        create_list(:appointment_request, 2, patient: create(:patient))
+      end
+
+      post "/api/v1/appointment_requests", params: {}, headers: pt, as: :json
+
+      expect(response.parsed_body["error"])
+        .to eq("Foi enviado outro pedido com este email ao mesmo tempo. Tente novamente.")
+    end
+  end
 end

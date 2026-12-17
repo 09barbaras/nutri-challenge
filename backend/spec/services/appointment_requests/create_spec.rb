@@ -213,6 +213,31 @@ RSpec.describe AppointmentRequests::Create do
       expect(call(patient: nil).errors.keys).to contain_exactly(:"patient.name", :"patient.email")
     end
 
+    context "in Portuguese" do
+      around { |example| I18n.with_locale(:pt) { example.run } }
+
+      it "reports an unknown service" do
+        expect(call(service_id: 0).errors).to eq(service_id: [ "não existe" ])
+      end
+
+      it "reports a missing start" do
+        expect(call(starts_at: "").errors).to eq(starts_at: [ "não pode estar em branco" ])
+      end
+
+      it "reports a start that isn't an ISO-8601 time" do
+        expect(call(starts_at: "tomorrow at ten").errors).to eq(starts_at: [ "é inválido" ])
+      end
+
+      it "reports a time that overlaps an accepted request" do
+        create(:appointment_request, service: create(:service, name: "Other", nutritionist: service.nutritionist),
+                                     status: :accepted, answered_at: 1.day.ago,
+                                     starts_at: Time.zone.local(2026, 12, 16, 10, 0),
+                                     ends_at: Time.zone.local(2026, 12, 16, 11, 0))
+
+        expect(call.errors).to eq(starts_at: [ "Este horário já não está disponível. Escolha outro." ])
+      end
+    end
+
     it "saves nothing, not even a returning patient's new name" do
       patient = create(:patient, name: "Ana S.", email: "ana@example.com")
 

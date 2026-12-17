@@ -1,1 +1,17 @@
-en: {}
+en:
+  appointment_requests:
+    errors:
+      already_answered: "This request was already answered."
+      expired: "This request has expired."
+      just_taken: "This time was just taken."
+      no_longer_available: "This time is no longer available. Please pick another."
+      not_found: "Not found"
+      sent_at_the_same_time: "Another request for this email was sent at the same time. Please try again."
+      service_missing: "does not exist"
+    slot_rules:
+      after_closing: "must end by 19:00"
+      before_opening: "must start at 09:00 or later"
+      in_the_past: "must be in the future"
+      off_grid: "must start on the hour or half hour"
+      on_weekend: "must be on a weekday"
+      too_far_ahead: "must be within %{months} months"

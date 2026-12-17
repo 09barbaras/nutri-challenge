@@ -73,4 +73,24 @@ RSpec.describe AppointmentRequests::SlotRules do
   it "rejects a day more than 6 months ahead" do
     expect(error_for(at(16, 10, month: 6, year: 2027))).to eq("must be within 6 months")
   end
+
+  context "in Portuguese" do
+    around { |example| I18n.with_locale(:pt) { example.run } }
+
+    {
+      "in the past" => [ [ 15, 9, 30 ], "tem de ser no futuro" ],
+      "on a Saturday" => [ [ 19, 10 ], "tem de ser num dia útil" ],
+      "off the half-hour grid" => [ [ 16, 10, 15 ], "tem de começar à hora certa ou à meia hora" ],
+      "before 09:00" => [ [ 16, 8, 30 ], "tem de começar às 09:00 ou depois" ],
+      "ending after 19:00" => [ [ 16, 18, 30 ], "tem de terminar até às 19:00" ]
+    }.each do |case_name, (time, message)|
+      it "reports a start #{case_name}" do
+        expect(error_for(at(*time))).to eq(message)
+      end
+    end
+
+    it "reports a day more than 6 months ahead" do
+      expect(error_for(at(16, 10, month: 6, year: 2027))).to eq("tem de ser nos próximos 6 meses")
+    end
+  end
 end
