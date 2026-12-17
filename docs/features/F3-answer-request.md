@@ -75,7 +75,7 @@ Nothing.
 
 ---
 
-## F3.1 — Picker
+## F3.1 — Picker · [#28](https://github.com/09barbaras/nutri-challenge/pull/28)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -89,7 +89,7 @@ Nothing.
 `/nutritionists` lists every seeded nutritionist; `/nutritionists` has
 no header link; `/api-docs` → the picker endpoint.
 
-## F3.2 — Requests list
+## F3.2 — Requests list · [#29](https://github.com/09barbaras/nutri-challenge/pull/29)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ no header link; `/api-docs` → the picker endpoint.
 → 3 pages of requests, soonest first, no past one; a nutritionist with
 none → the empty state; at 375px the cards stack.
 
-## F3.3 — Reject
+## F3.3 — Reject · [#30](https://github.com/09barbaras/nutri-challenge/pull/30)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -122,7 +122,7 @@ none → the empty state; at 375px the cards stack.
 toast "Request rejected"; `/api-docs` → reject another nutritionist's
 request → 404, the same one again → 409.
 
-## F3.4 — Accept
+## F3.4 — Accept · [#31](https://github.com/09barbaras/nutri-challenge/pull/31)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ warning says 2 → **Accept** → those 3 cards leave, the back-to-back one
 stays; as a patient, request that accepted slot → "This time is no longer
 available."
 
-## F3.5 — Email the patient
+## F3.5 — Email the patient · [#32](https://github.com/09barbaras/nutri-challenge/pull/32)
 
 | # | Task | Files |
 | --- | --- | --- |

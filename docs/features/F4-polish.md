@@ -40,7 +40,7 @@ Nothing.
 
 ---
 
-## F4.1 — Patient rename ✅
+## F4.1 — Patient rename ✅ · [#35](https://github.com/09barbaras/nutri-challenge/pull/35)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -50,7 +50,7 @@ Nothing.
 **Check it yourself:** `git grep -i guest -- backend frontend` → nothing;
 `bin/setup --reset` → `/nutritionists` still shows the pending counts.
 
-## F4.2 — Email job notes ✅
+## F4.2 — Email job notes ✅ · [#37](https://github.com/09barbaras/nutri-challenge/pull/37)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -60,7 +60,7 @@ Nothing.
 **Check it yourself:** `bundle exec sidekiq` starts; accept a request →
 the email appears at `/letter_opener`.
 
-## F4.3 — Review fixes (group 1) ✅
+## F4.3 — Review fixes (group 1) ✅ · [#38](https://github.com/09barbaras/nutri-challenge/pull/38)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -78,7 +78,7 @@ the email appears at `/letter_opener`.
 → 422; the full backend and frontend checks green; `docker compose up
 --build` from an empty volume → every container stays up.
 
-## F4.4 — DB integrity (group 2) ✅
+## F4.4 — DB integrity (group 2) ✅ · [#39](https://github.com/09barbaras/nutri-challenge/pull/39)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -90,7 +90,7 @@ the email appears at `/letter_opener`.
 **Check it yourself:** `backend/db/structure.sql` shows the new FK and
 CHECK and no `timestamp without time zone`; `bin/setup --reset` works.
 
-## F4.5 — Structure (group 3) ✅
+## F4.5 — Structure (group 3) ✅ · [#40](https://github.com/09barbaras/nutri-challenge/pull/40)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -102,7 +102,7 @@ CHECK and no `timestamp without time zone`; `bin/setup --reset` works.
 **Check it yourself:** the full backend and frontend checks green; the
 modal, the answer modal and the search band look the same as before.
 
-## F4.6 — Accept page test ✅
+## F4.6 — Accept page test ✅ · [#41](https://github.com/09barbaras/nutri-challenge/pull/41)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -110,7 +110,7 @@ modal, the answer modal and the search band look the same as before.
 
 **Check it yourself:** `npm test -- NutritionistRequestsPage` → green.
 
-## F4.7 — Design tweaks ✅
+## F4.7 — Design tweaks ✅ · [#42](https://github.com/09barbaras/nutri-challenge/pull/42)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -126,7 +126,7 @@ modal, the answer modal and the search band look the same as before.
 `/nutritionists/:id/requests` at 1280px and 375px; screenshots before and
 after in the PR; the tab shows the green heart and "Nutri".
 
-## F4.8 — E2E ✅
+## F4.8 — E2E ✅ · [#43](https://github.com/09barbaras/nutri-challenge/pull/43)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -138,7 +138,7 @@ after in the PR; the tab shows the green heart and "Nutri".
 **Check it yourself:** `docker compose up --build` → in `frontend/`,
 `npx playwright test` → 2 passed; the e2e workflow green on the PR.
 
-## F4.9 — README ✅
+## F4.9 — README ✅ · [#44](https://github.com/09barbaras/nutri-challenge/pull/44)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -148,7 +148,7 @@ after in the PR; the tab shows the green heart and "Nutri".
 **Check it yourself:** read it top to bottom on GitHub; follow its steps
 from a fresh clone.
 
-## F4.10 — Plan review ✅
+## F4.10 — Plan review ✅ · [#45](https://github.com/09barbaras/nutri-challenge/pull/45)
 
 | # | Task | Files |
 | --- | --- | --- |

@@ -74,7 +74,7 @@ Nothing.
 
 ---
 
-## F1.1 — Layout & theme
+## F1.1 — Layout & theme · [#10](https://github.com/09barbaras/nutri-challenge/pull/10)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Nothing.
 **Check it yourself:** `cd frontend && npm run dev` → header and green band
 match the mockup's top at 1280px; at 375px nothing overflows.
 
-## F1.2 — Nutritionists list
+## F1.2 — Nutritionists list · [#12](https://github.com/09barbaras/nutri-challenge/pull/12)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -107,7 +107,7 @@ match the mockup's top at 1280px; at 375px nothing overflows.
 `http://localhost:5173` → 15 cards; stop Rails and reload → error card,
 start it and click **Try again** → cards.
 
-## F1.3 — PostGIS
+## F1.3 — PostGIS · [#13](https://github.com/09barbaras/nutri-challenge/pull/13)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -120,7 +120,7 @@ start it and click **Try again** → cards.
 **Check it yourself:** `docker compose up -d db && cd backend && bin/rails db:prepare && bundle exec rspec`
 → green; the backend workflow is green.
 
-## F1.4 — Services & locations
+## F1.4 — Services & locations · [#14](https://github.com/09barbaras/nutri-challenge/pull/14)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -134,7 +134,7 @@ start it and click **Try again** → cards.
 `http://localhost:5173` → cards show a service, price and location, like
 the mockup.
 
-## F1.5 — Service dropdown
+## F1.5 — Service dropdown · [#15](https://github.com/09barbaras/nutri-challenge/pull/15)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -143,7 +143,7 @@ the mockup.
 **Check it yourself:** pick a nutritionist with several services → choose
 another service → price and location change.
 
-## F1.6 — Name/service filter
+## F1.6 — Name/service filter · [#16](https://github.com/09barbaras/nutri-challenge/pull/16)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ another service → price and location change.
 matching service; "joao" finds "João"; reload keeps the results; back
 button restores the previous search; `/nope` → "Page not found".
 
-## F1.7 — Pagination
+## F1.7 — Pagination · [#17](https://github.com/09barbaras/nutri-challenge/pull/17)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -168,7 +168,7 @@ button restores the previous search; `/nope` → "Page not found".
 **Check it yourself:** `http://localhost:5173` → 5 cards and `< 1 2 3 >`;
 page 2 → URL has `?page=2`, reload keeps it; search again → back to page 1.
 
-## F1.8 — Distance from Braga
+## F1.8 — Distance from Braga · [#19](https://github.com/09barbaras/nutri-challenge/pull/19)
 
 Core: results nearest to Braga first, no location input. The Braga
 point is a fixed constant (no API call); F5.1 replaces it with the typed

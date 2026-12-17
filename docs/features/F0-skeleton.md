@@ -39,7 +39,7 @@ Nothing: the container questions were settled at F0.5 (see below).
 
 ---
 
-## F0.1 — Rails API runs on its own
+## F0.1 — Rails API runs on its own · [#2](https://github.com/09barbaras/nutri-challenge/pull/2)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -71,7 +71,7 @@ Then push the branch and open the PR → the **backend** workflow is green.
 (`gh` isn't installed locally; open the PR from the GitHub page, or
 install `gh` first.)
 
-## F0.2 — React app runs on its own
+## F0.2 — React app runs on its own · [#3](https://github.com/09barbaras/nutri-challenge/pull/3)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -96,7 +96,7 @@ cd frontend && npm test && npm run lint && npm run format:check && npm run build
 
 Then push and open the PR → the **frontend** workflow is green.
 
-## F0.3 — Connect the two
+## F0.3 — Connect the two · [#4](https://github.com/09barbaras/nutri-challenge/pull/4)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -113,7 +113,7 @@ Then push and open the PR → the **frontend** workflow is green.
 "API: unreachable". Open `http://localhost:3000/api-docs` → Swagger UI
 lists `GET /api/v1/health`, and "Try it out" returns `{ "status": "ok" }`.
 
-## F0.4 — Tailwind
+## F0.4 — Tailwind · [#5](https://github.com/09barbaras/nutri-challenge/pull/5)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -124,7 +124,7 @@ lists `GET /api/v1/health`, and "Try it out" returns `{ "status": "ok" }`.
 **Check it yourself:** `npm run dev` → the hello text shows the Tailwind
 class (e.g. bold), and `npm run build` succeeds.
 
-## F0.5 — Docker for reviewers
+## F0.5 — Docker for reviewers · [#6](https://github.com/09barbaras/nutri-challenge/pull/6)
 
 Decided:
 

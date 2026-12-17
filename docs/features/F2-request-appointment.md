@@ -79,7 +79,7 @@ Nothing.
 
 ---
 
-## F2.1 — Create API
+## F2.1 — Create API · [#21](https://github.com/09barbaras/nutri-challenge/pull/21)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ Nothing.
 with a valid weekday slot → 201; a Saturday, 08:30, or 18:30 for a
 60-min service → 422 with the field error.
 
-## F2.2 — Modal
+## F2.2 — Modal · [#22](https://github.com/09barbaras/nutri-challenge/pull/22)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ with a valid weekday slot → 201; a Saturday, 08:30, or 18:30 for a
 → **Schedule appointment** → the modal shows that service; submit empty
 → inline errors; submit valid → "Request sent to …".
 
-## F2.3 — Day picker + time rules
+## F2.3 — Day picker + time rules · [#23](https://github.com/09barbaras/nutri-challenge/pull/23)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -118,7 +118,7 @@ with a valid weekday slot → 201; a Saturday, 08:30, or 18:30 for a
 a date → 09:00 … last slot that ends by 19:00; today → only future
 slots; submit → 201.
 
-## F2.4 — Replace pending
+## F2.4 — Replace pending · [#24](https://github.com/09barbaras/nutri-challenge/pull/24)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ slots; submit → 201.
 success screen shows "This replaces…"; `bin/rails runner
 'p AppointmentRequest.pending.count'` → one per patient.
 
-## F2.5 — Race protection
+## F2.5 — Race protection · [#25](https://github.com/09barbaras/nutri-challenge/pull/25)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -141,7 +141,7 @@ success screen shows "This replaces…"; `bin/rails runner
 **Check it yourself:** `bundle exec rspec spec/services/appointment_requests`
 → the concurrency specs are green.
 
-## F2.6 — Slot already accepted
+## F2.6 — Slot already accepted · [#26](https://github.com/09barbaras/nutri-challenge/pull/26)
 
 | # | Task | Files |
 | --- | --- | --- |

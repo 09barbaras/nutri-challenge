@@ -146,7 +146,7 @@ Each feature is one use case, grilled before it's built. **At the end of F4 the 
 
 **Task list: [`docs/features/F0-skeleton.md`](features/F0-skeleton.md).** Scope rule: F0 only adds what a React app and a Rails API need to talk to each other; anything a later feature needs (Sidekiq, Redis, letter_opener_web, FactoryBot, shoulda-matchers, SimpleCov, MSW) arrives with that feature.
 
-Built in sub-steps: F0.1 Rails API runs → F0.2 React app runs (static hello) → F0.3 connect them (`GET /api/v1/health`, rack-cors, `VITE_API_URL`) → F0.4 Tailwind v4 → F0.5 Docker (`db`, `api`, `frontend`). CI arrives with each app: the backend workflow in F0.1, the frontend workflow in F0.2.
+Built in sub-steps: F0.1 Rails API runs [#2](https://github.com/09barbaras/nutri-challenge/pull/2) → F0.2 React app runs (static hello) [#3](https://github.com/09barbaras/nutri-challenge/pull/3) → F0.3 connect them (`GET /api/v1/health`, rack-cors, `VITE_API_URL`) [#4](https://github.com/09barbaras/nutri-challenge/pull/4) → F0.4 Tailwind v4 [#5](https://github.com/09barbaras/nutri-challenge/pull/5) → F0.5 Docker (`db`, `api`, `frontend`) [#6](https://github.com/09barbaras/nutri-challenge/pull/6). CI arrives with each app: the backend workflow in F0.1, the frontend workflow in F0.2.
 
 **AC:** `docker compose up` shows the hello page with "API: ok", and both CI workflows are green.
 
@@ -158,14 +158,14 @@ A patient finds nutritionists by name/service and location, nearest first. F1 (F
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F1.1 Layout & theme** | §6 tokens in `@theme` (eyedropper check), Nunito Sans (`@fontsource`), lucide-react. Header with the "Nutri" logo and the empty search band at its final height. No header link until F3.1 |
-| **F1.2 Nutritionists list** | `nutritionists` table + seeds, bundled SVG avatars, `GET /api/v1/nutritionists` (Alba), cards with avatar, name, meta and two `aria-disabled` "Coming soon" buttons; loading, empty and error states |
-| **F1.3 PostGIS** | Infra only: `postgis/postgis` image (compose + CI), adapter gem, extension, one spec |
-| **F1.4 Services & locations** | Both tables + seeds; the card shows the first service's name, price and location |
-| **F1.5 Service dropdown** | Switches the price and location shown (frontend only) |
-| **F1.6 Name/service filter** | `NutritionistSearch`, `?q=`, name input + Search button (submit only), React Router, "Page not found" |
-| **F1.7 Pagination** | Pagy, 5 per page, 7-slot series with gaps; `?page=` |
-| **F1.8 Distance from Braga** | `ST_Distance` ordering from a fixed Braga point (no input); each card's services nearest first (matching first when found only through a service) |
+| **F1.1 Layout & theme** [#10](https://github.com/09barbaras/nutri-challenge/pull/10) | §6 tokens in `@theme` (eyedropper check), Nunito Sans (`@fontsource`), lucide-react. Header with the "Nutri" logo and the empty search band at its final height. No header link until F3.1 |
+| **F1.2 Nutritionists list** [#12](https://github.com/09barbaras/nutri-challenge/pull/12) | `nutritionists` table + seeds, bundled SVG avatars, `GET /api/v1/nutritionists` (Alba), cards with avatar, name, meta and two `aria-disabled` "Coming soon" buttons; loading, empty and error states |
+| **F1.3 PostGIS** [#13](https://github.com/09barbaras/nutri-challenge/pull/13) | Infra only: `postgis/postgis` image (compose + CI), adapter gem, extension, one spec |
+| **F1.4 Services & locations** [#14](https://github.com/09barbaras/nutri-challenge/pull/14) | Both tables + seeds; the card shows the first service's name, price and location |
+| **F1.5 Service dropdown** [#15](https://github.com/09barbaras/nutri-challenge/pull/15) | Switches the price and location shown (frontend only) |
+| **F1.6 Name/service filter** [#16](https://github.com/09barbaras/nutri-challenge/pull/16) | `NutritionistSearch`, `?q=`, name input + Search button (submit only), React Router, "Page not found" |
+| **F1.7 Pagination** [#17](https://github.com/09barbaras/nutri-challenge/pull/17) | Pagy, 5 per page, 7-slot series with gaps; `?page=` |
+| **F1.8 Distance from Braga** [#19](https://github.com/09barbaras/nutri-challenge/pull/19) | `ST_Distance` ordering from a fixed Braga point (no input); each card's services nearest first (matching first when found only through a service) |
 
 **Seeds** (grow with the sub-steps): about 15 nutritionists, about 10 locations across about 8 Portuguese cities (Braga, Porto, Lisboa, Coimbra, Leiria, Faro, Aveiro, Guimarães), with some locations **shared by several services**. Each nutritionist has 1–4 services with varied names (First appointment, Follow-up, Sports nutrition…), prices and durations. Coordinates are hard-coded; idempotent (keyed by `license_number`, `(address, city)`, `(nutritionist_id, name)`); no network calls.
 
@@ -185,12 +185,12 @@ A patient asks for an appointment from a card. **Tests first** for the domain ru
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F2.1 Create API** | Tables `patients` and `appointment_requests` (status enum, `answered_at`, `notified_at`). `POST /api/v1/appointment_requests` → 201 `pending` / 422. Grid rules checked server-side. Checked in Swagger |
-| **F2.2 Modal** | Wires the card's **Schedule appointment** button. The modal opens with the selected service fixed. Name, email, date, time (free inputs for now), all required; 422 inline; success "Request sent to …" |
-| **F2.3 Day picker + time rules** | `@daypicker/react` inline calendar (weekdays, today to 6 months) and the 30-min dropdown (from 09:00, ends by 19:00, past slots hidden) |
-| **F2.4 Replace pending** | Per Q1: the patient's pending request(s) become `cancelled` (no email); `replaced` in the 201 and "This replaces…" on the success screen. Partial unique index on `patient_id` where pending |
-| **F2.5 Race protection** | Advisory lock on the email (Q-D); index violation → 409 |
-| **F2.6 Slot already accepted** | 422 on overlap with an accepted request (Q-G); seeds add accepted requests to try it |
+| **F2.1 Create API** [#21](https://github.com/09barbaras/nutri-challenge/pull/21) | Tables `patients` and `appointment_requests` (status enum, `answered_at`, `notified_at`). `POST /api/v1/appointment_requests` → 201 `pending` / 422. Grid rules checked server-side. Checked in Swagger |
+| **F2.2 Modal** [#22](https://github.com/09barbaras/nutri-challenge/pull/22) | Wires the card's **Schedule appointment** button. The modal opens with the selected service fixed. Name, email, date, time (free inputs for now), all required; 422 inline; success "Request sent to …" |
+| **F2.3 Day picker + time rules** [#23](https://github.com/09barbaras/nutri-challenge/pull/23) | `@daypicker/react` inline calendar (weekdays, today to 6 months) and the 30-min dropdown (from 09:00, ends by 19:00, past slots hidden) |
+| **F2.4 Replace pending** [#24](https://github.com/09barbaras/nutri-challenge/pull/24) | Per Q1: the patient's pending request(s) become `cancelled` (no email); `replaced` in the 201 and "This replaces…" on the success screen. Partial unique index on `patient_id` where pending |
+| **F2.5 Race protection** [#25](https://github.com/09barbaras/nutri-challenge/pull/25) | Advisory lock on the email (Q-D); index violation → 409 |
+| **F2.6 Slot already accepted** [#26](https://github.com/09barbaras/nutri-challenge/pull/26) | 422 on overlap with an accepted request (Q-G); seeds add accepted requests to try it |
 
 **Validations:** name required (≤ 100 characters); email valid and normalised (Q-B); `starts_at` on the grid (Q3); the service exists; `ends_at` = start + duration.
 
@@ -206,11 +206,11 @@ A nutritionist accepts or rejects requests; the patient gets an email. **Tests f
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F3.1 Picker** | The header link "Are you a nutrition professional? Get to know our software →" (patient pages only) → `/nutritionists`: an impersonation picker with each nutritionist's pending count, from its own `GET /api/v1/nutritionists/picker` |
-| **F3.2 Requests list** | `/nutritionists/:id/requests`: the mockup's panel, future pending only (Q4), server pages of 3 behind the arrows, cards with initials, name, service, "21st December 2025", "9:30 am"; skeleton, empty and loading states; "Viewing as … · Switch nutritionist"; history "Coming soon", no share icon. Seeds add pending requests on top of F2.6's accepted ones |
-| **F3.3 Reject** | `Reject` through `AppointmentRequest.reject_pending` (locks the answerable rows, then updates them; Accept reuses it). The nutritionist side acts as the nutritionist in `X-Nutritionist-Id` (sign-in stand-in, 401 "Unauthorized"). **Answer request** opens a modal (patient details, Reject); 404/409/422 shown in it; toast; refetch |
-| **F3.4 Accept** | `Accept`: lock the nutritionist `FOR UPDATE` (waits for `Create`'s `FOR SHARE`, F2.6) → conditional update to `accepted` → **auto-reject the other overlapping pending requests**. `btree_gist` exclusion constraint (Q-C). The modal warns how many will be rejected; overlapping cards disappear |
-| **F3.5 Email the patient** | Sidekiq + Redis (+ compose services), `NotifyPatientJob` (5 retries) → `AppointmentRequestMailer#accepted/#rejected` (HTML and text). Enqueued after commit for **each** answered request, auto-rejected ones included; cancelled ones get none. Idempotency per Q-E. Dev: `/letter_opener` and `/sidekiq` |
+| **F3.1 Picker** [#28](https://github.com/09barbaras/nutri-challenge/pull/28) | The header link "Are you a nutrition professional? Get to know our software →" (patient pages only) → `/nutritionists`: an impersonation picker with each nutritionist's pending count, from its own `GET /api/v1/nutritionists/picker` |
+| **F3.2 Requests list** [#29](https://github.com/09barbaras/nutri-challenge/pull/29) | `/nutritionists/:id/requests`: the mockup's panel, future pending only (Q4), server pages of 3 behind the arrows, cards with initials, name, service, "21st December 2025", "9:30 am"; skeleton, empty and loading states; "Viewing as … · Switch nutritionist"; history "Coming soon", no share icon. Seeds add pending requests on top of F2.6's accepted ones |
+| **F3.3 Reject** [#30](https://github.com/09barbaras/nutri-challenge/pull/30) | `Reject` through `AppointmentRequest.reject_pending` (locks the answerable rows, then updates them; Accept reuses it). The nutritionist side acts as the nutritionist in `X-Nutritionist-Id` (sign-in stand-in, 401 "Unauthorized"). **Answer request** opens a modal (patient details, Reject); 404/409/422 shown in it; toast; refetch |
+| **F3.4 Accept** [#31](https://github.com/09barbaras/nutri-challenge/pull/31) | `Accept`: lock the nutritionist `FOR UPDATE` (waits for `Create`'s `FOR SHARE`, F2.6) → conditional update to `accepted` → **auto-reject the other overlapping pending requests**. `btree_gist` exclusion constraint (Q-C). The modal warns how many will be rejected; overlapping cards disappear |
+| **F3.5 Email the patient** [#32](https://github.com/09barbaras/nutri-challenge/pull/32) | Sidekiq + Redis (+ compose services), `NotifyPatientJob` (5 retries) → `AppointmentRequestMailer#accepted/#rejected` (HTML and text). Enqueued after commit for **each** answered request, auto-rejected ones included; cancelled ones get none. Idempotency per Q-E. Dev: `/letter_opener` and `/sidekiq` |
 
 **Edge cases:** adjacent ranges don't overlap (`[)`); concurrent accepts → 409; Accept vs Reject on one request → one wins, the other 409; not pending → 409; past → 422; another nutritionist's request → 404 (Q-H); cancelled requests are never touched; a rollback enqueues nothing; empty list.
 
@@ -224,14 +224,14 @@ A chore feature. **At its end the challenge is ready to submit.**
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F4.1 Patient rename** | "guest" → "patient" in code, comments, specs, Swagger and seeds |
-| **F4.2 Email job notes** | `config/sidekiq.yml` removed; the outer-transaction limit documented where the jobs are enqueued |
-| **F4.3–F4.5 Review fixes** | Fixes picked from a whole-codebase review: bugs (F4.3), database integrity (F4.4), structure (F4.5) |
-| **F4.6 Accept page test** | Vitest + MSW test of accepting an overlapping request on the requests page |
-| **F4.7 Design tweaks** | Frontend design fixes from F4's grilling, plus the "Nutri" tab title and favicon |
-| **F4.8 E2E** *(was F3.6)* | Playwright in `frontend/e2e/` against the compose stack: search → schedule, and accept → overlaps vanish → emails; own CI workflow |
-| **F4.9 README** | Rewritten for reviewers: screenshots, setup, testing, product decisions, known limitations |
-| **F4.10 Plan review** | `PLAN.md` and the feature docs reviewed; what was built is marked done |
+| **F4.1 Patient rename** [#35](https://github.com/09barbaras/nutri-challenge/pull/35) | "guest" → "patient" in code, comments, specs, Swagger and seeds |
+| **F4.2 Email job notes** [#37](https://github.com/09barbaras/nutri-challenge/pull/37) | `config/sidekiq.yml` removed; the outer-transaction limit documented where the jobs are enqueued |
+| **F4.3–F4.5 Review fixes** [#38](https://github.com/09barbaras/nutri-challenge/pull/38) [#39](https://github.com/09barbaras/nutri-challenge/pull/39) [#40](https://github.com/09barbaras/nutri-challenge/pull/40) | Fixes picked from a whole-codebase review: bugs (F4.3), database integrity (F4.4), structure (F4.5) |
+| **F4.6 Accept page test** [#41](https://github.com/09barbaras/nutri-challenge/pull/41) | Vitest + MSW test of accepting an overlapping request on the requests page |
+| **F4.7 Design tweaks** [#42](https://github.com/09barbaras/nutri-challenge/pull/42) | Frontend design fixes from F4's grilling, plus the "Nutri" tab title and favicon |
+| **F4.8 E2E** *(was F3.6)* [#43](https://github.com/09barbaras/nutri-challenge/pull/43) | Playwright in `frontend/e2e/` against the compose stack: search → schedule, and accept → overlaps vanish → emails; own CI workflow |
+| **F4.9 README** [#44](https://github.com/09barbaras/nutri-challenge/pull/44) | Rewritten for reviewers: screenshots, setup, testing, product decisions, known limitations |
+| **F4.10 Plan review** [#45](https://github.com/09barbaras/nutri-challenge/pull/45) | `PLAN.md` and the feature docs reviewed; what was built is marked done |
 
 **AC:** the two E2E flows pass in CI; `docker compose up` and the README's steps work from a fresh clone; the plan matches what was built.
 
