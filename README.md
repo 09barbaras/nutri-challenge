@@ -1,6 +1,6 @@
 # Nutritionist Appointments
 
-Patients search for nutritionists by name or service, nearest first, and request an appointment for one of their services. Nutritionists see their pending requests and accept or reject them; accepting one rejects the other pending requests that overlap it. Every patient whose request was answered gets an email.
+Patients search for nutritionists by name or service, nearest first, and request an appointment for one of their services. Nutritionists see their pending requests and accept or reject them; accepting one rejects the other pending requests that overlap it. Every patient whose request was answered gets an email. The app and its emails are in English or Portuguese.
 
 | Search (for patients) |
 | --- |
@@ -90,6 +90,10 @@ As a nutritionist:
 4. Pick **João Ferreira** and answer one of the three overlapping requests (10:00, 10:00, 10:30) with **Accept**. The other two overlapping cards leave; the back-to-back pair at 14:00 and 15:00 stays.
 5. Open http://localhost:3000/letter_opener: 1 "confirmed" and 2 "declined" emails.
 
+In Portuguese:
+
+6. Pick **Português** in the footer: the whole app switches, and a reload keeps it. A request sent now gets its email in Portuguese.
+
 The seed dates are relative to the day you seed. In the API docs, the nutritionist endpoints act as the nutritionist in the `X-Nutritionist-Id` header (a sign-in stand-in): click **Authorize** and enter an id from `/api/v1/nutritionists/picker`.
 
 ## How it was built
@@ -107,7 +111,7 @@ See the full testing strategy in [`docs/PLAN.md` §5](docs/PLAN.md#5-testing-str
 | API | RSpec request specs (rswag) | Status codes, JSON, permissions; they also generate the Swagger docs |
 | Jobs and mailers | RSpec + Sidekiq testing | Email content, sent once, retries, enqueued after commit |
 | Frontend | Vitest + Testing Library + MSW | Components and pages against a mocked API |
-| End to end | Playwright (Chromium) | Search → schedule; accept → overlaps vanish → emails |
+| End to end | Playwright (Chromium) | Search → schedule; accept → overlaps vanish → emails; footer → Português → reload |
 
 The commands CI runs:
 
@@ -141,6 +145,7 @@ Details and reasons are in [`docs/PLAN.md`](docs/PLAN.md) §2a–2b and the feat
 - **Emails:** "confirmed" or "declined", with the service, date, time and place; the declined one links back to the search.
 - **No sign-in:** a picker lets you act as any nutritionist.
 - **Search** matches a name or a service, ignoring case and accents, and sorts by distance from a location: a Portuguese city, town or village typed in the Location field (`?location=`), the patient's position from the crosshair (`?lat=&lng=`, rounded to about 11 m; the browser asks for permission on the first click), or Braga when it's blank or not found. Each card shows the selected service's distance; a typed place that isn't found shows a banner and uses Braga.
+- **Languages:** English and Portuguese (pt-PT), picked from the footer. The app starts in the language of `?lng=`, else the one picked before, else the browser's, and English otherwise. The API answers in the request's `Accept-Language`; emails go out in the language the request was made in. Prices, distances and dates follow the language, always in Lisbon time. Emails say "Ana Rodrigues", not "Dr. Ana Rodrigues": Portuguese would need Dr./Dra., and there is no gender field.
 
 ### The database enforces the rules
 
@@ -161,7 +166,8 @@ The services check these first, but Postgres has the last word, so a race or a b
 - **Geocoding uses the public Nominatim**, whose policy allows 1 request per second with an identifying User-Agent (set `NOMINATIM_USER_AGENT` to your own). Answers are cached in Redis for 30 days; if Nominatim is down or slow (3 s), the search falls back to Braga instead of failing.
 - **Only cities, towns and villages count as a location**, so streets, postcodes and business names fall back to Braga.
 - **"Use my location" needs `localhost` or https and the browser's permission.** When it's blocked or fails, a short message under the field says so and nothing else changes.
-- **No typo tolerance** in search (F7, Elasticsearch), **English only** (F6), **no history** of answered requests, **no online services** (next steps).
+- **Data isn't translated:** names, titles, service names and clinics are shown as stored. Translating them needs translated columns per record.
+- **No typo tolerance** in search (F7, Elasticsearch), **no history** of answered requests, **no online services** (next steps).
 
 ## Status
 
@@ -171,5 +177,5 @@ The services check these first, but Postgres has the last word, so a race or a b
 - [x] F3 Answer request
 - [x] F4 Polish & E2E (ready to submit; every later merge keeps it so)
 - [x] F5 Location input and crosshair (extra mile)
-- [ ] F6 i18n EN/PT (extra mile)
+- [x] F6 i18n EN/PT (extra mile)
 - [ ] F7 Elasticsearch adapter (extra mile)
