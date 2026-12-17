@@ -1,4 +1,16 @@
 en:
+  appointment_request_mailer:
+    accepted:
+      body: "%{name} confirmed your appointment."
+      sign_off: "See you there!"
+      subject: "Your appointment with %{name} is confirmed"
+    date: "%{weekday}, %{day} %{month} %{year}"
+    greeting: "Hi %{name},"
+    rejected:
+      body: "%{name} declined your appointment request."
+      rebook: "You can request another time at %{link}"
+      rebook_html: "You can request another time at %{link}"
+      subject: "Your appointment request with %{name} was declined"
   appointment_requests:
     errors:
       already_answered: "This request was already answered."
@@ -17,3 +29,6 @@ en:
       too_far_ahead: "must be within %{months} months"
   geo:
     current_location: "Current location"
+  time:
+    formats:
+      appointment_time: "%-l:%M %P"

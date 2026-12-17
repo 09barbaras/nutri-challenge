@@ -1,4 +1,16 @@
 pt:
+  appointment_request_mailer:
+    accepted:
+      body: "%{name} confirmou a sua consulta."
+      sign_off: "Até breve!"
+      subject: "A sua consulta com %{name} está confirmada"
+    date: "%{weekday}, %{day} de %{month} de %{year}"
+    greeting: "Olá %{name},"
+    rejected:
+      body: "%{name} recusou o seu pedido de consulta."
+      rebook: "Pode pedir outro horário em %{link}"
+      rebook_html: "Pode pedir outro horário em %{link}"
+      subject: "O seu pedido de consulta com %{name} foi recusado"
   appointment_requests:
     errors:
       already_answered: "Este pedido já foi respondido."
@@ -17,3 +29,6 @@ pt:
       too_far_ahead: "tem de ser nos próximos %{months} meses"
   geo:
     current_location: "Localização atual"
+  time:
+    formats:
+      appointment_time: "%H:%M"

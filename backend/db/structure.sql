@@ -107,8 +107,10 @@ CREATE TABLE public.appointment_requests (
     notified_at timestamp with time zone,
     created_at timestamp with time zone NOT NULL,
     updated_at timestamp with time zone NOT NULL,
+    locale character varying DEFAULT 'en'::character varying NOT NULL,
     CONSTRAINT appointment_requests_answered_at_matches_status CHECK (((answered_at IS NOT NULL) = (status = ANY (ARRAY['accepted'::public.appointment_request_status, 'rejected'::public.appointment_request_status])))),
-    CONSTRAINT appointment_requests_ends_after_start CHECK ((ends_at > starts_at))
+    CONSTRAINT appointment_requests_ends_after_start CHECK ((ends_at > starts_at)),
+    CONSTRAINT appointment_requests_locale_known CHECK (((locale)::text = ANY ((ARRAY['en'::character varying, 'pt'::character varying])::text[])))
 );
 
 
@@ -535,6 +537,7 @@ ALTER TABLE ONLY public.services
 SET search_path TO "$user", public;
 
 INSERT INTO "schema_migrations" (version) VALUES
+('20261217120000'),
 ('20261217100000'),
 ('20261216110200'),
 ('20261216110100'),

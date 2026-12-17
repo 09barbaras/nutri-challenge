@@ -108,6 +108,8 @@ RSpec.describe AppointmentRequests::Accept do
   end
 
   describe "emailing the patients" do
+    include ActiveJob::TestHelper
+
     it "enqueues one job for the accepted request and one per auto-rejected request" do
       earlier = request_at(slot, -30.minutes)
       later = request_at(slot, 30.minutes)
@@ -116,6 +118,17 @@ RSpec.describe AppointmentRequests::Accept do
         .and have_enqueued_job.with(request.id)
         .and have_enqueued_job.with(earlier.id)
         .and have_enqueued_job.with(later.id)
+    end
+
+    it "emails each patient in the language they booked in" do
+      overlapping = request_at(slot, 30.minutes, locale: "pt")
+      ActionMailer::Base.deliveries.clear
+
+      perform_enqueued_jobs { call }
+
+      subjects = ActionMailer::Base.deliveries.to_h { |mail| [ mail.to.first, mail.subject ] }
+      expect(subjects[request.patient.email]).to match(/is confirmed\z/)
+      expect(subjects[overlapping.patient.email]).to match(/foi recusado\z/)
     end
 
     it "enqueues none for back-to-back, other nutritionists' or cancelled requests" do

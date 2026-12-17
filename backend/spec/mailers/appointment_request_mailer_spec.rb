@@ -37,13 +37,14 @@ RSpec.describe AppointmentRequestMailer do
     end
 
     it "says the appointment is confirmed" do
-      expect(mail.subject).to eq("Your appointment with Dr. Ana Costa is confirmed")
+      expect(mail.subject).to eq("Your appointment with Ana Costa is confirmed")
     end
 
     it "has the patient, service, date, times and location in both parts" do
       expect_details(mail)
       parts(mail).each do |body|
-        expect(body).to include("confirmed")
+        expect(body).to include("Ana Costa confirmed your appointment.")
+        expect(body).not_to include("Dr.")
         expect(body).to include("Clínica Nutri Braga")
       end
     end
@@ -63,12 +64,15 @@ RSpec.describe AppointmentRequestMailer do
     end
 
     it "says the request was declined" do
-      expect(mail.subject).to eq("Your appointment request with Dr. Ana Costa was declined")
+      expect(mail.subject).to eq("Your appointment request with Ana Costa was declined")
     end
 
     it "has the details in both parts" do
       expect_details(mail)
-      parts(mail).each { |body| expect(body).to include("declined") }
+      parts(mail).each do |body|
+        expect(body).to include("Ana Costa declined your appointment request.")
+        expect(body).not_to include("Dr.")
+      end
     end
 
     it "links to the app to request another time" do
@@ -97,6 +101,61 @@ RSpec.describe AppointmentRequestMailer do
     parts(mail).each do |body|
       expect(body).to include("Avenida da Liberdade 120")
       expect(body).not_to include("Clínica")
+    end
+  end
+
+  context "when the request was made in Portuguese" do
+    let(:request) { create(:appointment_request, patient:, service:, starts_at:, locale: "pt") }
+
+    it "confirms in Portuguese" do
+      mail = described_class.with(appointment_request: request).accepted
+
+      expect(mail.subject).to eq("A sua consulta com Ana Costa está confirmada")
+      parts(mail).each do |body|
+        expect(body).to include("Olá Rita Lopes,")
+        expect(body).to include("Ana Costa confirmou a sua consulta.")
+        expect(body).to include("Até breve!")
+      end
+      expect(mail.html_part.decoded).to include('<html lang="pt">')
+    end
+
+    it "declines in Portuguese, with the link to request another time" do
+      mail = described_class.with(appointment_request: request).rejected
+
+      expect(mail.subject).to eq("O seu pedido de consulta com Ana Costa foi recusado")
+      parts(mail).each do |body|
+        expect(body).to include("Olá Rita Lopes,")
+        expect(body).to include("Ana Costa recusou o seu pedido de consulta.")
+      end
+      expect(mail.text_part.decoded).to include("Pode pedir outro horário em http://localhost:5173")
+      expect(mail.html_part.decoded)
+        .to include('Pode pedir outro horário em <a style="color: #2f8f69;" href="http://localhost:5173">')
+    end
+
+    it "writes the date and times the Portuguese way" do
+      mail = described_class.with(appointment_request: request).accepted
+
+      parts(mail).each do |body|
+        expect(body).to include("segunda-feira, 21 de dezembro de 2026")
+        expect(body).to include("09:30 – 10:30")
+      end
+    end
+
+    it "shows times in Lisbon time in summer (UTC+1)" do
+      request.update!(starts_at: Time.utc(2027, 7, 5, 8, 30), ends_at: Time.utc(2027, 7, 5, 9, 30))
+
+      mail = described_class.with(appointment_request: request).accepted
+
+      parts(mail).each do |body|
+        expect(body).to include("segunda-feira, 5 de julho de 2027")
+        expect(body).to include("09:30 – 10:30")
+      end
+    end
+
+    it "leaves the app's locale as it was" do
+      described_class.with(appointment_request: request).accepted.deliver_now
+
+      expect(I18n.locale).to eq(:en)
     end
   end
 end

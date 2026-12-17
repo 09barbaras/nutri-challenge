@@ -12,12 +12,15 @@ module AppointmentRequests
     end
 
     # patient: { name:, email: } as the user typed them.
-    def self.call(service_id:, starts_at:, patient:, now: Time.current)
-      new(service_id, starts_at, patient.to_h, now).call
+    # locale: the patient's language, kept for their emails; by default the
+    # request's (Accept-Language, see RequestLocale).
+    def self.call(service_id:, starts_at:, patient:, now: Time.current, locale: I18n.locale)
+      new(service_id, starts_at, patient.to_h, now, locale).call
     end
 
-    def initialize(service_id, starts_at, patient_attributes, now)
+    def initialize(service_id, starts_at, patient_attributes, now, locale)
       @service = Service.find_by(id: service_id)
+      @locale = locale.to_s
       @patient_attributes = patient_attributes.to_h.symbolize_keys
       @starts_at_input = starts_at
       @now = now
@@ -46,7 +49,7 @@ module AppointmentRequests
 
         replaced = cancel_pending(patient)
         request = AppointmentRequest.create!(
-          patient:, service: @service, nutritionist: @service.nutritionist, starts_at:, ends_at:
+          patient:, service: @service, nutritionist: @service.nutritionist, starts_at:, ends_at:, locale: @locale
         )
         Result.new(appointment_request: request, replaced:, errors: {})
       end || failure

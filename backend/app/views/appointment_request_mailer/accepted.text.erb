@@ -1,6 +1,6 @@
-Hi <%= @patient.name %>,
+<%= t("appointment_request_mailer.greeting", name: @patient.name) %>
 
-Dr. <%= @nutritionist.name %> confirmed your appointment.
+<%= t(".body", name: @nutritionist.name) %>
 
 <%= render "details" %>
-See you there!
+<%= t(".sign_off") %>

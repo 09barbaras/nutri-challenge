@@ -21,6 +21,19 @@ RSpec.describe AppointmentRequest, type: :model do
     expect(AppointmentRequest.new).to be_pending
   end
 
+  it "is in English unless told otherwise" do
+    expect(AppointmentRequest.new.locale).to eq("en")
+  end
+
+  it { is_expected.to validate_inclusion_of(:locale).in_array(%w[en pt]) }
+
+  it "keeps the language it was made in" do
+    request = create(:appointment_request, locale: "pt")
+
+    expect { request.update!(locale: "en") }.to raise_error(ActiveRecord::ReadonlyAttributeError)
+    expect(request.reload.locale).to eq("pt")
+  end
+
   it "rejects a nutritionist other than the service's" do
     request = build(:appointment_request, nutritionist: create(:nutritionist))
 
@@ -221,6 +234,12 @@ RSpec.describe AppointmentRequest, type: :model do
     it "rejects answered_at on a request that isn't answered" do
       expect { request.update_column(:answered_at, Time.current) }
         .to raise_error(ActiveRecord::CheckViolation, /appointment_requests_answered_at_matches_status/)
+    end
+
+    it "rejects a language the app doesn't speak" do
+      # update_all: straight to SQL, past attr_readonly.
+      expect { AppointmentRequest.where(id: request.id).update_all(locale: "fr") }
+        .to raise_error(ActiveRecord::CheckViolation, /appointment_requests_locale_known/)
     end
 
     it "rejects an unknown status" do
