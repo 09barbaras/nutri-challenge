@@ -3,8 +3,10 @@ import '@testing-library/jest-dom/vitest'
 import { cleanup } from '@testing-library/react'
 import { afterAll, afterEach, beforeAll } from 'vitest'
 import { server } from './server.js'
-// The app's translations, in English, as the app starts.
-import '../i18n'
+import { initI18n } from '../i18n'
+
+// The app's translations, always starting in English.
+initI18n(undefined, { detect: false })
 
 // jsdom doesn't implement scrolling; tests spy on this stub.
 window.scrollTo = () => {}
