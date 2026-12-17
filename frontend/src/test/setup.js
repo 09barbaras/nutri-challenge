@@ -6,7 +6,7 @@ import { server } from './server.js'
 import { initI18n } from '../i18n'
 
 // The app's translations, always starting in English.
-initI18n(undefined, { detect: false })
+initI18n({ detect: false })
 
 // jsdom doesn't implement scrolling; tests spy on this stub.
 window.scrollTo = () => {}

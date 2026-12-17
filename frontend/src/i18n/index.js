@@ -12,7 +12,7 @@ i18n.use(initReactI18next)
 // The app starts in the language of ?lng, else the one picked before
 // (localStorage), else the browser's; English when it has none of ours.
 // Tests skip detection and start in English.
-export function initI18n(instance = i18n, { detect = true } = {}) {
+export function initI18n({ instance = i18n, detect = true } = {}) {
   // <html lang> follows the language, so screen readers read it right.
   instance.on('languageChanged', () => {
     document.documentElement.lang = instance.resolvedLanguage

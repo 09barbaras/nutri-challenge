@@ -6,7 +6,7 @@ import { initI18n } from '..'
 // the other tests use stays in English.
 function detect() {
   const instance = i18next.createInstance()
-  initI18n(instance)
+  initI18n({ instance })
   return instance
 }
 

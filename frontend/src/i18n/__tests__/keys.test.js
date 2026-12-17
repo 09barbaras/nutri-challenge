@@ -12,15 +12,18 @@ function keyPaths(object, prefix = '') {
   )
 }
 
+const englishKeys = keyPaths(en)
+const portugueseKeys = keyPaths(pt)
+
 describe('translation keys', () => {
   it('has every English key in Portuguese', () => {
-    const missing = keyPaths(en).filter((key) => !keyPaths(pt).includes(key))
+    const missing = englishKeys.filter((key) => !portugueseKeys.includes(key))
 
     expect(missing).toEqual([])
   })
 
   it('has no Portuguese key that English lacks', () => {
-    const extra = keyPaths(pt).filter((key) => !keyPaths(en).includes(key))
+    const extra = portugueseKeys.filter((key) => !englishKeys.includes(key))
 
     expect(extra).toEqual([])
   })

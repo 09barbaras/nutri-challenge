@@ -514,24 +514,23 @@ describe('SearchPage', () => {
       screen.queryByText('Something went wrong loading nutritionists.'),
     ).not.toBeInTheDocument()
   })
+})
+
+describe('SearchPage in Portuguese', () => {
+  afterEach(() => act(() => i18n.changeLanguage('en')))
 
   it('shows the page in Portuguese', async () => {
     await act(() => i18n.changeLanguage('pt'))
-    try {
-      renderWithQuery(<SearchPage />)
+    renderWithQuery(<SearchPage />)
 
-      const card = (
-        await screen.findByRole('heading', { name: 'Ana Rodrigues' })
-      ).closest('li')
-      expect(
-        within(card).getByRole('button', { name: 'Pedir consulta' }),
-      ).toBeInTheDocument()
-      expect(within(card).getByText('45,00 €')).toBeInTheDocument()
-      expect(
-        screen.getByRole('button', { name: 'Pesquisar' }),
-      ).toBeInTheDocument()
-    } finally {
-      await act(() => i18n.changeLanguage('en'))
-    }
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+    const card = screen.getAllByRole('article')[0]
+    expect(
+      within(card).getByRole('button', { name: 'Pedir consulta' }),
+    ).toBeInTheDocument()
+    expect(within(card).getByText('45,00 €')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Pesquisar' }),
+    ).toBeInTheDocument()
   })
 })

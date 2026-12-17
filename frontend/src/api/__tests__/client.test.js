@@ -298,7 +298,7 @@ describe('Accept-Language', () => {
     return languages
   }
 
-  const booking = {
+  const request = {
     serviceId: 1,
     startsAt: '2026-12-16T10:30:00+00:00',
     patient: { name: 'Rita', email: 'rita@example.com' },
@@ -308,7 +308,7 @@ describe('Accept-Language', () => {
     const languages = recordLanguages()
 
     await getNutritionists()
-    await createAppointmentRequest(booking)
+    await createAppointmentRequest(request)
 
     expect(languages).toEqual(['en', 'en'])
   })
@@ -318,7 +318,7 @@ describe('Accept-Language', () => {
     const languages = recordLanguages()
 
     await getNutritionists()
-    await createAppointmentRequest(booking)
+    await createAppointmentRequest(request)
 
     expect(languages).toEqual(['pt', 'pt'])
   })
