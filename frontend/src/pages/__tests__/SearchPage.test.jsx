@@ -1,41 +1,39 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
-import { useLocation } from 'react-router'
+import { useLocation, useNavigate } from 'react-router'
 import { describe, expect, it, vi } from 'vitest'
 import { API_URL } from '../../api/client.js'
 import { renderWithQuery } from '../../test/render.jsx'
-import { nutritionists, onePage, server } from '../../test/server.js'
+import { atlantis, nutritionists, onePage, server } from '../../test/server.js'
 import SearchPage from '../SearchPage'
 
 const url = `${API_URL}/api/v1/nutritionists`
+
+// The browser's back button.
+function Back() {
+  const navigate = useNavigate()
+  return (
+    <button type="button" onClick={() => navigate(-1)}>
+      Back
+    </button>
+  )
+}
 
 // Shows the router's current search string, so tests can read the URL.
 function Search() {
   return <output data-testid="url-search">{useLocation().search}</output>
 }
 
-// Records the location each API request sent (null when absent).
-function recordLocations() {
-  const locations = []
+// Records the ?<name>= each API request sent (null when absent).
+function recordParam(name) {
+  const values = []
   server.use(
     http.get(url, ({ request }) => {
-      locations.push(new URL(request.url).searchParams.get('location'))
+      values.push(new URL(request.url).searchParams.get(name))
       return HttpResponse.json({ nutritionists, meta: onePage(2) })
     }),
   )
-  return locations
-}
-
-// Records the q each API request sent (null when absent).
-function recordQueries() {
-  const queries = []
-  server.use(
-    http.get(url, ({ request }) => {
-      queries.push(new URL(request.url).searchParams.get('q'))
-      return HttpResponse.json({ nutritionists, meta: onePage(2) })
-    }),
-  )
-  return queries
+  return values
 }
 
 // Serves page `page` of 3, recording the ?page= each request sent.
@@ -58,9 +56,7 @@ function recordPages() {
 
 const noOne = { nutritionists: [], meta: onePage(0) }
 
-const atlantis = { query: 'Atlantis', name: 'Braga', fallback: true }
-const notFound =
-  'We couldn\u2019t find \u201cAtlantis\u201d. Showing results near Braga.'
+const notFound = 'We couldn’t find “Atlantis”. Showing results near Braga.'
 
 function searchFor(term, location) {
   fireEvent.change(screen.getByRole('searchbox', { name: 'Name or service' }), {
@@ -134,7 +130,7 @@ describe('SearchPage', () => {
   })
 
   it('searches the ?q= from the URL and shows it in the input', async () => {
-    const queries = recordQueries()
+    const queries = recordParam('q')
 
     renderWithQuery(<SearchPage />, { route: '/?q=follow' })
 
@@ -146,7 +142,7 @@ describe('SearchPage', () => {
   })
 
   it('puts a submitted term in ?q= and fetches it', async () => {
-    const queries = recordQueries()
+    const queries = recordParam('q')
     renderWithQuery(
       <>
         <SearchPage />
@@ -179,7 +175,7 @@ describe('SearchPage', () => {
   })
 
   it('searches the ?location= from the URL and shows it in the input', async () => {
-    const locations = recordLocations()
+    const locations = recordParam('location')
 
     renderWithQuery(<SearchPage />, { route: '/?location=Lisboa' })
 
@@ -192,7 +188,7 @@ describe('SearchPage', () => {
   })
 
   it('puts a submitted location in ?location=, next to ?q=', async () => {
-    const locations = recordLocations()
+    const locations = recordParam('location')
     renderWithQuery(
       <>
         <SearchPage />
@@ -261,6 +257,25 @@ describe('SearchPage', () => {
 
     await screen.findByRole('heading', { name: 'Ana Rodrigues' })
     expect(screen.queryByRole('status')).not.toBeInTheDocument()
+  })
+
+  it('resets the location input to the URL on the back button', async () => {
+    renderWithQuery(
+      <>
+        <SearchPage />
+        <Back />
+      </>,
+      { route: '/?q=ana&location=Lisboa' },
+    )
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+    // Only the location changes, so the reset can't come from ?q= alone.
+    searchFor('ana', 'Porto')
+
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }))
+
+    expect(screen.getByRole('searchbox', { name: 'Location' })).toHaveValue(
+      'Lisboa',
+    )
   })
 
   it('shows the page links under the results', async () => {

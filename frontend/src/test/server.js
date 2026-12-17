@@ -55,6 +55,9 @@ export function onePage(count) {
 // meta.origin of a search without a location: from Braga, no banner.
 export const braga = { query: null, name: 'Braga', fallback: false }
 
+// meta.origin when the typed location wasn't found: Braga, with a banner.
+export const atlantis = { query: 'Atlantis', name: 'Braga', fallback: true }
+
 // GET /api/v1/nutritionists/picker: one busy nutritionist, one with none.
 export const pickerNutritionists = [
   {
