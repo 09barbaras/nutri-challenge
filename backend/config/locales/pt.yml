@@ -8,7 +8,8 @@ pt:
     greeting: "Olá %{name},"
     rejected:
       body: "%{name} recusou o seu pedido de consulta."
-      rebook: "Pode pedir outro horário em"
+      rebook: "Pode pedir outro horário em %{link}"
+      rebook_html: "Pode pedir outro horário em %{link}"
       subject: "O seu pedido de consulta com %{name} foi recusado"
   appointment_requests:
     errors:

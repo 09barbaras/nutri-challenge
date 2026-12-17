@@ -8,7 +8,8 @@ en:
     greeting: "Hi %{name},"
     rejected:
       body: "%{name} declined your appointment request."
-      rebook: "You can request another time at"
+      rebook: "You can request another time at %{link}"
+      rebook_html: "You can request another time at %{link}"
       subject: "Your appointment request with %{name} was declined"
   appointment_requests:
     errors:

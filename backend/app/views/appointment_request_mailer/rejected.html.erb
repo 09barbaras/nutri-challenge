@@ -1,5 +1,4 @@
 <p style="margin: 0 0 16px;"><%= t("appointment_request_mailer.greeting", name: @patient.name) %></p>
 <p style="margin: 0;"><%= t(".body", name: @nutritionist.name) %></p>
 <%= render "details" %>
-<%# The link ends the sentence in every language, so it follows the text. %>
-<p style="margin: 0;"><%= t(".rebook") %> <%= link_to @rebook_url, @rebook_url, style: "color: #2f8f69;" %></p>
+<p style="margin: 0;"><%= t(".rebook_html", link: link_to(@rebook_url, @rebook_url, style: "color: #2f8f69;")) %></p>

@@ -5,7 +5,7 @@ module AppointmentRequestMailerHelper
   def appointment_date(time)
     time = time.in_time_zone
     I18n.t("appointment_request_mailer.date",
-           weekday: I18n.l(time, format: "%A"), day: day_number(time.day),
+           weekday: I18n.l(time, format: "%A"), day: day_of_month(time.day),
            month: I18n.l(time, format: "%B"), year: time.year)
   end
 
@@ -18,7 +18,7 @@ module AppointmentRequestMailerHelper
 
   # Ordinal in English (21st); Portuguese writes the plain number. Rails'
   # ordinalize has no Portuguese rule, so it can't decide this itself.
-  def day_number(day)
+  def day_of_month(day)
     I18n.locale == :en ? day.ordinalize : day.to_s
   end
 
