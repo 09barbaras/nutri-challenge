@@ -1,5 +1,5 @@
 # Nutritionists whose name, or any of whose service names, contains q,
-# nearest to Braga first.
+# nearest to the origin first (a Geo::Origin; Braga by default).
 #
 # Matching is case- and accent-insensitive and uses the trigram indexes
 # on immutable_unaccent(name). A blank q returns everyone.
@@ -11,15 +11,13 @@
 #
 # with_services loads each nutritionist's services in the same spirit:
 # nearest first, and the matching ones first when the nutritionist was
-# found only through a service name (so the card opens on it).
+# found only through a service name (so the card opens on it). Each
+# service carries distance_meters, to the origin.
 #
 # The SQL lives in the constants below, with :pattern and :origin as
 # placeholders that only #sql fills in (escaped), so no value is ever
 # pasted into the SQL itself.
 class NutritionistSearch
-  # Braga city centre. F5.1 replaces it with the patient's location.
-  ORIGIN = "SRID=4326;POINT(-8.4200 41.5503)".freeze
-
   NAME_MATCH = "immutable_unaccent(nutritionists.name) ILIKE immutable_unaccent(:pattern)".freeze
   SERVICE_MATCH = "immutable_unaccent(services.name) ILIKE immutable_unaccent(:pattern)".freeze
   METERS = "ST_Distance(locations.coords, ST_GeogFromText(:origin))".freeze
@@ -43,8 +41,9 @@ class NutritionistSearch
     CASE WHEN #{SERVICE_MATCH} AND NOT #{NAME_MATCH} THEN 0 ELSE 1 END, #{METERS}
   SQL
 
-  def initialize(q: nil)
+  def initialize(q: nil, origin: Geo::Origin::BRAGA)
     @q = q.to_s.strip
+    @origin = origin
   end
 
   def call
@@ -58,7 +57,9 @@ class NutritionistSearch
   # and locations, the services in card order.
   def with_services(nutritionists)
     # reorder: replaces the association's default order(:name).
-    service_order = Service.joins(:location, :nutritionist).reorder(sql(SERVICE_ORDER), :name)
+    service_order = Service.joins(:location, :nutritionist)
+      .select(Service.arel_table[Arel.star], sql("#{METERS} AS distance_meters"))
+      .reorder(sql(SERVICE_ORDER), :name)
 
     nutritionists.to_a.tap do |records|
       ActiveRecord::Associations::Preloader.new(records:, associations: :services, scope: service_order).call
@@ -71,7 +72,7 @@ class NutritionistSearch
   # A blank q gives the pattern "%%", which matches every name, so the
   # rules above fall back to "nearest service" on their own.
   def binds
-    { pattern: "%#{Nutritionist.sanitize_sql_like(@q)}%", origin: ORIGIN }
+    { pattern: "%#{Nutritionist.sanitize_sql_like(@q)}%", origin: @origin.to_ewkt }
   end
 
   def sql(template)

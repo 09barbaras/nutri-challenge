@@ -134,4 +134,50 @@ RSpec.describe NutritionistSearch do
       expect(search("sport")).to eq([ miguel, zara, rui ])
     end
   end
+
+  describe "distance from another origin" do
+    def location_at(city, lng, lat)
+      create(:location, city:, coords: RGeo::Geographic.spherical_factory(srid: 4326).point(lng, lat))
+    end
+
+    def origin_at(name, lng, lat)
+      Geo::Origin.new(query: name, name:, lat:, lng:, fallback: false)
+    end
+
+    let(:braga) { location_at("Braga", -8.4220, 41.5470) }
+    let(:porto) { location_at("Porto", -8.6291, 41.1579) }
+    let(:lisboa) { location_at("Lisboa", -9.1393, 38.7223) }
+
+    before do
+      Service.delete_all
+      Nutritionist.delete_all
+    end
+
+    it "sorts nearest to that origin first" do
+      lisbon = create(:nutritionist, name: "Alice").tap { |n| create(:service, nutritionist: n, location: lisboa) }
+      oporto = create(:nutritionist, name: "Bruno").tap { |n| create(:service, nutritionist: n, location: porto) }
+      both = create(:nutritionist, name: "Zé").tap do |n|
+        create(:service, nutritionist: n, name: "First appointment", location: lisboa)
+        create(:service, nutritionist: n, name: "Follow-up", location: braga)
+      end
+
+      from_lisboa = described_class.new(origin: origin_at("Lisboa", -9.1393, 38.7223)).call
+
+      expect(from_lisboa).to eq([ lisbon, both, oporto ])
+    end
+
+    it "loads each service with its distance to that origin, nearest first" do
+      nutritionist = create(:nutritionist).tap do |n|
+        create(:service, nutritionist: n, name: "In Lisboa", location: lisboa)
+        create(:service, nutritionist: n, name: "In Porto", location: porto)
+      end
+      search = described_class.new(origin: origin_at("Porto", -8.6291, 41.1579))
+
+      services = search.with_services(search.call).sole.services
+
+      expect(services.map(&:name)).to eq([ "In Porto", "In Lisboa" ])
+      expect(services.first.distance_meters).to be_within(1).of(0)
+      expect(services.last.distance_meters).to be_within(3_000).of(274_000)
+    end
+  end
 end
