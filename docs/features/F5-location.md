@@ -92,7 +92,7 @@ distance; "Lisboa" → order changes, *Lisboa · 1.2 km*-style lines that
 change with the dropdown; "Atlantis" → the banner, Braga order, no
 distance; reload keeps both fields.
 
-## F5.3 — Crosshair ✅
+## F5.3 — Crosshair ✅ · [#49](https://github.com/09barbaras/nutri-challenge/pull/49)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -110,5 +110,5 @@ results unchanged.
 ## Done when
 
 - [x] Every F5.x check above passes and is shown with its output
-- [ ] Backend, frontend and E2E workflows green on every sub-step PR (F5.1, F5.2 so far)
-- [ ] F5.1–F5.3 PRs merged to `main` with your approval
+- [x] Backend, frontend and E2E workflows green on every sub-step PR
+- [x] F5.1–F5.3 PRs merged to `main` with your approval

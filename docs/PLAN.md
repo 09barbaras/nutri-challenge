@@ -243,7 +243,7 @@ Was F1.9 and F1.10. **Task list: [`docs/features/F5-location.md`](features/F5-lo
 | --- | --- |
 | **F5.1 Geocoding API** [#47](https://github.com/09barbaras/nutri-challenge/pull/47) | `geocoder` + Nominatim, Redis cache, `Geo::ResolveOrigin`, GiST index; `?location=`, `meta.origin`, `distance_km` per service. UI unchanged |
 | **F5.2 Location input** [#48](https://github.com/09barbaras/nutri-challenge/pull/48) *(was F1.9)* | Location field, "couldn't find" banner, distance line that follows the service dropdown |
-| **F5.3 Crosshair** ✅ *(was F1.10)* | Browser geolocation on click → `?lat=&lng=`; blocked/unavailable messages |
+| **F5.3 Crosshair** [#49](https://github.com/09barbaras/nutri-challenge/pull/49)  *(was F1.10)* | Browser geolocation on click → `?lat=&lng=`; blocked/unavailable messages |
 
 ### F6 — i18n EN/PT (extra mile)
 
@@ -318,8 +318,9 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 3. F2 Request appointment (F2.1 → F2.6) ✅
 4. F3 Answer request (F3.1 → F3.5) ✅
 5. F4 Polish & E2E (F4.1 → F4.10) → **ready to submit** ✅; every later merge keeps it ready to submit
-6. F5 location input and crosshair, F6 i18n, F7 Elasticsearch (extra mile, time permitting)
-7. Next steps (not planned): history, online services
+6. F5 location input and crosshair ✅
+7. F6 i18n, F7 Elasticsearch (extra mile, time permitting)
+8. Next steps (not planned): history, upcoming appointments and online services
 
 ## 8. Verification (end-to-end)
 
