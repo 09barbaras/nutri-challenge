@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Banknote, Briefcase, MapPin } from 'lucide-react'
+import formatDistance from '../utils/formatDistance'
 import formatPrice from '../utils/formatPrice'
 import AppointmentModal from './AppointmentModal'
 import ComingSoonButton from './ComingSoonButton'
@@ -29,7 +30,9 @@ function Detail({ label, icon: Icon, className = '', children }) {
 }
 
 // The location's name leads when it has one; otherwise the address does.
-function LocationLines({ location }) {
+// Searched from a location, the last line (the city) ends with the
+// distance to it.
+function LocationLines({ location, distanceKm }) {
   const [first, ...rest] = [
     location.name,
     location.address,
@@ -42,6 +45,12 @@ function LocationLines({ location }) {
       {rest.map((line, index) => (
         <p key={index} className="mt-2 text-ink">
           {line}
+          {index === rest.length - 1 && distanceKm != null && (
+            <span className="text-ink-muted">
+              {' · '}
+              {formatDistance(distanceKm)}
+            </span>
+          )}
         </p>
       ))}
     </>
@@ -62,7 +71,10 @@ function ServiceDetails({ services, service, onSelect, className }) {
         icon={MapPin}
         className="mb-2 md:row-span-2 md:mb-0"
       >
-        <LocationLines location={service.location} />
+        <LocationLines
+          location={service.location}
+          distanceKm={service.distance_km}
+        />
       </Detail>
       <Detail label="Service" icon={Briefcase} className="md:self-start">
         <ServiceSelect
