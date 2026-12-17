@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { getNutritionistPicker } from '../api/client.js'
 import Avatar from '../components/Avatar'
@@ -54,6 +55,7 @@ function NutritionistLink({ nutritionist }) {
 }
 
 function Nutritionists() {
+  const { t } = useTranslation()
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['nutritionist-picker'],
     queryFn: getNutritionistPicker,
@@ -74,7 +76,9 @@ function Nutritionists() {
   }
 
   if (isError) {
-    return <LoadError what="nutritionists" onRetry={() => refetch()} />
+    return (
+      <LoadError message={t('picker.loadError')} onRetry={() => refetch()} />
+    )
   }
 
   if (data.length === 0) {

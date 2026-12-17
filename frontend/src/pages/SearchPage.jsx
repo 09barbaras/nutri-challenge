@@ -1,4 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Navigate, useSearchParams } from 'react-router'
 import { getNutritionists } from '../api/client.js'
 import NutritionistCard from '../components/NutritionistCard'
@@ -32,6 +33,7 @@ function SkeletonCard() {
 }
 
 function Results({ search, hrefFor }) {
+  const { t } = useTranslation()
   // keepPreviousData: during a new search the old results stay (dimmed)
   // instead of falling back to the skeletons.
   const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
@@ -44,7 +46,7 @@ function Results({ search, hrefFor }) {
     return (
       <section
         aria-busy="true"
-        aria-label="Loading nutritionists"
+        aria-label={t('search.loading')}
         className="flex flex-col gap-4"
       >
         <SkeletonCard />
@@ -55,7 +57,9 @@ function Results({ search, hrefFor }) {
   }
 
   if (isError) {
-    return <LoadError what="nutritionists" onRetry={() => refetch()} />
+    return (
+      <LoadError message={t('search.loadError')} onRetry={() => refetch()} />
+    )
   }
 
   // A ?page= past the last page (an old link, fewer results now) goes
@@ -76,11 +80,9 @@ function Results({ search, hrefFor }) {
       <OriginBanner origin={data.meta.origin} />
       {data.nutritionists.length === 0 ? (
         <Message>
-          <p>No nutritionists found</p>
+          <p>{t('search.empty')}</p>
           {search.q && (
-            <p className="text-sm text-ink-muted">
-              Try another name or service.
-            </p>
+            <p className="text-sm text-ink-muted">{t('search.emptyHint')}</p>
           )}
         </Message>
       ) : (

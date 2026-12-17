@@ -1,6 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, History } from 'lucide-react'
 import { useState } from 'react'
+import { useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { getAppointmentRequests } from '../api/client.js'
 import AnswerRequestModal from '../components/AnswerRequestModal'
@@ -37,6 +38,7 @@ function Filler({ count }) {
 }
 
 function Requests({ query, onAnswer }) {
+  const { t } = useTranslation()
   const { data, isPending, isError, isPlaceholderData, refetch } = query
 
   if (isPending) {
@@ -50,7 +52,9 @@ function Requests({ query, onAnswer }) {
   }
 
   if (isError) {
-    return <LoadError what="requests" onRetry={() => refetch()} />
+    return (
+      <LoadError message={t('requests.loadError')} onRetry={() => refetch()} />
+    )
   }
 
   const { appointment_requests: requests, meta } = data

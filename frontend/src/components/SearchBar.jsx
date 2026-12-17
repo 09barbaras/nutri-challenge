@@ -1,14 +1,15 @@
 import { useState } from 'react'
 import { LocateFixed } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import Button from './Button'
 
 const inputClass =
   'h-11 w-full min-w-0 rounded-card bg-surface px-5 text-sm text-ink shadow-control placeholder:text-placeholder'
 
-const CURRENT_LOCATION = 'Current location'
-const BLOCKED =
-  'Location access is blocked. Allow it in your browser settings to use your location.'
-const UNAVAILABLE = 'We couldn’t get your location. Try again or type a city.'
+// The crosshair's messages, by key in search.* (kept as keys, so a
+// language switch also switches a message already shown).
+const BLOCKED = 'locationBlocked'
+const UNAVAILABLE = 'locationUnavailable'
 
 // ~11 m: precise enough to sort by, without a home address in the URL.
 function round(degrees) {
@@ -23,6 +24,7 @@ function round(degrees) {
 // asks them for permission the first time) and searches from it; the
 // field then shows "Current location" until they type a place.
 function SearchBar({ term = '', location = '', position = null, onSearch }) {
+  const { t } = useTranslation()
   const [value, setValue] = useState(term)
   const [place, setPlace] = useState(location)
   const [here, setHere] = useState(position)
@@ -71,8 +73,8 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
       >
         <input
           type="search"
-          aria-label="Name or service"
-          placeholder="Name, service…"
+          aria-label={t('search.nameLabel')}
+          placeholder={t('search.namePlaceholder')}
           value={value}
           onChange={(event) => setValue(event.target.value)}
           className={`${inputClass} md:flex-1`}
@@ -81,9 +83,9 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
           <div className="relative">
             <input
               type="search"
-              aria-label="Location"
-              placeholder="Location"
-              value={here ? CURRENT_LOCATION : place}
+              aria-label={t('search.locationLabel')}
+              placeholder={t('search.locationPlaceholder')}
+              value={here ? t('search.currentLocation') : place}
               onChange={(event) => {
                 // Typing replaces the position with a place.
                 setHere(null)
@@ -93,8 +95,8 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
             />
             <button
               type="button"
-              aria-label="Use my location"
-              title="Use my location"
+              aria-label={t('search.useMyLocation')}
+              title={t('search.useMyLocation')}
               onClick={locate}
               disabled={locating}
               className="absolute top-1/2 right-2 flex size-8 -translate-y-1/2 items-center justify-center rounded-card text-brand-text hover:bg-brand-tint disabled:cursor-wait disabled:opacity-50"
@@ -105,11 +107,11 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
           {/* <output>: a status region. Always there, so screen readers
               announce each new message. */}
           <output className="mt-1 block text-xs text-surface empty:mt-0">
-            {message}
+            {message && t(`search.${message}`)}
           </output>
         </div>
         <Button type="submit" className="px-6 shadow-control md:w-34">
-          Search
+          {t('search.submit')}
         </Button>
       </form>
     </search>

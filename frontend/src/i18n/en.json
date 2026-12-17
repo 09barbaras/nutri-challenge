@@ -1,7 +1,45 @@
 {
+  "common": {
+    "comingSoon": "Coming soon",
+    "tryAgain": "Try again"
+  },
   "header": {
     "home": "Nutri, home",
     "professional": "Are you a nutrition professional?",
     "software": "Get to know our software"
+  },
+  "search": {
+    "nameLabel": "Name or service",
+    "namePlaceholder": "Name, service…",
+    "locationLabel": "Location",
+    "locationPlaceholder": "Location",
+    "useMyLocation": "Use my location",
+    "currentLocation": "Current location",
+    "locationBlocked": "Location access is blocked. Allow it in your browser settings to use your location.",
+    "locationUnavailable": "We couldn’t get your location. Try again or type a city.",
+    "submit": "Search",
+    "notFound": "We couldn’t find “{{query}}”. Showing results near {{place}}.",
+    "loading": "Loading nutritionists",
+    "loadError": "Something went wrong loading nutritionists.",
+    "empty": "No nutritionists found",
+    "emptyHint": "Try another name or service."
+  },
+  "card": {
+    "location": "Location",
+    "service": "Service",
+    "price": "Price",
+    "schedule": "Schedule appointment",
+    "personalPage": "Personal page"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "picker": {
+    "loadError": "Something went wrong loading nutritionists."
+  },
+  "requests": {
+    "loadError": "Something went wrong loading requests."
   }
 }
