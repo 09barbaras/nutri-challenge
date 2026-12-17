@@ -246,16 +246,16 @@ Was F1.9 and F1.10. **Task list: [`docs/features/F5-location.md`](features/F5-lo
 | **F5.2 Location input** [#48](https://github.com/09barbaras/nutri-challenge/pull/48) *(was F1.9)* | Location field, "couldn't find" banner, distance line that follows the service dropdown |
 | **F5.3 Crosshair** [#49](https://github.com/09barbaras/nutri-challenge/pull/49)  *(was F1.10)* | Browser geolocation on click → `?lat=&lng=`; blocked/unavailable messages |
 
-### F6 — i18n EN/PT (extra mile)
+### F6 — i18n EN/PT (extra mile) ✅
 
 **Task list and decisions: [`docs/features/F6-i18n.md`](features/F6-i18n.md).**
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F6.1 API language** ✅ | `rails-i18n`; `Accept-Language` → `I18n.locale`; API messages and *Current location* in EN/PT; `i18n-tasks` in CI. UI unchanged |
-| **F6.2 PT emails** ✅ | `appointment_requests.locale` (CHECK, default `en`), set at create; emails sent in the request's locale; "Dr." dropped |
-| **F6.3 String extraction** ✅ | `react-i18next`; every UI string in `en.json`; formatters take a locale. UI unchanged |
-| **F6.4 Portuguese** ✅ | `pt.json`, detection, footer dropdown, `Accept-Language` from the client, `pt-PT` formats, a key-equality test, one E2E flow |
+| **F6.1 API language** [#51](https://github.com/09barbaras/nutri-challenge/pull/51) | `rails-i18n`; `Accept-Language` → `I18n.locale`; API messages and *Current location* in EN/PT; `i18n-tasks` in CI. UI unchanged |
+| **F6.2 PT emails** [#53](https://github.com/09barbaras/nutri-challenge/pull/53) | `appointment_requests.locale` (CHECK, default `en`), set at create; emails sent in the request's locale; "Dr." dropped |
+| **F6.3 String extraction** [#54](https://github.com/09barbaras/nutri-challenge/pull/54) | `react-i18next`; every UI string in `en.json`; formatters take a locale. UI unchanged |
+| **F6.4 Portuguese** [#55](https://github.com/09barbaras/nutri-challenge/pull/55) | `pt.json`, detection, footer dropdown, `Accept-Language` from the client, `pt-PT` formats, a key-equality test, one E2E flow |
 
 **AC:** every UI string is translated; mailer specs in EN and PT; a CI check finds no missing keys.
 
