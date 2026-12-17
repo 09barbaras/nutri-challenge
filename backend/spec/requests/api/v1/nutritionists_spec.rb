@@ -2,12 +2,15 @@ require "swagger_helper"
 
 RSpec.describe "Nutritionists", type: :request do
   path "/api/v1/nutritionists" do
-    get "Lists nutritionists nearest to Braga first, 5 per page" do
+    get "Lists nutritionists nearest to the location (Braga by default) first, 5 per page" do
       tags "Nutritionists"
       produces "application/json"
       parameter name: :q, in: :query, type: :string, required: false,
                 description: "Matches the nutritionist's name or any service name " \
                              "(substring, ignoring case and accents). Blank or missing lists everyone."
+      parameter name: :location, in: :query, type: :string, required: false,
+                description: "A city, town or village in Portugal to measure distances from. Blank, missing " \
+                             "or not found means Braga (not found also sets meta.origin.fallback)."
       parameter name: :page, in: :query, type: :integer, required: false,
                 description: "Page number, from 1. Missing or invalid means 1; past the last page returns an empty list."
 
@@ -26,7 +29,7 @@ RSpec.describe "Nutritionists", type: :request do
                        avatar_url: { type: :string, format: :uri, nullable: true },
                        services: {
                          type: :array,
-                         description: "Nearest to Braga first. When the nutritionist was found only " \
+                         description: "Nearest to the location first. When the nutritionist was found only " \
                                       "through a service name, the matching services come first.",
                          items: {
                            type: :object,
@@ -36,6 +39,10 @@ RSpec.describe "Nutritionists", type: :request do
                              price_cents: { type: :integer },
                              currency: { type: :string },
                              duration_minutes: { type: :integer },
+                             distance_km: {
+                               type: :number, nullable: true,
+                               description: "Km to the location, 1 decimal; null when searching from Braga by default."
+                             },
                              location: {
                                type: :object,
                                properties: {
@@ -46,14 +53,23 @@ RSpec.describe "Nutritionists", type: :request do
                                required: %w[name address city]
                              }
                            },
-                           required: %w[id name price_cents currency duration_minutes location]
+                           required: %w[id name price_cents currency duration_minutes distance_km location]
                          }
                        }
                      },
                      required: %w[id name title license_number avatar_url services]
                    }
                  },
-                 meta: { "$ref" => "#/components/schemas/pagination" }
+                 meta: {
+                   allOf: [
+                     { "$ref" => "#/components/schemas/pagination" },
+                     {
+                       type: :object,
+                       properties: { origin: { "$ref" => "#/components/schemas/origin" } },
+                       required: %w[origin]
+                     }
+                   ]
+                 }
                },
                required: %w[nutritionists meta]
 
@@ -75,6 +91,45 @@ RSpec.describe "Nutritionists", type: :request do
             "location" => include("address" => "Avenida da Liberdade 120", "city" => "Braga")
           )
           expect(nutritionists.last["services"]).to eq([])
+          # No location: from Braga, without distances.
+          expect(response.parsed_body["meta"]["origin"]).to eq("query" => nil, "name" => "Braga", "fallback" => false)
+          expect(nutritionists.first["services"].sole["distance_km"]).to be_nil
+        end
+      end
+
+      response "200", "Near a location" do
+        let(:location) { "Lisboa" }
+
+        before do
+          Geocoder::Lookup::Test.add_stub(
+            "Lisboa", [ { "name" => "Lisboa", "coordinates" => [ 38.7223, -9.1393 ] } ]
+          )
+          factory = RGeo::Geographic.spherical_factory(srid: 4326)
+          porto = create(:location, city: "Porto", coords: factory.point(-8.6291, 41.1579))
+          lisboa = create(:location, city: "Lisboa", coords: factory.point(-9.1393, 38.7223))
+          create(:service, nutritionist: create(:nutritionist, name: "Ana Porto"), location: porto)
+          create(:service, nutritionist: create(:nutritionist, name: "Rui Lisboa"), location: lisboa)
+        end
+
+        run_test! do
+          body = response.parsed_body
+
+          expect(body["meta"]["origin"]).to eq("query" => "Lisboa", "name" => "Lisboa", "fallback" => false)
+          expect(body["nutritionists"].pluck("name")).to eq([ "Rui Lisboa", "Ana Porto" ])
+          expect(body["nutritionists"].map { |n| n["services"].sole["distance_km"] }).to eq([ 0.0, 273.9 ])
+        end
+      end
+
+      response "200", "Location not found: from Braga" do
+        let(:location) { "Atlantis" }
+
+        before { create(:service, nutritionist: create(:nutritionist)) }
+
+        run_test! do
+          body = response.parsed_body
+
+          expect(body["meta"]["origin"]).to eq("query" => "Atlantis", "name" => "Braga", "fallback" => true)
+          expect(body["nutritionists"].sole["services"].sole["distance_km"]).to be_nil
         end
       end
 
@@ -109,7 +164,7 @@ RSpec.describe "Nutritionists", type: :request do
           body = response.parsed_body
 
           expect(body["nutritionists"].pluck("name")).to eq(%w[Filipa Gil])
-          expect(body["meta"]).to eq("page" => 2, "pages" => 2, "count" => 7, "series" => [ 1, { "current" => 2 } ])
+          expect(body["meta"]).to include("page" => 2, "pages" => 2, "count" => 7, "series" => [ 1, { "current" => 2 } ])
         end
       end
 
@@ -148,7 +203,10 @@ RSpec.describe "Nutritionists", type: :request do
         run_test! do
           expect(response.parsed_body).to eq(
             "nutritionists" => [],
-            "meta" => { "page" => 1, "pages" => 1, "count" => 0, "series" => [ { "current" => 1 } ] }
+            "meta" => {
+              "page" => 1, "pages" => 1, "count" => 0, "series" => [ { "current" => 1 } ],
+              "origin" => { "query" => nil, "name" => "Braga", "fallback" => false }
+            }
           )
         end
       end
