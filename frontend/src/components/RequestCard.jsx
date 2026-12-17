@@ -1,4 +1,5 @@
 import { Calendar, Clock } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import useLocale from '../i18n/useLocale'
 import { formatRequestDate, formatRequestTime } from '../utils/lisbonTime'
 import Avatar from './Avatar'
@@ -21,6 +22,7 @@ function When({ icon: Icon, children }) {
 }
 
 function RequestCard({ request, onAnswer }) {
+  const { t } = useTranslation()
   const locale = useLocale()
   const { patient, service, starts_at: startsAt } = request
 
@@ -45,7 +47,7 @@ function RequestCard({ request, onAnswer }) {
           onClick={() => onAnswer(request)}
           className="h-10 w-full rounded-b-card text-[13px] font-semibold text-brand-text hover:bg-brand-tint"
         >
-          Answer request
+          {t('requests.answer')}
         </button>
       </div>
     </article>

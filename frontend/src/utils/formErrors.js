@@ -25,7 +25,7 @@ function generalMessage(error, t) {
     return error.errors.service_id ? t('form.serviceGone') : null
   }
   // A 409 is a sentence from the API; anything else is unexpected.
-  return error.status === 409 ? error.message : t('form.failed')
+  return error.status === 409 ? error.message : t('common.failed')
 }
 
 function formErrors(error, t) {

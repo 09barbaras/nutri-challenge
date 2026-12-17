@@ -1,5 +1,6 @@
 import { useMutation } from '@tanstack/react-query'
 import { Calendar, Clock } from 'lucide-react'
+import { Trans, useTranslation } from 'react-i18next'
 import {
   acceptAppointmentRequest,
   rejectAppointmentRequest,
@@ -18,21 +19,19 @@ import Modal from './Modal'
 
 // 404: deleted, or no longer the nutritionist's. 409 and 422 come with a
 // sentence from the API ("This request was already answered.").
-function failureMessage(error) {
-  if (error.status === 404) return 'This request no longer exists.'
+function failureMessage(error, t) {
+  if (error.status === 404) return t('answer.gone')
   if (error.status === 409 || error.status === 422) return error.message
-  return 'Something went wrong. Please try again.'
+  return t('common.failed')
 }
 
-const overlappingRequests = (count) =>
-  `${count} overlapping ${count === 1 ? 'request' : 'requests'}`
-
 // The toast counts what the API actually rejected, which may differ from
-// the warning if the list changed meanwhile.
-function acceptedMessage(autoRejectedIds) {
+// the warning if the list changed meanwhile. Counts pick the language's
+// plural form (answer.*_one / _other).
+function acceptedMessage(autoRejectedIds, t) {
   const count = autoRejectedIds.length
-  if (count === 0) return 'Request accepted'
-  return `Request accepted · ${overlappingRequests(count)} rejected`
+  if (count === 0) return t('answer.accepted')
+  return t('answer.acceptedAndRejected', { count })
 }
 
 function Detail({ icon: Icon, children }) {
@@ -56,6 +55,7 @@ function AnswerRequest({
   onAnswered,
   onFailed,
 }) {
+  const { t } = useTranslation()
   const locale = useLocale()
   const {
     patient,
@@ -70,13 +70,13 @@ function AnswerRequest({
   }
   const rejecting = useMutation({
     mutationFn: () => rejectAppointmentRequest(nutritionistId, request.id),
-    onSuccess: () => answered('Request rejected'),
+    onSuccess: () => answered(t('answer.rejected')),
     onError: onFailed,
   })
   const accepting = useMutation({
     mutationFn: () => acceptAppointmentRequest(nutritionistId, request.id),
     onSuccess: ({ autoRejectedIds }) =>
-      answered(acceptedMessage(autoRejectedIds)),
+      answered(acceptedMessage(autoRejectedIds, t)),
     onError: onFailed,
   })
   // Only one answer at a time; the latest failure is the one shown.
@@ -87,8 +87,11 @@ function AnswerRequest({
     <div className="flex flex-col gap-6">
       <div>
         <h2 id={titleId} className="pr-8 text-lg font-light text-ink">
-          Answer request from{' '}
-          <span className="text-brand-text">{patient.name}</span>
+          <Trans
+            i18nKey="answer.title"
+            values={{ name: patient.name }}
+            components={{ name: <span className="text-brand-text" /> }}
+          />
         </h2>
         <p className="mt-2 text-xs text-ink-muted">{patient.email}</p>
       </div>
@@ -103,13 +106,13 @@ function AnswerRequest({
 
       {overlappingCount > 0 && (
         <p className="rounded-card bg-accent-tint px-3 py-2 text-xs text-ink">
-          {`Accepting will reject ${overlappingRequests(overlappingCount)}.`}
+          {t('answer.warning', { count: overlappingCount })}
         </p>
       )}
 
       {error && (
         <p role="alert" className="text-xs text-red-700">
-          {failureMessage(error)}
+          {failureMessage(error, t)}
         </p>
       )}
 
@@ -124,7 +127,7 @@ function AnswerRequest({
           disabled={busy}
           className="font-semibold hover:brightness-95"
         >
-          {rejecting.isPending ? 'Rejecting…' : 'Reject'}
+          {rejecting.isPending ? t('answer.rejecting') : t('answer.reject')}
         </Button>
         <Button
           onClick={() => {
@@ -135,7 +138,7 @@ function AnswerRequest({
           variant="secondary"
           className="font-semibold hover:brightness-95"
         >
-          {accepting.isPending ? 'Accepting…' : 'Accept'}
+          {accepting.isPending ? t('answer.accepting') : t('answer.accept')}
         </Button>
       </div>
     </div>

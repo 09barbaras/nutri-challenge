@@ -1,7 +1,7 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, History } from 'lucide-react'
 import { useState } from 'react'
-import { useTranslation } from 'react-i18next'
+import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { getAppointmentRequests } from '../api/client.js'
 import AnswerRequestModal from '../components/AnswerRequestModal'
@@ -43,7 +43,11 @@ function Requests({ query, onAnswer }) {
 
   if (isPending) {
     return (
-      <section aria-busy="true" aria-label="Loading requests" className={GRID}>
+      <section
+        aria-busy="true"
+        aria-label={t('requests.loading')}
+        className={GRID}
+      >
         {Array.from({ length: PER_PAGE }, (_, index) => (
           <RequestCardSkeleton key={index} />
         ))}
@@ -72,7 +76,7 @@ function Requests({ query, onAnswer }) {
           <Filler count={PER_PAGE} />
         </div>
         <p className="py-8 text-center text-ink sm:absolute sm:inset-0 sm:grid sm:place-items-center sm:py-0">
-          No pending requests
+          {t('requests.empty')}
         </p>
       </div>
     )
@@ -96,15 +100,15 @@ function Requests({ query, onAnswer }) {
 // The API answered 401: as if no one were logged in (the id in the URL is
 // no nutritionist). Logging in here means impersonating one on the picker.
 function LogIn() {
+  const { t } = useTranslation()
+
   return (
     <div className="mx-auto max-w-page px-4 py-6">
       <div className="flex flex-col items-center gap-4 rounded-card bg-surface p-8 text-center shadow-card">
-        <h1 className="text-xl font-semibold">Log in to manage requests</h1>
-        <p className="text-sm text-ink-muted">
-          There is no real login here: pick a nutritionist to act as.
-        </p>
+        <h1 className="text-xl font-semibold">{t('requests.logIn.title')}</h1>
+        <p className="text-sm text-ink-muted">{t('requests.logIn.body')}</p>
         <Button as={Link} to="/nutritionists" size="sm" className="px-6">
-          Impersonate a nutritionist
+          {t('requests.logIn.action')}
         </Button>
       </div>
     </div>
@@ -112,6 +116,7 @@ function LogIn() {
 }
 
 function NutritionistRequestsPage() {
+  const { t } = useTranslation()
   const { id } = useParams()
   const [searchParams] = useSearchParams()
   const page = pageFrom(searchParams)
@@ -152,16 +157,17 @@ function NutritionistRequestsPage() {
       <p className="mb-3 min-h-5 text-[13px] text-ink-muted">
         {data && (
           <>
-            Viewing as{' '}
-            <span className="font-semibold text-ink">
-              {data.nutritionist.name}
-            </span>{' '}
+            <Trans
+              i18nKey="requests.viewingAs"
+              values={{ name: data.nutritionist.name }}
+              components={{ name: <span className="font-semibold text-ink" /> }}
+            />{' '}
             ·{' '}
             <Link
               to="/nutritionists"
               className="text-brand-text hover:underline"
             >
-              Switch nutritionist
+              {t('requests.switch')}
             </Link>
           </>
         )}
@@ -172,29 +178,29 @@ function NutritionistRequestsPage() {
         <div className="mb-6 flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
           <div>
             <h1 className="text-2xl font-semibold text-ink">
-              Pending Requests
+              {t('requests.title')}
             </h1>
             <p className="text-[11px] text-ink-muted">
-              Accept or reject new pending requests
+              {t('requests.subtitle')}
             </p>
           </div>
           <div className="flex gap-2">
             <PageArrow
-              label="Previous page"
+              label={t('pagination.previous')}
               to={previous === null ? null : hrefFor(previous)}
               className={ICON_BUTTON}
             >
               <ChevronLeft aria-hidden="true" className="size-4" />
             </PageArrow>
             <PageArrow
-              label="Next page"
+              label={t('pagination.next')}
               to={next === null ? null : hrefFor(next)}
               className={ICON_BUTTON}
             >
               <ChevronRight aria-hidden="true" className="size-4" />
             </PageArrow>
             <ComingSoonButton
-              aria-label="Request history"
+              aria-label={t('requests.history')}
               buttonClassName={`${ICON_BUTTON} text-ink`}
             >
               <History aria-hidden="true" className="size-4" />

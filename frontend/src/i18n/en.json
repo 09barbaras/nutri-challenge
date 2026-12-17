@@ -2,7 +2,8 @@
   "common": {
     "comingSoon": "Coming soon",
     "tryAgain": "Try again",
-    "close": "Close"
+    "close": "Close",
+    "failed": "Something went wrong. Please try again."
   },
   "header": {
     "home": "Nutri, home",
@@ -41,8 +42,7 @@
     "name": "Name",
     "email": "Email",
     "dateAndTime": "Date and time",
-    "serviceGone": "This service is no longer available.",
-    "failed": "Something went wrong. Please try again."
+    "serviceGone": "This service is no longer available."
   },
   "appointment": {
     "title": "Request an appointment with <name>{{name}}</name>",
@@ -60,9 +60,47 @@
     "done": "Done"
   },
   "picker": {
-    "loadError": "Something went wrong loading nutritionists."
+    "title": "Choose a nutritionist",
+    "intro": "There's no sign-in in this demo: pick who to act as.",
+    "loading": "Loading nutritionists",
+    "loadError": "Something went wrong loading nutritionists.",
+    "empty": "No nutritionists yet",
+    "noPending": "No pending",
+    "pending_one": "{{count}} pending",
+    "pending_other": "{{count}} pending"
   },
   "requests": {
-    "loadError": "Something went wrong loading requests."
+    "viewingAs": "Viewing as <name>{{name}}</name>",
+    "switch": "Switch nutritionist",
+    "title": "Pending Requests",
+    "subtitle": "Accept or reject new pending requests",
+    "history": "Request history",
+    "loading": "Loading requests",
+    "loadError": "Something went wrong loading requests.",
+    "empty": "No pending requests",
+    "answer": "Answer request",
+    "logIn": {
+      "title": "Log in to manage requests",
+      "body": "There is no real login here: pick a nutritionist to act as.",
+      "action": "Impersonate a nutritionist"
+    }
+  },
+  "answer": {
+    "title": "Answer request from <name>{{name}}</name>",
+    "warning_one": "Accepting will reject {{count}} overlapping request.",
+    "warning_other": "Accepting will reject {{count}} overlapping requests.",
+    "gone": "This request no longer exists.",
+    "reject": "Reject",
+    "rejecting": "Rejecting…",
+    "accept": "Accept",
+    "accepting": "Accepting…",
+    "rejected": "Request rejected",
+    "accepted": "Request accepted",
+    "acceptedAndRejected_one": "Request accepted · {{count}} overlapping request rejected",
+    "acceptedAndRejected_other": "Request accepted · {{count}} overlapping requests rejected"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to search"
   }
 }
