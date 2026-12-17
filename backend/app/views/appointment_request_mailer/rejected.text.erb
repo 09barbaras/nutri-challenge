@@ -1,6 +1,6 @@
-Hi <%= @patient.name %>,
+<%= t("appointment_request_mailer.greeting", name: @patient.name) %>
 
-Dr. <%= @nutritionist.name %> declined your appointment request.
+<%= t(".body", name: @nutritionist.name) %>
 
 <%= render "details" %>
-You can request another time at <%= @rebook_url %>
+<%= t(".rebook") %> <%= @rebook_url %>

@@ -1,4 +1,14 @@
 en:
+  appointment_request_mailer:
+    accepted:
+      body: "%{name} confirmed your appointment."
+      sign_off: "See you there!"
+      subject: "Your appointment with %{name} is confirmed"
+    greeting: "Hi %{name},"
+    rejected:
+      body: "%{name} declined your appointment request."
+      rebook: "You can request another time at"
+      subject: "Your appointment request with %{name} was declined"
   appointment_requests:
     errors:
       already_answered: "This request was already answered."

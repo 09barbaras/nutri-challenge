@@ -11,14 +11,19 @@ class AppointmentRequestMailer < ApplicationMailer
     @location = @service.location
   end
 
+  # In the language the patient booked in (F6). The email is rendered
+  # inside the action, so subject and body follow it; the job's own locale
+  # is put back afterwards.
+  around_action { |_mailer, action| I18n.with_locale(@appointment_request.locale, &action) }
+
+  # i18n-tasks-use t("appointment_request_mailer.accepted.subject")
   def accepted
-    mail to: @patient.email,
-      subject: "Your appointment with Dr. #{@nutritionist.name} is confirmed"
+    mail to: @patient.email, subject: default_i18n_subject(name: @nutritionist.name)
   end
 
+  # i18n-tasks-use t("appointment_request_mailer.rejected.subject")
   def rejected
     @rebook_url = Rails.configuration.x.frontend_origin
-    mail to: @patient.email,
-      subject: "Your appointment request with Dr. #{@nutritionist.name} was declined"
+    mail to: @patient.email, subject: default_i18n_subject(name: @nutritionist.name)
   end
 end
