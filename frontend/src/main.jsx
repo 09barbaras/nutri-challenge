@@ -7,6 +7,7 @@ import '@fontsource/nunito-sans/400.css'
 import '@fontsource/nunito-sans/600.css'
 import './styles/theme.css'
 import App from './App.jsx'
+import './i18n'
 
 // No automatic retries: a failed load shows the error at once, and
 // "Try again" retries on request.
