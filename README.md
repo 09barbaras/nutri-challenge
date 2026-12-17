@@ -115,6 +115,8 @@ The commands CI runs:
 cd backend && bin/rubocop && bin/brakeman --no-pager && bundle exec rspec
 ```
 
+RSpec writes a coverage report to `backend/coverage/index.html` and fails below 90%.
+
 ```bash
 cd frontend && npm run lint && npm run format:check && npm test && npm run build
 ```
