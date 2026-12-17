@@ -67,6 +67,20 @@ describe('getNutritionists', () => {
     expect(location).toBe('Lisboa')
   })
 
+  it('sends a position as ?lat=&lng=', async () => {
+    let search
+    server.use(
+      http.get(`${API_URL}/api/v1/nutritionists`, ({ request }) => {
+        search = new URL(request.url).search
+        return HttpResponse.json({ nutritionists: [] })
+      }),
+    )
+
+    await getNutritionists({ position: { lat: 41.1579, lng: -8.6292 } })
+
+    expect(search).toBe('?lat=41.1579&lng=-8.6292')
+  })
+
   it('leaves ?location= out when the location is blank', async () => {
     let search
     server.use(

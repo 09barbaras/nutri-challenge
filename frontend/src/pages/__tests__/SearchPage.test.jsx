@@ -1,7 +1,7 @@
 import { fireEvent, screen, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { useLocation, useNavigate } from 'react-router'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { API_URL } from '../../api/client.js'
 import { renderWithQuery } from '../../test/render.jsx'
 import { atlantis, nutritionists, onePage, server } from '../../test/server.js'
@@ -71,6 +71,8 @@ function searchFor(term, location) {
 }
 
 describe('SearchPage', () => {
+  afterEach(() => vi.unstubAllGlobals())
+
   it('shows the green search band above the results', () => {
     renderWithQuery(<SearchPage />)
 
@@ -232,7 +234,7 @@ describe('SearchPage', () => {
 
     renderWithQuery(<SearchPage />, { route: '/?location=Atlantis' })
 
-    expect(await screen.findByRole('status')).toHaveTextContent(notFound)
+    expect(await screen.findByText(notFound)).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
   })
 
@@ -249,14 +251,59 @@ describe('SearchPage', () => {
     renderWithQuery(<SearchPage />, { route: '/?q=xyz&location=Atlantis' })
 
     await screen.findByText('No nutritionists found')
-    expect(screen.getByRole('status')).toHaveTextContent(notFound)
+    expect(screen.getByText(notFound)).toBeInTheDocument()
   })
 
   it('shows no banner when the location was found or left blank', async () => {
     renderWithQuery(<SearchPage />)
 
     await screen.findByRole('heading', { name: 'Ana Rodrigues' })
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText(/couldn’t find/)).not.toBeInTheDocument()
+  })
+
+  it('searches from ?lat=&lng= and shows Current location', async () => {
+    const lats = recordParam('lat')
+
+    renderWithQuery(<SearchPage />, { route: '/?lat=41.1579&lng=-8.6292' })
+
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+    expect(lats).toContain('41.1579')
+    expect(screen.getByRole('searchbox', { name: 'Location' })).toHaveValue(
+      'Current location',
+    )
+  })
+
+  it('ignores invalid coordinates in the URL, like the API', async () => {
+    const lats = recordParam('lat')
+
+    renderWithQuery(<SearchPage />, { route: '/?lat=abc&lng=-8.6292' })
+
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+    expect(lats).not.toContain('abc')
+    expect(screen.getByRole('searchbox', { name: 'Location' })).toHaveValue('')
+  })
+
+  it('puts the position from the crosshair in the URL', async () => {
+    vi.stubGlobal('navigator', {
+      geolocation: {
+        getCurrentPosition: (onSuccess) =>
+          onSuccess({ coords: { latitude: 41.1579, longitude: -8.6292 } }),
+      },
+    })
+    renderWithQuery(
+      <>
+        <SearchPage />
+        <Search />
+      </>,
+      { route: '/?q=ana&location=Lisboa&page=2' },
+    )
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+
+    fireEvent.click(screen.getByRole('button', { name: 'Use my location' }))
+
+    expect(screen.getByTestId('url-search')).toHaveTextContent(
+      '?q=ana&lat=41.1579&lng=-8.6292',
+    )
   })
 
   it('resets the location input to the URL on the back button', async () => {

@@ -10,6 +10,11 @@ module Geo
       new(query:, name: "Braga", lat: 41.5503, lng: -8.42, fallback:)
     end
 
+    # The patient's own position (the crosshair): nothing typed, no lookup.
+    def self.current(lat:, lng:)
+      new(query: nil, name: "Current location", lat:, lng:, fallback: false)
+    end
+
     # Searching from Braga by default (nothing given, or not found): the
     # UI shows no distances then.
     def braga?

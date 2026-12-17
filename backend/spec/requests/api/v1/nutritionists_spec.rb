@@ -15,6 +15,11 @@ RSpec.describe "Nutritionists", type: :request do
       parameter name: :location, in: :query, type: :string, required: false,
                 description: "A city, town or village in Portugal to measure distances from. Blank, missing " \
                              "or not found means Braga (not found also sets meta.origin.fallback)."
+      parameter name: :lat, in: :query, type: :number, required: false,
+                description: "The patient's latitude (with lng; the crosshair). Both valid → distances from " \
+                             "there, overriding location; otherwise ignored (location, or Braga)."
+      parameter name: :lng, in: :query, type: :number, required: false,
+                description: "The patient's longitude (with lat)."
       parameter name: :page, in: :query, type: :integer, required: false,
                 description: "Page number, from 1. Missing or invalid means 1; past the last page returns an empty list."
 
@@ -120,6 +125,40 @@ RSpec.describe "Nutritionists", type: :request do
           expect(body["meta"]["origin"]).to eq("query" => "Lisboa", "name" => "Lisboa", "fallback" => false)
           expect(body["nutritionists"].pluck("name")).to eq([ "Rui Lisboa", "Ana Porto" ])
           expect(body["nutritionists"].map { |n| n["services"].sole["distance_km"] }).to eq([ 0.0, 273.9 ])
+        end
+      end
+
+      response "200", "Near the patient's position" do
+        let(:lat) { 38.7223 }
+        let(:lng) { -9.1393 }
+
+        before do
+          create(:service, nutritionist: create(:nutritionist, name: "Ana Porto"),
+                           location: location_at("Porto", -8.6291, 41.1579))
+          create(:service, nutritionist: create(:nutritionist, name: "Rui Lisboa"),
+                           location: location_at("Lisboa", -9.1393, 38.7223))
+        end
+
+        run_test! do
+          body = response.parsed_body
+
+          expect(body["meta"]["origin"]).to eq("query" => nil, "name" => "Current location", "fallback" => false)
+          expect(body["nutritionists"].pluck("name")).to eq([ "Rui Lisboa", "Ana Porto" ])
+          expect(body["nutritionists"].first["services"].sole["distance_km"]).to eq(0.0)
+        end
+      end
+
+      response "200", "Invalid coordinates: from Braga, no banner" do
+        let(:lat) { 123 }
+        let(:lng) { -9.1393 }
+
+        before { create(:service, nutritionist: create(:nutritionist)) }
+
+        run_test! do
+          body = response.parsed_body
+
+          expect(body["meta"]["origin"]).to eq("query" => nil, "name" => "Braga", "fallback" => false)
+          expect(body["nutritionists"].sole["services"].sole["distance_km"]).to be_nil
         end
       end
 

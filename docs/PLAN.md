@@ -20,7 +20,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Data fetching | TanStack Query | Caching and invalidation after accept/reject |
 | Styling | TailwindCSS **v4** (`@tailwindcss/vite`) with the exact colour tokens in §6, declared in an `@theme` block | Extra mile and design accuracy |
 | DB | PostgreSQL with **PostGIS** (`postgis/postgis` image, `activerecord-postgis-adapter`); extensions `postgis`, `pg_trgm`, `unaccent`; `btree_gist` from F3.4 (Q-C); no `citext` (Q-B) | PostGIS is the industry standard for geo; a real `geography` column states "this is a place" in the schema |
-| Geo | **F5, API built (F5.1).** **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, settlements only, Portuguese names, User-Agent overridable with `NOMINATIM_USER_AGENT`, timeout 3 s, no throttle of our own; results cached 30 days in `Rails.cache` on Redis (`:redis_cache_store`, db 1, F5.1); distance with PostGIS `ST_Distance` from the origin, per service; GiST index on `locations.coords` (F5.1). Detail: [`F5-location.md`](features/F5-location.md) | Realistic and cheap; seeds store hard-coded coordinates |
+| Geo | **F5, built.** **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, settlements only, Portuguese names, User-Agent overridable with `NOMINATIM_USER_AGENT`, timeout 3 s, no throttle of our own; results cached 30 days in `Rails.cache` on Redis (`:redis_cache_store`, db 1, F5.1); distance with PostGIS `ST_Distance` from the origin, per service; GiST index on `locations.coords` (F5.1). Detail: [`F5-location.md`](features/F5-location.md) | Realistic and cheap; seeds store hard-coded coordinates |
 | Search | A `NutritionistSearch` query object (Postgres) behind one interface; Elasticsearch adapter later (extra mile) | Core features are never blocked on Elasticsearch |
 | Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F3.5, not in F0; Redis is used for Sidekiq only | User requirement: idempotent, retryable |
 | i18n | **F6, not built yet.** **The whole app is translated, EN + PT, language selector: open (§2b Q-J).** `react-i18next` handles every page and the modal; `rails-i18n` covers what Rails renders (emails, API validation messages) | Extra mile |
@@ -171,7 +171,7 @@ A patient finds nutritionists by name/service and location, nearest first. F1 (F
 
 **Search rules:** the term matches the nutritionist's name **or** any service name as a substring, ignoring case and accents (`pg_trgm`, `unaccent`); typo tolerance is left to F7. A nutritionist's distance is the **minimum distance over all their services' locations**; when they were found **only through a service name**, the minimum over the matching services' locations. Ordered by distance ascending, then by name. On each card the services come nearest first; found only through a service name, the matching ones come first, so the card opens on the service the patient searched for.
 
-**Location rules (F5; API in F5.1):** `Geo::ResolveOrigin` → `Geo::Origin(query, name, lat, lng, fallback)`. Only Portuguese settlements (cities, towns, villages, parishes) count. Blank, not found in Portugal, or a Nominatim error/timeout/429 → **Braga** (fixed coordinates, no API call, never a 500). Found and not-found results cached for 30 days; errors are not. The banner shows only when a typed location wasn't found; the distance (per service) shows only when a location was found. The crosshair (F5.3) asks the browser for the position on click only → sends lat/lng.
+**Location rules (F5):** `Geo::ResolveOrigin` → `Geo::Origin(query, name, lat, lng, fallback)`. Only Portuguese settlements (cities, towns, villages, parishes) count. Blank, not found in Portugal, or a Nominatim error/timeout/429 → **Braga** (fixed coordinates, no API call, never a 500). Found and not-found results cached for 30 days; errors are not. The banner shows only when a typed location wasn't found; the distance (per service) shows only when a location was found. The crosshair (F5.3) asks the browser for the position on click only → sends lat/lng.
 
 **Edge cases:** an empty `q` returns everyone; accents; no duplicates when both the name and a service match; escaping `%` and `_`; a nutritionist with no services is found by name and sorted last; a page out of range returns an empty list; typos (F7); truncation; with F5: whitespace location, a foreign city → fallback, Nominatim rate limit (cache plus a custom User-Agent); locale-aware prices; responsive. *(The mockup's "FOLLOW-UP" pill is dropped: nothing explains it.)*
 
@@ -235,15 +235,15 @@ A chore feature. **At its end the challenge is ready to submit.**
 
 **AC:** the two E2E flows pass in CI; `docker compose up` and the README's steps work from a fresh clone; the plan matches what was built.
 
-### F5 — Location (extra mile)
+### F5 — Location (extra mile) ✅
 
 Was F1.9 and F1.10. **Task list: [`docs/features/F5-location.md`](features/F5-location.md).**
 
 | Sub-step | Delivers |
 | --- | --- |
 | **F5.1 Geocoding API** [#47](https://github.com/09barbaras/nutri-challenge/pull/47) | `geocoder` + Nominatim, Redis cache, `Geo::ResolveOrigin`, GiST index; `?location=`, `meta.origin`, `distance_km` per service. UI unchanged |
-| **F5.2 Location input** ✅ *(was F1.9)* | Location field, "couldn't find" banner, distance line that follows the service dropdown |
-| **F5.3 Crosshair** *(was F1.10)* | Browser geolocation on click → `?lat=&lng=`; blocked/unavailable messages |
+| **F5.2 Location input** [#48](https://github.com/09barbaras/nutri-challenge/pull/48) *(was F1.9)* | Location field, "couldn't find" banner, distance line that follows the service dropdown |
+| **F5.3 Crosshair** [#49](https://github.com/09barbaras/nutri-challenge/pull/49)  *(was F1.10)* | Browser geolocation on click → `?lat=&lng=`; blocked/unavailable messages |
 
 ### F6 — i18n EN/PT (extra mile)
 
@@ -318,8 +318,9 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 3. F2 Request appointment (F2.1 → F2.6) ✅
 4. F3 Answer request (F3.1 → F3.5) ✅
 5. F4 Polish & E2E (F4.1 → F4.10) → **ready to submit** ✅; every later merge keeps it ready to submit
-6. F5 location input and crosshair, F6 i18n, F7 Elasticsearch (extra mile, time permitting)
-7. Next steps (not planned): history, online services
+6. F5 location input and crosshair ✅
+7. F6 i18n, F7 Elasticsearch (extra mile, time permitting)
+8. Next steps (not planned): history, upcoming appointments and online services
 
 ## 8. Verification (end-to-end)
 

@@ -395,6 +395,20 @@ paths:
           Blank, missing or not found means Braga (not found also sets meta.origin.fallback).
         schema:
           type: string
+      - name: lat
+        in: query
+        required: false
+        description: The patient's latitude (with lng; the crosshair). Both valid
+          → distances from there, overriding location; otherwise ignored (location,
+          or Braga).
+        schema:
+          type: number
+      - name: lng
+        in: query
+        required: false
+        description: The patient's longitude (with lat).
+        schema:
+          type: number
       - name: page
         in: query
         required: false

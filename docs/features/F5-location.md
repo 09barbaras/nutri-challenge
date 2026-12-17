@@ -1,6 +1,6 @@
 # F5 — Location (extra mile)
 
-Status: **in progress** (F5.1, F5.2 done) · One branch and PR per sub-step:
+Status: **done** (F5.1–F5.3) · One branch and PR per sub-step:
 `f5.1-geocoding-api`, `f5.2-location-input`, `f5.3-crosshair`, each
 branched from `main` after the previous one is merged. **Tests first**
 for every behaviour change.
@@ -76,7 +76,7 @@ first with `distance_km`; `?location=Atlantis` → `fallback: true`, Braga
 order, `distance_km: null`; no `location` → as today. The UI at
 `http://localhost:5173` looks the same.
 
-## F5.2 — Location input ✅
+## F5.2 — Location input ✅ · [#48](https://github.com/09barbaras/nutri-challenge/pull/48)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -92,7 +92,7 @@ distance; "Lisboa" → order changes, *Lisboa · 1.2 km*-style lines that
 change with the dropdown; "Atlantis" → the banner, Braga order, no
 distance; reload keeps both fields.
 
-## F5.3 — Crosshair
+## F5.3 — Crosshair ✅ · [#49](https://github.com/09barbaras/nutri-challenge/pull/49)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -109,6 +109,6 @@ results unchanged.
 
 ## Done when
 
-- [ ] Every F5.x check above passes and is shown with its output
-- [ ] Backend, frontend and E2E workflows green on every sub-step PR
-- [ ] F5.1–F5.3 PRs merged to `main` with your approval
+- [x] Every F5.x check above passes and is shown with its output
+- [x] Backend, frontend and E2E workflows green on every sub-step PR
+- [x] F5.1–F5.3 PRs merged to `main` with your approval

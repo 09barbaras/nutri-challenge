@@ -1,6 +1,9 @@
 module Geo
-  # Turns the location a patient typed into the Origin a search measures
-  # from. Blank → Braga. Not found in Portugal, or Nominatim failing in any
+  # Turns the location a patient typed, or their position (lat/lng from
+  # the crosshair), into the Origin a search measures from.
+  #
+  # A valid position wins and needs no lookup; an invalid one is ignored.
+  # Typed location blank → Braga. Not found in Portugal, or Nominatim failing in any
   # way → Braga with fallback: true. Never raises.
   #
   # Only settlements count (cities, towns, villages, parishes): otherwise any
@@ -14,15 +17,17 @@ module Geo
     class NoCoordinates < StandardError; end
     NOMINATIM_PARAMS = { countrycodes: "pt", featureType: "settlement" }.freeze
 
-    def self.call(location:)
-      new(location).call
+    def self.call(location:, lat: nil, lng: nil)
+      new(location, lat, lng).call
     end
 
-    def initialize(location)
+    def initialize(location, lat, lng)
       @query = location.to_s.strip.presence
+      @position = position(lat, lng)
     end
 
     def call
+      return Origin.current(**@position) if @position
       return Origin::BRAGA unless @query
 
       place = lookup
@@ -37,6 +42,15 @@ module Geo
     end
 
     private
+
+    # { lat:, lng: } when both are numbers in range, else nil.
+    def position(lat, lng)
+      lat = Float(lat, exception: false)
+      lng = Float(lng, exception: false)
+      return unless lat&.between?(-90, 90) && lng&.between?(-180, 180)
+
+      { lat:, lng: }
+    end
 
     # { name:, lat:, lng: }, or nil when not found (cached too).
     def lookup

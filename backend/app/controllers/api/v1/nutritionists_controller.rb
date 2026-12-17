@@ -4,7 +4,7 @@ module Api
       include Pagy::Method
 
       def index
-        origin = Geo::ResolveOrigin.call(location: params[:location])
+        origin = Geo::ResolveOrigin.call(location: params[:location], lat: params[:lat], lng: params[:lng])
         search = NutritionistSearch.new(q: params[:q], origin:)
         pagy, nutritionists = pagy(search.call)
         serialized = NutritionistSerializer.new(
