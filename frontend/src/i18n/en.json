@@ -99,6 +99,9 @@
     "acceptedAndRejected_one": "Request accepted · {{count}} overlapping request rejected",
     "acceptedAndRejected_other": "Request accepted · {{count}} overlapping requests rejected"
   },
+  "footer": {
+    "language": "Language"
+  },
   "notFound": {
     "title": "Page not found",
     "back": "Back to search"

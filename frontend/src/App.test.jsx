@@ -10,6 +10,17 @@ describe('App', () => {
     expect(screen.getByRole('banner')).toBeInTheDocument()
   })
 
+  it.each(['/', '/nutritionists', '/nutritionists/1/requests', '/nope'])(
+    'shows the footer with the language dropdown at %s',
+    (route) => {
+      renderWithQuery(<App />, { route })
+
+      expect(screen.getByRole('contentinfo')).toContainElement(
+        screen.getByRole('combobox', { name: 'Language' }),
+      )
+    },
+  )
+
   it('shows the nutritionists in the main column', async () => {
     renderWithQuery(<App />)
 

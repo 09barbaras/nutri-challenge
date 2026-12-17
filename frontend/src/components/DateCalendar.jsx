@@ -1,4 +1,6 @@
 import { DayPicker } from '@daypicker/react'
+import { pt } from '@daypicker/react/locale'
+import useLocale from '../i18n/useLocale'
 import { bookingWindow, isBookable, toDateString } from '../utils/slots'
 
 // An inline month calendar for the appointment day. Only bookable days
@@ -35,6 +37,10 @@ const classNames = {
   outside: 'invisible',
 }
 
+// DayPicker's own translations (weekdays, button labels) for each Intl
+// locale; English keeps DayPicker's default.
+const DAY_PICKER_LOCALES = { 'pt-PT': pt }
+
 function fromDateString(value) {
   const [year, month, day] = value.split('-').map(Number)
   return new Date(year, month - 1, day)
@@ -42,6 +48,7 @@ function fromDateString(value) {
 
 // `now` is passed in so the calendar and the time list agree on "today".
 function DateCalendar({ value, onChange, now }) {
+  const locale = useLocale()
   const { first, last } = bookingWindow(now)
   const selected = value ? fromDateString(value) : undefined
 
@@ -57,6 +64,16 @@ function DateCalendar({ value, onChange, now }) {
       endMonth={last}
       defaultMonth={selected ?? first}
       weekStartsOn={1}
+      locale={DAY_PICKER_LOCALES[locale]}
+      // "December 2026" / "dezembro de 2026": DayPicker's Portuguese
+      // caption leaves out the "de".
+      formatters={{
+        formatCaption: (month) =>
+          new Intl.DateTimeFormat(locale, {
+            month: 'long',
+            year: 'numeric',
+          }).format(month),
+      }}
       classNames={classNames}
     />
   )

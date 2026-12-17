@@ -23,7 +23,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Geo | **F5, built.** **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, settlements only, Portuguese names, User-Agent overridable with `NOMINATIM_USER_AGENT`, timeout 3 s, no throttle of our own; results cached 30 days in `Rails.cache` on Redis (`:redis_cache_store`, db 1, F5.1); distance with PostGIS `ST_Distance` from the origin, per service; GiST index on `locations.coords` (F5.1). Detail: [`F5-location.md`](features/F5-location.md) | Realistic and cheap; seeds store hard-coded coordinates |
 | Search | A `NutritionistSearch` query object (Postgres) behind one interface; Elasticsearch adapter later (extra mile) | Core features are never blocked on Elasticsearch |
 | Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F3.5, not in F0; Redis is used for Sidekiq only | User requirement: idempotent, retryable |
-| i18n | **F6, not built yet.** **The whole app is translated, EN + PT, with a language dropdown in a new footer (§2b Q-J).** `react-i18next` handles every page and the modals; the API reads `Accept-Language`; `rails-i18n` covers what Rails renders (emails, API validation messages). Data (names, titles, services, clinics) is not translated | Extra mile |
+| i18n | **F6, built.** **The whole app is translated, EN + PT, with a language dropdown in a new footer (§2b Q-J).** `react-i18next` handles every page and the modals; the API reads `Accept-Language`; `rails-i18n` covers what Rails renders (emails, API validation messages). Data (names, titles, services, clinics) is not translated | Extra mile |
 | API docs | **rswag**: API request specs double as OpenAPI docs; Swagger UI at `/api-docs`. Added in F0.3 with the first `/api/v1` endpoint | Docs can't drift from the code; reviewers can explore the API in the browser |
 | Pagination | `pagy`, **5 per page** (seeds give about 3 pages) | Matches the mockup's pagination |
 | Infra | **Hybrid** (§2b Q-F): develop locally with Postgres (later Redis) in Docker; compose also runs the apps so reviewers only need `docker compose up` | Fast local loop; one command for reviewers |
@@ -255,7 +255,7 @@ Was F1.9 and F1.10. **Task list: [`docs/features/F5-location.md`](features/F5-lo
 | **F6.1 API language** ✅ | `rails-i18n`; `Accept-Language` → `I18n.locale`; API messages and *Current location* in EN/PT; `i18n-tasks` in CI. UI unchanged |
 | **F6.2 PT emails** ✅ | `appointment_requests.locale` (CHECK, default `en`), set at create; emails sent in the request's locale; "Dr." dropped |
 | **F6.3 String extraction** ✅ | `react-i18next`; every UI string in `en.json`; formatters take a locale. UI unchanged |
-| **F6.4 Portuguese** | `pt.json`, detection, footer dropdown, `Accept-Language` from the client, `pt-PT` formats, a key-equality test, one E2E flow |
+| **F6.4 Portuguese** ✅ | `pt.json`, detection, footer dropdown, `Accept-Language` from the client, `pt-PT` formats, a key-equality test, one E2E flow |
 
 **AC:** every UI string is translated; mailer specs in EN and PT; a CI check finds no missing keys.
 
@@ -327,8 +327,9 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 4. F3 Answer request (F3.1 → F3.5) ✅
 5. F4 Polish & E2E (F4.1 → F4.10) → **ready to submit** ✅; every later merge keeps it ready to submit
 6. F5 location input and crosshair ✅
-7. F6 i18n, F7 Elasticsearch (extra mile, time permitting)
-8. Next steps (not planned): history, upcoming appointments and online services
+7. F6 i18n ✅
+8. F7 Elasticsearch (extra mile, time permitting)
+9. Next steps (not planned): history, upcoming appointments and online services
 
 ## 8. Verification (end-to-end)
 

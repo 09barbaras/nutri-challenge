@@ -1,0 +1,109 @@
+{
+  "common": {
+    "comingSoon": "Brevemente",
+    "tryAgain": "Tentar novamente",
+    "close": "Fechar",
+    "failed": "Algo correu mal. Tente novamente."
+  },
+  "header": {
+    "home": "Nutri, página inicial",
+    "professional": "É profissional de nutrição?",
+    "software": "Conheça o nosso software"
+  },
+  "search": {
+    "nameLabel": "Nome ou serviço",
+    "namePlaceholder": "Nome, serviço…",
+    "locationLabel": "Localização",
+    "locationPlaceholder": "Localização",
+    "useMyLocation": "Usar a minha localização",
+    "currentLocation": "Localização atual",
+    "locationBlocked": "O acesso à localização está bloqueado. Permita-o nas definições do browser para usar a sua localização.",
+    "locationUnavailable": "Não foi possível obter a sua localização. Tente novamente ou escreva uma cidade.",
+    "submit": "Pesquisar",
+    "notFound": "Não encontrámos “{{query}}”. A mostrar resultados perto de {{place}}.",
+    "loading": "A carregar nutricionistas",
+    "loadError": "Algo correu mal ao carregar os nutricionistas.",
+    "empty": "Nenhum nutricionista encontrado",
+    "emptyHint": "Experimente outro nome ou serviço."
+  },
+  "card": {
+    "location": "Localização",
+    "service": "Serviço",
+    "price": "Preço",
+    "schedule": "Pedir consulta",
+    "personalPage": "Página pessoal"
+  },
+  "pagination": {
+    "label": "Paginação",
+    "previous": "Página anterior",
+    "next": "Página seguinte"
+  },
+  "form": {
+    "name": "Nome",
+    "email": "Email",
+    "dateAndTime": "Data e hora",
+    "serviceGone": "Este serviço já não está disponível."
+  },
+  "appointment": {
+    "title": "Pedir consulta com <name>{{name}}</name>",
+    "date": "Data",
+    "time": "Hora",
+    "pickDateFirst": "Escolha primeiro uma data",
+    "selectTime": "Selecione uma hora",
+    "noTimesLeft": "Não há mais horários hoje",
+    "sending": "A enviar…",
+    "submit": "Pedir consulta",
+    "sentTitle": "Pedido enviado a <name>{{name}}</name>",
+    "willEmail": "Vamos enviar-lhe um email para {{email}} quando for respondido.",
+    "replacesOwn": "Este pedido substitui o seu pedido pendente anterior ({{when}}).",
+    "replacesOther": "Este pedido substitui o seu pedido pendente com {{name}} ({{when}}).",
+    "done": "Concluído"
+  },
+  "picker": {
+    "title": "Escolha um nutricionista",
+    "intro": "Esta demonstração não tem início de sessão: escolha o nutricionista que quer representar.",
+    "loading": "A carregar nutricionistas",
+    "loadError": "Algo correu mal ao carregar os nutricionistas.",
+    "empty": "Ainda não há nutricionistas",
+    "noPending": "Sem pedidos pendentes",
+    "pending_one": "{{count}} pedido pendente",
+    "pending_other": "{{count}} pedidos pendentes"
+  },
+  "requests": {
+    "viewingAs": "A ver como <name>{{name}}</name>",
+    "switch": "Mudar de nutricionista",
+    "title": "Pedidos pendentes",
+    "subtitle": "Aceite ou rejeite novos pedidos pendentes",
+    "history": "Histórico de pedidos",
+    "loading": "A carregar pedidos",
+    "loadError": "Algo correu mal ao carregar os pedidos.",
+    "empty": "Sem pedidos pendentes",
+    "answer": "Responder ao pedido",
+    "logIn": {
+      "title": "Inicie sessão para gerir pedidos",
+      "body": "Não há início de sessão real aqui: escolha o nutricionista que quer representar.",
+      "action": "Representar um nutricionista"
+    }
+  },
+  "answer": {
+    "title": "Responder ao pedido de <name>{{name}}</name>",
+    "warning_one": "Aceitar vai rejeitar {{count}} pedido sobreposto.",
+    "warning_other": "Aceitar vai rejeitar {{count}} pedidos sobrepostos.",
+    "gone": "Este pedido já não existe.",
+    "reject": "Rejeitar",
+    "rejecting": "A rejeitar…",
+    "accept": "Aceitar",
+    "accepting": "A aceitar…",
+    "rejected": "Pedido rejeitado",
+    "accepted": "Pedido aceite",
+    "acceptedAndRejected_one": "Pedido aceite · {{count}} pedido sobreposto rejeitado",
+    "acceptedAndRejected_other": "Pedido aceite · {{count}} pedidos sobrepostos rejeitados"
+  },
+  "footer": {
+    "language": "Idioma"
+  },
+  "notFound": {
+    "title": "Página não encontrada",
+    "back": "Voltar à pesquisa"
+  }
+}

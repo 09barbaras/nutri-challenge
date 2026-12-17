@@ -1,8 +1,9 @@
-import { fireEvent, screen, within } from '@testing-library/react'
+import { act, fireEvent, screen, within } from '@testing-library/react'
 import { delay, http, HttpResponse } from 'msw'
 import { useLocation, useNavigate } from 'react-router'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { API_URL } from '../../api/client.js'
+import i18n from '../../i18n'
 import { renderWithQuery } from '../../test/render.jsx'
 import { atlantis, nutritionists, onePage, server } from '../../test/server.js'
 import SearchPage from '../SearchPage'
@@ -512,5 +513,24 @@ describe('SearchPage', () => {
     expect(
       screen.queryByText('Something went wrong loading nutritionists.'),
     ).not.toBeInTheDocument()
+  })
+})
+
+describe('SearchPage in Portuguese', () => {
+  afterEach(() => act(() => i18n.changeLanguage('en')))
+
+  it('shows the page in Portuguese', async () => {
+    await act(() => i18n.changeLanguage('pt'))
+    renderWithQuery(<SearchPage />)
+
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+    const card = screen.getAllByRole('article')[0]
+    expect(
+      within(card).getByRole('button', { name: 'Pedir consulta' }),
+    ).toBeInTheDocument()
+    expect(within(card).getByText('45,00 €')).toBeInTheDocument()
+    expect(
+      screen.getByRole('button', { name: 'Pesquisar' }),
+    ).toBeInTheDocument()
   })
 })
