@@ -4,6 +4,7 @@ import { getNutritionists } from '../api/client.js'
 import NutritionistCard from '../components/NutritionistCard'
 import { LoadError, Message } from '../components/Message'
 import Pagination from '../components/Pagination'
+import OriginBanner from '../components/OriginBanner'
 import SearchBar from '../components/SearchBar'
 import { pageFrom, queryString, withPage } from '../utils/pageParam'
 
@@ -64,12 +65,17 @@ function Results({ q, location, page, hrefFor }) {
 
   if (data.nutritionists.length === 0) {
     return (
-      <Message>
-        <p>No nutritionists found</p>
-        {q && (
-          <p className="text-sm text-ink-muted">Try another name or service.</p>
-        )}
-      </Message>
+      <>
+        <OriginBanner origin={data.meta.origin} />
+        <Message>
+          <p>No nutritionists found</p>
+          {q && (
+            <p className="text-sm text-ink-muted">
+              Try another name or service.
+            </p>
+          )}
+        </Message>
+      </>
     )
   }
 
@@ -80,6 +86,7 @@ function Results({ q, location, page, hrefFor }) {
         isPlaceholderData ? 'opacity-50 transition-opacity' : undefined
       }
     >
+      <OriginBanner origin={data.meta.origin} />
       <ul className="flex flex-col gap-4">
         {data.nutritionists.map((nutritionist) => (
           // The key holds the first service too: when a new search puts

@@ -9,6 +9,7 @@ import {
   rejectAppointmentRequest,
 } from '../client.js'
 import {
+  braga,
   nutritionistRequests,
   nutritionists,
   onePage,
@@ -20,7 +21,7 @@ describe('getNutritionists', () => {
   it('returns the nutritionists from the API', async () => {
     await expect(getNutritionists()).resolves.toEqual({
       nutritionists,
-      meta: onePage(2),
+      meta: { ...onePage(2), origin: braga },
     })
   })
 

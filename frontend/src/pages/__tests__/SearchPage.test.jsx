@@ -58,6 +58,10 @@ function recordPages() {
 
 const noOne = { nutritionists: [], meta: onePage(0) }
 
+const atlantis = { query: 'Atlantis', name: 'Braga', fallback: true }
+const notFound =
+  'We couldn\u2019t find \u201cAtlantis\u201d. Showing results near Braga.'
+
 function searchFor(term, location) {
   fireEvent.change(screen.getByRole('searchbox', { name: 'Name or service' }), {
     target: { value: term },
@@ -218,6 +222,45 @@ describe('SearchPage', () => {
     searchFor('follow', '  ')
 
     expect(screen.getByTestId('url-search')).toHaveTextContent('?q=follow')
+  })
+
+  it('says so above the results when the location was not found', async () => {
+    server.use(
+      http.get(url, () =>
+        HttpResponse.json({
+          nutritionists,
+          meta: { ...onePage(2), origin: atlantis },
+        }),
+      ),
+    )
+
+    renderWithQuery(<SearchPage />, { route: '/?location=Atlantis' })
+
+    expect(await screen.findByRole('status')).toHaveTextContent(notFound)
+    expect(screen.getAllByRole('listitem')).toHaveLength(2)
+  })
+
+  it('says so above the empty state too', async () => {
+    server.use(
+      http.get(url, () =>
+        HttpResponse.json({
+          nutritionists: [],
+          meta: { ...onePage(0), origin: atlantis },
+        }),
+      ),
+    )
+
+    renderWithQuery(<SearchPage />, { route: '/?q=xyz&location=Atlantis' })
+
+    await screen.findByText('No nutritionists found')
+    expect(screen.getByRole('status')).toHaveTextContent(notFound)
+  })
+
+  it('shows no banner when the location was found or left blank', async () => {
+    renderWithQuery(<SearchPage />)
+
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+    expect(screen.queryByRole('status')).not.toBeInTheDocument()
   })
 
   it('shows the page links under the results', async () => {
