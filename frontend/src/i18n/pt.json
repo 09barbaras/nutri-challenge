@@ -30,7 +30,7 @@
     "location": "Localização",
     "service": "Serviço",
     "price": "Preço",
-    "schedule": "Marcar consulta",
+    "schedule": "Pedir consulta",
     "personalPage": "Página pessoal"
   },
   "pagination": {
@@ -65,9 +65,9 @@
     "loading": "A carregar nutricionistas",
     "loadError": "Algo correu mal ao carregar os nutricionistas.",
     "empty": "Ainda não há nutricionistas",
-    "noPending": "Sem pendentes",
-    "pending_one": "{{count}} pendente",
-    "pending_other": "{{count}} pendentes"
+    "noPending": "Sem pedidos pendentes",
+    "pending_one": "{{count}} pedido pendente",
+    "pending_other": "{{count}} pedidos pendentes"
   },
   "requests": {
     "viewingAs": "A ver como <name>{{name}}</name>",
