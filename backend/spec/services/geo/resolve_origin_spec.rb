@@ -33,6 +33,39 @@ RSpec.describe Geo::ResolveOrigin do
     end
   end
 
+  describe "the patient's position (lat and lng)" do
+    it "is that point, without a lookup" do
+      origin = described_class.call(location: nil, lat: 41.1579, lng: -8.6291)
+
+      expect(origin).to have_attributes(
+        query: nil, name: "Current location", lat: 41.1579, lng: -8.6291, fallback: false
+      )
+      expect(origin).not_to be_braga
+      expect(a_request(:get, nominatim)).not_to have_been_made
+    end
+
+    it "parses the strings a query string sends" do
+      expect(described_class.call(location: nil, lat: "41.1579", lng: "-8.6291"))
+        .to have_attributes(lat: 41.1579, lng: -8.6291, name: "Current location")
+    end
+
+    it "wins over a typed location" do
+      origin = described_class.call(location: "Lisboa", lat: "41.1579", lng: "-8.6291")
+
+      expect(origin.name).to eq("Current location")
+      expect(a_request(:get, nominatim)).not_to have_been_made
+    end
+
+    it "is Braga without a banner when missing or invalid", :aggregate_failures do
+      [
+        [ "41.1", nil ], [ nil, "-8.6" ], [ "abc", "-8.6" ], [ "91", "-8.6" ],
+        [ "41.1", "-181" ], [ "NaN", "-8.6" ], [ "", "" ]
+      ].each do |lat, lng|
+        expect_braga(described_class.call(location: nil, lat:, lng:), query: nil, fallback: false)
+      end
+    end
+  end
+
   describe "a place Nominatim finds" do
     before { stub_nominatim(lisboa) }
 
