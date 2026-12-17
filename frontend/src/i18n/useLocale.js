@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 
 // The Intl locale for each language the app has: British English, as
-// the app was designed.
-const INTL_LOCALES = { en: 'en-GB' }
+// the app was designed, and European Portuguese.
+const INTL_LOCALES = { en: 'en-GB', pt: 'pt-PT' }
 
 function useLocale() {
   const { i18n } = useTranslation()

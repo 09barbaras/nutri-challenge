@@ -79,3 +79,36 @@ describe('formatRequestTime', () => {
     expect(formatRequestTime('2026-07-01T08:30:00Z', 'en-GB')).toBe('9:30 am')
   })
 })
+
+describe('in Portuguese (pt-PT)', () => {
+  it('writes the card date with a capitalized weekday and "às"', () => {
+    expect(formatLisbon('2026-12-16T10:30:00+00:00', 'pt-PT')).toBe(
+      'Qua, 16/12/2026 às 10:30',
+    )
+  })
+
+  it('leaves the year out when asked', () => {
+    expect(
+      formatLisbon('2026-12-15T09:00:00+00:00', 'pt-PT', { year: false }),
+    ).toBe('Ter, 15/12 às 09:00')
+  })
+
+  it('writes Saturday with its accent', () => {
+    expect(formatLisbon('2026-12-19T09:00:00+00:00', 'pt-PT')).toBe(
+      'Sáb, 19/12/2026 às 09:00',
+    )
+  })
+
+  it('writes the request date without an ordinal', () => {
+    expect(formatRequestDate('2025-12-21T10:00:00Z', 'pt-PT')).toBe(
+      '21 de dezembro de 2025',
+    )
+  })
+
+  it('writes the request time on a 24-hour clock, in Lisbon', () => {
+    expect(formatRequestTime('2026-07-01T08:30:00Z', 'pt-PT')).toBe('09:30')
+    expect(formatRequestTime('2025-12-21T14:00:00+00:00', 'pt-PT')).toBe(
+      '14:00',
+    )
+  })
+})
