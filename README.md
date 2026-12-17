@@ -161,7 +161,7 @@ The services check these first, but Postgres has the last word, so a race or a b
 - [x] F1 Search
 - [x] F2 Request appointment
 - [x] F3 Answer request
-- [ ] F4 Polish & E2E (ready to submit; every later merge keeps it so)
+- [x] F4 Polish & E2E (ready to submit; every later merge keeps it so)
 - [ ] F5 Location input and crosshair (extra mile)
 - [ ] F6 i18n EN/PT (extra mile)
 - [ ] F7 Elasticsearch adapter (extra mile)
