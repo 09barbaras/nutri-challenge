@@ -26,7 +26,7 @@ half-built shows in the UI.
 
 | # | Decision |
 | --- | --- |
-| Design tweaks | From the user's list plus an audit against the mockups at 1280px and 375px. **In:** search card in 3 columns; request card spacing; shadow on the search input and button; D, E, F (see F4.7). **Out:** the location input and crosshair (F5); the requests title size and request card name size stay as they are |
+| Design tweaks | From the user's list plus an audit against the mockups at 1280px and 375px. **In:** search card in 3 columns; request card spacing; shadow on the search input and button; D, E, F (see F4.7); later, the favicon and the "Nutri" tab title (7.7). **Out:** the location input and crosshair (F5); the requests title size and request card name size stay as they are |
 | Rename | Backend: every "guest" → "patient", the seed emails included (`seed-guest-N` → `seed-patient-N`). Frontend: comments and test names → "patient", except `Pagination.jsx` → "user" (whoever is browsing). No README note: only the user's local DB needs `bin/setup --reset` |
 | Known gaps from F3.5 | `backend/config/sidekiq.yml` deleted (it only repeated Sidekiq's defaults); the job keeps `sidekiq_options retry: 5` (last try ~7 min after the first failure). An outer transaction around Accept/Reject wouldn't hold back the email jobs: **documented**, not fixed (a comment where the jobs are enqueued, a line in README's known limitations). Accept gets a page-level Vitest test |
 | Codebase review | After F4.1, a whole-codebase review (backend domain, API, database, frontend; four parallel reviewers) found 38 findings, 2 of them bugs. **In:** group 1 "fix now" (F4.3), group 2 "database integrity" (F4.4), group 3 "structure" (F4.5). **Out:** the 22 nice-to-haves (e.g. a compose boot in CI, which F4.8's E2E job covers; a GiST index on `locations.coords`, noted for F5 in the README instead) |
@@ -114,16 +114,17 @@ modal, the answer modal and the search band look the same as before.
 
 | # | Task | Files |
 | --- | --- | --- |
-| 7.1 | Search card in 3 columns (avatar + name · location · service + price + buttons) so the service dropdown no longer drops below the buttons; on mobile the buttons move to the bottom of the card | `frontend/src/components/NutritionistCard.jsx`, `…/__tests__/*` |
+| 7.1 | Search card in 3 columns (avatar · info · buttons); the info column keeps its look (name and title, then location beside service and price), so the service dropdown no longer drops below the buttons; on mobile the buttons move to the bottom of the card | `frontend/src/components/NutritionistCard.jsx`, `…/__tests__/*` |
 | 7.2 | Request card: more space between name/service and date/time | `frontend/src/components/RequestCard.jsx` |
 | 7.3 | Search band: soft shadow on the search input and the Search button (PLAN §6 "inputs … with a soft shadow") | `frontend/src/components/SearchBar.jsx` |
-| 7.4 | (D) Mobile header: the professional link no longer wraps beside the logo | `frontend/src/components/Header.jsx` |
+| 7.4 | (D) Mobile header: the professional link wraps between its two sentences, never inside one | `frontend/src/components/Header.jsx` |
 | 7.5 | (E) Mobile requests panel: the arrow buttons sit under the title instead of squeezing it | `frontend/src/pages/NutritionistRequestsPage.jsx` |
 | 7.6 | (F) Service dropdown: the chevron sits at the same distance on every card | `frontend/src/components/ServiceSelect.jsx` |
+| 7.7 | (Added after the grilling) The tab says "Nutri" and the favicon is the header's white heart on the brand green, not Vite's default | `frontend/index.html`, `frontend/public/favicon.svg` |
 
 **Check it yourself:** `http://localhost:5173` and
 `/nutritionists/:id/requests` at 1280px and 375px; screenshots before and
-after in the PR.
+after in the PR; the tab shows the green heart and "Nutri".
 
 ## F4.8 — E2E
 

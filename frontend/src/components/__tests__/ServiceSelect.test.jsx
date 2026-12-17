@@ -19,6 +19,26 @@ describe('ServiceSelect', () => {
     ).toEqual(['First appointment', 'Follow-up', 'Weight management'])
   })
 
+  // A native <select> is as wide as its longest option, so the chevron
+  // sat further from short names. The name shown is a span the width of
+  // the selected name; the select covers it, invisible, for input.
+  it('shows the selected name beside the chevron, hidden from screen readers', () => {
+    const { rerender } = render(
+      <ServiceSelect services={services} value={2} onChange={() => {}} />,
+    )
+
+    const shown = screen.getByText('Follow-up', { selector: 'span' })
+    expect(shown).toHaveAttribute('aria-hidden', 'true')
+    expect(screen.getByRole('combobox', { name: 'Service' })).toHaveValue('2')
+
+    rerender(
+      <ServiceSelect services={services} value={3} onChange={() => {}} />,
+    )
+    expect(
+      screen.getByText('Weight management', { selector: 'span' }),
+    ).toBeInTheDocument()
+  })
+
   it('calls onChange with the chosen service id', () => {
     const onChange = vi.fn()
     render(<ServiceSelect services={services} value={1} onChange={onChange} />)

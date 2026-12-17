@@ -24,7 +24,16 @@ function Header() {
             to="/nutritionists"
             className="flex items-center gap-1.5 text-right text-[13px] text-white hover:underline"
           >
-            Are you a nutrition professional? Get to know our software
+            {/* Below md the link wraps between its two sentences, never
+                inside one. */}
+            <span>
+              <span className="block md:inline">
+                Are you a nutrition professional?
+              </span>{' '}
+              <span className="whitespace-nowrap">
+                Get to know our software
+              </span>
+            </span>
             <ArrowRight aria-hidden="true" className="size-4 shrink-0" />
           </Link>
         )}

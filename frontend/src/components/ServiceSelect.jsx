@@ -1,20 +1,26 @@
 import { ChevronDown } from 'lucide-react'
 
-// Picks which of a nutritionist's services the card shows. A native
-// <select> styled as text plus a chevron, like the mockup, so keyboard,
-// screen readers and mobile pickers work as usual. One service: plain text.
+// Picks which of a nutritionist's services the card shows, styled as text
+// plus a chevron, like the mockup. A native <select> is as wide as its
+// longest option, so the chevron would sit further from short names: the
+// name is shown in a span, and the real <select> covers name and chevron,
+// invisible, so keyboard, screen readers and mobile pickers work as usual.
+// One service: plain text.
 function ServiceSelect({ services, value, onChange }) {
   if (services.length === 1) {
     return <span className="text-ink">{services[0].name}</span>
   }
 
+  const selected = services.find((service) => service.id === value)
+
   return (
-    <span className="relative inline-flex items-center">
+    <span className="relative inline-flex items-center gap-1 rounded-sm text-ink has-focus-visible:outline-2 has-focus-visible:outline-offset-2 has-focus-visible:outline-brand-500">
+      <span aria-hidden="true">{selected?.name}</span>
       <select
         aria-label="Service"
         value={value}
         onChange={(event) => onChange(Number(event.target.value))}
-        className="cursor-pointer appearance-none bg-transparent pr-5 text-ink focus-visible:rounded-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-500"
+        className="absolute inset-0 cursor-pointer appearance-none opacity-0"
       >
         {services.map((service) => (
           <option key={service.id} value={service.id}>
@@ -24,7 +30,7 @@ function ServiceSelect({ services, value, onChange }) {
       </select>
       <ChevronDown
         aria-hidden="true"
-        className="pointer-events-none absolute right-0 size-4 text-ink"
+        className="pointer-events-none size-4"
         strokeWidth={1.5}
       />
     </span>

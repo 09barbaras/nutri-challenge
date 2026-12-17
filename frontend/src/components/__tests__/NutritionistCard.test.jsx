@@ -115,6 +115,25 @@ describe('NutritionistCard', () => {
     expect(screen.getByText('AR')).toHaveAttribute('aria-hidden', 'true')
   })
 
+  // On mobile everything stacks in DOM order, so the buttons come last.
+  it('reads who, where, what, then the buttons', () => {
+    render(<NutritionistCard nutritionist={withAvatar} />)
+
+    const inOrder = [
+      screen.getByRole('heading', { name: 'Ana Rodrigues' }),
+      screen.getByText('Clínica Nutri Braga'),
+      screen.getByRole('combobox', { name: 'Service' }),
+      screen.getByText('€45.00'),
+      screen.getByRole('button', { name: 'Schedule appointment' }),
+    ]
+    inOrder.slice(1).forEach((element, index) => {
+      expect(
+        inOrder[index].compareDocumentPosition(element) &
+          Node.DOCUMENT_POSITION_FOLLOWING,
+      ).toBeTruthy()
+    })
+  })
+
   it('shows Personal page as coming soon', () => {
     render(<NutritionistCard nutritionist={withAvatar} />)
 
