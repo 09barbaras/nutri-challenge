@@ -1,4 +1,7 @@
 // Appointment times are Lisbon wall-clock times, wherever the user is.
+// The format* functions take the Intl locale (useLocale). The words and
+// order around the parts ("at", "21st") are still English: per-language
+// patterns come with Portuguese (F6.4).
 
 const TIME_ZONE = 'Europe/Lisbon'
 
@@ -22,8 +25,8 @@ export function toLisbonIso(date, time) {
 }
 
 // The date's parts in Lisbon, by name ({ day, month, year, hour, … }).
-function lisbonParts(iso, options) {
-  const parts = new Intl.DateTimeFormat('en-GB', {
+function lisbonParts(iso, locale, options) {
+  const parts = new Intl.DateTimeFormat(locale, {
     timeZone: TIME_ZONE,
     ...options,
   }).formatToParts(new Date(iso))
@@ -32,8 +35,8 @@ function lisbonParts(iso, options) {
 
 // "2026-12-16T10:30:00+00:00" → "Wed, 16 Dec 2026 at 10:30"
 // ({ year: false } → "Wed, 16 Dec at 10:30")
-export function formatLisbon(iso, { year = true } = {}) {
-  const parts = lisbonParts(iso, {
+export function formatLisbon(iso, locale, { year = true } = {}) {
+  const parts = lisbonParts(iso, locale, {
     weekday: 'short',
     day: 'numeric',
     month: 'short',
@@ -54,8 +57,8 @@ function ordinalSuffix(day) {
 }
 
 // "2025-12-21T09:30:00+00:00" → "21st December 2025" (mockup 2's card)
-export function formatRequestDate(iso) {
-  const { day, month, year } = lisbonParts(iso, {
+export function formatRequestDate(iso, locale) {
+  const { day, month, year } = lisbonParts(iso, locale, {
     day: 'numeric',
     month: 'long',
     year: 'numeric',
@@ -64,8 +67,8 @@ export function formatRequestDate(iso) {
 }
 
 // "2025-12-21T09:30:00+00:00" → "9:30 am" (mockup 2's card)
-export function formatRequestTime(iso) {
-  const { hour, minute, dayPeriod } = lisbonParts(iso, {
+export function formatRequestTime(iso, locale) {
+  const { hour, minute, dayPeriod } = lisbonParts(iso, locale, {
     hour: 'numeric',
     minute: '2-digit',
     hourCycle: 'h12',

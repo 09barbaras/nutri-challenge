@@ -23,21 +23,21 @@ describe('toLisbonIso', () => {
 
 describe('formatLisbon', () => {
   it('shows the weekday, date and time in Lisbon', () => {
-    expect(formatLisbon('2026-12-16T10:30:00+00:00')).toBe(
+    expect(formatLisbon('2026-12-16T10:30:00+00:00', 'en-GB')).toBe(
       'Wed, 16 Dec 2026 at 10:30',
     )
   })
 
   it('reads an instant sent in another zone as Lisbon time', () => {
-    expect(formatLisbon('2027-07-01T08:00:00Z')).toBe(
+    expect(formatLisbon('2027-07-01T08:00:00Z', 'en-GB')).toBe(
       'Thu, 1 Jul 2027 at 09:00',
     )
   })
 
   it('leaves the year out when asked', () => {
-    expect(formatLisbon('2026-12-15T09:00:00+00:00', { year: false })).toBe(
-      'Tue, 15 Dec at 09:00',
-    )
+    expect(
+      formatLisbon('2026-12-15T09:00:00+00:00', 'en-GB', { year: false }),
+    ).toBe('Tue, 15 Dec at 09:00')
   })
 })
 
@@ -55,12 +55,14 @@ describe('formatRequestDate', () => {
     ['2025-12-23T10:00:00Z', '23rd December 2025'],
     ['2025-12-31T10:00:00Z', '31st December 2025'],
   ])('formats %s as %s', (iso, expected) => {
-    expect(formatRequestDate(iso)).toBe(expected)
+    expect(formatRequestDate(iso, 'en-GB')).toBe(expected)
   })
 
   it('uses the Lisbon date when UTC is still the day before', () => {
     // 23:30 UTC in summer is 00:30 the next day in Lisbon (UTC+1).
-    expect(formatRequestDate('2026-07-01T23:30:00Z')).toBe('2nd July 2026')
+    expect(formatRequestDate('2026-07-01T23:30:00Z', 'en-GB')).toBe(
+      '2nd July 2026',
+    )
   })
 })
 
@@ -70,10 +72,10 @@ describe('formatRequestTime', () => {
     ['2025-12-21T12:00:00+00:00', '12:00 pm'],
     ['2025-12-21T14:00:00+00:00', '2:00 pm'],
   ])('formats %s as %s', (iso, expected) => {
-    expect(formatRequestTime(iso)).toBe(expected)
+    expect(formatRequestTime(iso, 'en-GB')).toBe(expected)
   })
 
   it('uses Lisbon summer time', () => {
-    expect(formatRequestTime('2026-07-01T08:30:00Z')).toBe('9:30 am')
+    expect(formatRequestTime('2026-07-01T08:30:00Z', 'en-GB')).toBe('9:30 am')
   })
 })

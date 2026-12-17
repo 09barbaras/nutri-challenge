@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Banknote, Briefcase, MapPin } from 'lucide-react'
 import formatDistance from '../utils/formatDistance'
 import formatPrice from '../utils/formatPrice'
+import useLocale from '../i18n/useLocale'
 import AppointmentModal from './AppointmentModal'
 import ComingSoonButton from './ComingSoonButton'
 import Avatar from './Avatar'
@@ -33,6 +34,7 @@ function Detail({ label, icon: Icon, className = '', children }) {
 // Searched from a location, the last line (the city) ends with the
 // distance to it.
 function LocationLines({ location, distanceKm }) {
+  const locale = useLocale()
   const [first, ...rest] = [
     location.name,
     location.address,
@@ -48,7 +50,7 @@ function LocationLines({ location, distanceKm }) {
           {index === rest.length - 1 && distanceKm != null && (
             <span className="text-ink-muted">
               {' · '}
-              {formatDistance(distanceKm)}
+              {formatDistance(distanceKm, locale)}
             </span>
           )}
         </p>
@@ -58,6 +60,8 @@ function LocationLines({ location, distanceKm }) {
 }
 
 function ServiceDetails({ services, service, onSelect, className }) {
+  const locale = useLocale()
+
   return (
     // Mobile: one column. md+: location on the left spanning two rows,
     // service and price stacked on the right, like the mockup. lg+: a
@@ -85,7 +89,7 @@ function ServiceDetails({ services, service, onSelect, className }) {
       </Detail>
       <Detail label="Price" icon={Banknote} className="md:self-start">
         <span className="text-ink">
-          {formatPrice(service.price_cents, service.currency)}
+          {formatPrice(service.price_cents, service.currency, locale)}
         </span>
       </Detail>
     </dl>

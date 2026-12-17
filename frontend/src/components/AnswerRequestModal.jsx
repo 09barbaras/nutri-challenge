@@ -4,6 +4,7 @@ import {
   acceptAppointmentRequest,
   rejectAppointmentRequest,
 } from '../api/client.js'
+import useLocale from '../i18n/useLocale'
 import { formatRequestDate, formatRequestTime } from '../utils/lisbonTime'
 import Button from './Button'
 import Modal from './Modal'
@@ -55,6 +56,7 @@ function AnswerRequest({
   onAnswered,
   onFailed,
 }) {
+  const locale = useLocale()
   const {
     patient,
     service,
@@ -93,9 +95,9 @@ function AnswerRequest({
 
       <div className="flex flex-col gap-2">
         <p className="text-sm font-semibold">{service.name}</p>
-        <Detail icon={Calendar}>{formatRequestDate(startsAt)}</Detail>
+        <Detail icon={Calendar}>{formatRequestDate(startsAt, locale)}</Detail>
         <Detail icon={Clock}>
-          {`${formatRequestTime(startsAt)} – ${formatRequestTime(endsAt)}`}
+          {`${formatRequestTime(startsAt, locale)} – ${formatRequestTime(endsAt, locale)}`}
         </Detail>
       </div>
 

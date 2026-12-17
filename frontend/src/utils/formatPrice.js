@@ -1,7 +1,7 @@
-// The API sends integer cents plus an ISO currency code. English only
-// until i18n (F4) picks the locale.
-function formatPrice(cents, currency) {
-  return new Intl.NumberFormat('en', { style: 'currency', currency }).format(
+// The API sends integer cents plus an ISO currency code. `locale` is the
+// Intl locale (useLocale): "€25.00" in en-GB, "25,00 €" in pt-PT.
+function formatPrice(cents, currency, locale) {
+  return new Intl.NumberFormat(locale, { style: 'currency', currency }).format(
     cents / 100,
   )
 }

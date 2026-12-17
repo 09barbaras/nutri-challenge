@@ -3,6 +3,7 @@ import { useMutation } from '@tanstack/react-query'
 import { createAppointmentRequest } from '../api/client.js'
 import formErrors from '../utils/formErrors'
 import formatPrice from '../utils/formatPrice'
+import useLocale from '../i18n/useLocale'
 import { formatLisbon, toLisbonIso } from '../utils/lisbonTime'
 import { timeSlots } from '../utils/slots'
 import Button from './Button'
@@ -17,6 +18,7 @@ const inputClass =
   'h-11 w-full rounded-card border border-border bg-surface px-3 text-sm text-ink placeholder:text-placeholder focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-brand-500 aria-invalid:border-red-700'
 
 function ServiceSummary({ service }) {
+  const locale = useLocale()
   const { location } = service
   const place = [location.name, location.address, location.city]
     .filter(Boolean)
@@ -27,7 +29,8 @@ function ServiceSummary({ service }) {
       <div className="flex gap-1">
         <dt className="sr-only">Service</dt>
         <dd>
-          {service.name} · {formatPrice(service.price_cents, service.currency)}
+          {service.name} ·{' '}
+          {formatPrice(service.price_cents, service.currency, locale)}
         </dd>
       </div>
       <div>
@@ -190,14 +193,15 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
 }
 
 // The patient's earlier pending request, cancelled by this one.
-function replacedMessage(replaced, nutritionist) {
-  const when = formatLisbon(replaced.starts_at, { year: false })
+function replacedMessage(replaced, nutritionist, locale) {
+  const when = formatLisbon(replaced.starts_at, locale, { year: false })
   return replaced.nutritionist_id === nutritionist.id
     ? `This replaces your previous pending request (${when}).`
     : `This replaces your pending request with ${replaced.nutritionist_name} (${when}).`
 }
 
 function RequestSent({ nutritionist, service, sent, titleId, onClose }) {
+  const locale = useLocale()
   const { appointmentRequest: request, replaced } = sent
 
   return (
@@ -207,14 +211,14 @@ function RequestSent({ nutritionist, service, sent, titleId, onClose }) {
         <span className="text-brand-text">{nutritionist.name}</span>
       </h2>
       <p className="mt-2 text-sm text-ink">
-        {service.name} · {formatLisbon(request.starts_at)}
+        {service.name} · {formatLisbon(request.starts_at, locale)}
       </p>
       <p className="mt-4 text-sm text-ink-muted">
         We&apos;ll email you at {request.patient.email} when it&apos;s answered.
       </p>
       {replaced && (
         <p className="mt-2 text-sm text-ink-muted">
-          {replacedMessage(replaced, nutritionist)}
+          {replacedMessage(replaced, nutritionist, locale)}
         </p>
       )}
       <Button
