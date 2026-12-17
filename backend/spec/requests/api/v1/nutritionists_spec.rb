@@ -1,6 +1,10 @@
 require "swagger_helper"
 
 RSpec.describe "Nutritionists", type: :request do
+  def location_at(city, lng, lat)
+    create(:location, city:, coords: RGeo::Geographic.spherical_factory(srid: 4326).point(lng, lat))
+  end
+
   path "/api/v1/nutritionists" do
     get "Lists nutritionists nearest to the location (Braga by default) first, 5 per page" do
       tags "Nutritionists"
@@ -104,9 +108,8 @@ RSpec.describe "Nutritionists", type: :request do
           Geocoder::Lookup::Test.add_stub(
             "Lisboa", [ { "name" => "Lisboa", "coordinates" => [ 38.7223, -9.1393 ] } ]
           )
-          factory = RGeo::Geographic.spherical_factory(srid: 4326)
-          porto = create(:location, city: "Porto", coords: factory.point(-8.6291, 41.1579))
-          lisboa = create(:location, city: "Lisboa", coords: factory.point(-9.1393, 38.7223))
+          porto = location_at("Porto", -8.6291, 41.1579)
+          lisboa = location_at("Lisboa", -9.1393, 38.7223)
           create(:service, nutritionist: create(:nutritionist, name: "Ana Porto"), location: porto)
           create(:service, nutritionist: create(:nutritionist, name: "Rui Lisboa"), location: lisboa)
         end
@@ -214,10 +217,6 @@ RSpec.describe "Nutritionists", type: :request do
   end
 
   describe "service order on each card" do
-    def location_at(city, lng, lat)
-      create(:location, city:, coords: RGeo::Geographic.spherical_factory(srid: 4326).point(lng, lat))
-    end
-
     let(:braga) { location_at("Braga", -8.4220, 41.5470) }
     let(:porto) { location_at("Porto", -8.6291, 41.1579) }
     let(:lisboa) { location_at("Lisboa", -9.1393, 38.7223) }
