@@ -23,7 +23,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Geo | **F5, built.** **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, settlements only, Portuguese names, User-Agent overridable with `NOMINATIM_USER_AGENT`, timeout 3 s, no throttle of our own; results cached 30 days in `Rails.cache` on Redis (`:redis_cache_store`, db 1, F5.1); distance with PostGIS `ST_Distance` from the origin, per service; GiST index on `locations.coords` (F5.1). Detail: [`F5-location.md`](features/F5-location.md) | Realistic and cheap; seeds store hard-coded coordinates |
 | Search | A `NutritionistSearch` query object (Postgres) behind one interface; Elasticsearch adapter later (extra mile) | Core features are never blocked on Elasticsearch |
 | Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F3.5, not in F0; Redis is used for Sidekiq only | User requirement: idempotent, retryable |
-| i18n | **F6, not built yet.** **The whole app is translated, EN + PT, language selector: open (§2b Q-J).** `react-i18next` handles every page and the modal; `rails-i18n` covers what Rails renders (emails, API validation messages) | Extra mile |
+| i18n | **F6, not built yet.** **The whole app is translated, EN + PT, with a language dropdown in a new footer (§2b Q-J).** `react-i18next` handles every page and the modals; the API reads `Accept-Language`; `rails-i18n` covers what Rails renders (emails, API validation messages). Data (names, titles, services, clinics) is not translated | Extra mile |
 | API docs | **rswag**: API request specs double as OpenAPI docs; Swagger UI at `/api-docs`. Added in F0.3 with the first `/api/v1` endpoint | Docs can't drift from the code; reviewers can explore the API in the browser |
 | Pagination | `pagy`, **5 per page** (seeds give about 3 pages) | Matches the mockup's pagination |
 | Infra | **Hybrid** (§2b Q-F): develop locally with Postgres (later Redis) in Docker; compose also runs the apps so reviewers only need `docker compose up` | Fast local loop; one command for reviewers |
@@ -53,7 +53,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Q-G | Request for a slot already accepted | **Settled:** 422 "This time is no longer available" on overlap (`[)`) with an accepted request; pending overlaps allowed. `Create` locks the nutritionist `FOR SHARE` so it can't race `Accept`'s `FOR UPDATE` | F2.6 ✅ |
 | Q-H | Permission scoping | **Settled:** accept/reject act as the nutritionist in `X-Nutritionist-Id` (a sign-in stand-in) and look the request up through them. Order: 401 no nutritionist → 404 (missing or not theirs) → 409 already answered → 422 expired → 200; covered by request specs | F3 ✅ |
 | Q-I | JSON serialization approach | **Settled: Alba.** Clean DSL for the nested nutritionist → services → location shape and computed fields like `distance_km` | F1 ✅ |
-| Q-J | Language selector: placement and form | Options: EN/PT toggle in the header, a dropdown in the footer, or browser detection only with no visible selector | F6 |
+| Q-J | Language selector: placement and form | **Settled:** a native dropdown (*English* / *Português*) in a new minimal footer on every page; detection `?lng` → localStorage → browser, fallback English | F6 |
 
 ---
 
@@ -106,10 +106,11 @@ patients             id, name, email, timestamps
 appointment_requests id, patient_id FK, nutritionist_id FK, service_id FK,
                      starts_at:timestamptz, ends_at:timestamptz,
                      status Postgres enum (pending|accepted|rejected|cancelled),
-                     answered_at, notified_at, timestamps                  (locale added in F6)
+                     answered_at, notified_at, locale, timestamps          (locale: F6)
                      FK (service_id, nutritionist_id) → services (id, nutritionist_id)   ← F4.4
                      CHECK ends_at > starts_at
                      CHECK answered_at set exactly when accepted or rejected   ← F4.4
+                     CHECK locale IN ('en','pt'), default 'en'              ← F6.2
                      UNIQUE INDEX (patient_id) WHERE status='pending'       ← one pending per patient, DB-enforced
                      EXCLUDE USING gist (nutritionist_id WITH =, tstzrange(starts_at,ends_at,'[)') WITH &&)
                           WHERE status='accepted'                           ← Q-C, btree_gist, F3.4
@@ -247,7 +248,14 @@ Was F1.9 and F1.10. **Task list: [`docs/features/F5-location.md`](features/F5-lo
 
 ### F6 — i18n EN/PT (extra mile)
 
-Language selector per Q-J; detection via `?lng` → localStorage → the browser. `react-i18next` for every page and the modal; `rails-i18n` for emails and API validation messages. The request's `locale` is stored, so emails match the patient's language. Dates and prices use `Intl`.
+**Task list and decisions: [`docs/features/F6-i18n.md`](features/F6-i18n.md).**
+
+| Sub-step | Delivers |
+| --- | --- |
+| **F6.1 API language** | `rails-i18n`; `Accept-Language` → `I18n.locale`; API messages and *Current location* in EN/PT; `i18n-tasks` in CI. UI unchanged |
+| **F6.2 PT emails** | `appointment_requests.locale` (CHECK, default `en`), set at create; emails sent in the request's locale; "Dr." dropped |
+| **F6.3 String extraction** | `react-i18next`; every UI string in `en.json`; formatters take a locale. UI unchanged |
+| **F6.4 Portuguese** | `pt.json`, detection, footer dropdown, `Accept-Language` from the client, `pt-PT` formats, a key-equality test, one E2E flow |
 
 **AC:** every UI string is translated; mailer specs in EN and PT; a CI check finds no missing keys.
 
@@ -273,8 +281,8 @@ Not asked for in the brief and not planned in the time available; described here
 | Model | RSpec + shoulda | Validations, enums, scopes, **DB constraints** hit directly |
 | Query/service | RSpec | Search and ordering, Geo fallback, Create/Accept/Reject rules |
 | Request (API) | RSpec request specs, in rswag format (they generate the OpenAPI docs) | Status codes, JSON shape, 404/409/422, pagination, **permission scoping** |
-| Jobs/Mailer | RSpec + `Sidekiq::Testing` | Content, idempotency, retries, enqueued after commit (locale with F6) |
-| Frontend | Vitest + React Testing Library + MSW | Card service switching, modal, requests list mutations (i18n with F6) |
+| Jobs/Mailer | RSpec + `Sidekiq::Testing` | Content, idempotency, retries, enqueued after commit (in EN and PT with F6) |
+| Frontend | Vitest + React Testing Library + MSW | Card service switching, modal, requests list mutations (i18n setup, PT rendering and a key-equality test with F6) |
 | E2E | Playwright (Chromium) in `frontend/e2e/` against the compose stack (F4.8; Capybara can't drive the separate Vite app) | Search → schedule; accept → overlap disappears → emails |
 | External | Geocoder `:test` lookup in request/query specs; `webmock` for `ResolveOrigin`'s HTTP cases; no network in specs (F5.1). E2E runs with the location blank | Deterministic |
 
@@ -328,5 +336,5 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 - Search "follow" → results sorted by distance from Braga, each card on its follow-up service; 5 per page. After F5.2: with "Lisboa" → the order changes and distances show; "Atlantis" → the "couldn't find" banner
 - Schedule as `test@example.com` twice → the second success message warns about the cancelled request; only one pending request exists
 - `/nutritionists` → pick João Ferreira (1847N) → accept one of the overlapping group → the other two disappear (the back-to-back one stays); `/letter_opener` shows 1 confirmed + 2 declined emails; the job doesn't resend on a retry
-- After F6: switch to PT → the UI and new emails are in Portuguese
+- After F6: footer → *Português* → the UI and new emails are in Portuguese; reload keeps it
 - `bundle exec rspec && npm test`, `npm run e2e` (with the stack up) and CI are green
