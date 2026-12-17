@@ -63,7 +63,7 @@ Sidekiq sends the emails. Run it in a second terminal, or emails wait in the que
 cd backend && bundle exec sidekiq
 ```
 
-Run Sidekiq locally, not the compose `sidekiq` service: that one runs the code baked into its image and saves emails where your local `/letter_opener` can't see them.
+Run Sidekiq where the API runs: both local, or both in Docker. Mixed, the emails are saved where that API's `/letter_opener` can't see them, and a Docker Sidekiq runs the code baked into its image, not yours.
 
 Frontend (dev server on :5173):
 
