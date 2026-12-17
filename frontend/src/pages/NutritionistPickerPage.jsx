@@ -1,4 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import { getNutritionistPicker } from '../api/client.js'
 import Avatar from '../components/Avatar'
@@ -24,13 +25,17 @@ function SkeletonCard() {
 }
 
 function PendingCount({ count }) {
+  const { t } = useTranslation()
+
   if (count === 0) {
-    return <span className="text-xs text-ink-muted">No pending</span>
+    return (
+      <span className="text-xs text-ink-muted">{t('picker.noPending')}</span>
+    )
   }
 
   return (
     <span className="rounded-full bg-brand-tint px-3 py-0.5 text-xs font-semibold text-brand-text">
-      {count} pending
+      {t('picker.pending', { count })}
     </span>
   )
 }
@@ -54,6 +59,7 @@ function NutritionistLink({ nutritionist }) {
 }
 
 function Nutritionists() {
+  const { t } = useTranslation()
   const { data, isPending, isError, refetch } = useQuery({
     queryKey: ['nutritionist-picker'],
     queryFn: getNutritionistPicker,
@@ -63,7 +69,7 @@ function Nutritionists() {
     return (
       <section
         aria-busy="true"
-        aria-label="Loading nutritionists"
+        aria-label={t('picker.loading')}
         className={GRID}
       >
         {Array.from({ length: 6 }, (_, index) => (
@@ -74,13 +80,15 @@ function Nutritionists() {
   }
 
   if (isError) {
-    return <LoadError what="nutritionists" onRetry={() => refetch()} />
+    return (
+      <LoadError message={t('picker.loadError')} onRetry={() => refetch()} />
+    )
   }
 
   if (data.length === 0) {
     return (
       <Message>
-        <p>No nutritionists yet</p>
+        <p>{t('picker.empty')}</p>
       </Message>
     )
   }
@@ -97,12 +105,12 @@ function Nutritionists() {
 }
 
 function NutritionistPickerPage() {
+  const { t } = useTranslation()
+
   return (
     <div className="mx-auto max-w-page px-4 py-6">
-      <h1 className="text-lg font-light">Choose a nutritionist</h1>
-      <p className="mb-4 text-[11px] text-ink-muted">
-        There&apos;s no sign-in in this demo: pick who to act as.
-      </p>
+      <h1 className="text-lg font-light">{t('picker.title')}</h1>
+      <p className="mb-4 text-[11px] text-ink-muted">{t('picker.intro')}</p>
       <Nutritionists />
     </div>
   )

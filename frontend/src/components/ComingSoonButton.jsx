@@ -1,4 +1,5 @@
 import { useId } from 'react'
+import { useTranslation } from 'react-i18next'
 
 // Focusable but inert until the feature behind it exists (e.g. Personal
 // page, request history). A styled tooltip shows on hover and on keyboard
@@ -11,6 +12,7 @@ function ComingSoonButton({
   children,
   ...props
 }) {
+  const { t } = useTranslation()
   const tooltipId = useId()
 
   return (
@@ -29,7 +31,7 @@ function ComingSoonButton({
         role="tooltip"
         className="pointer-events-none invisible absolute bottom-full left-1/2 z-10 mb-1 -translate-x-1/2 rounded-card bg-ink px-2 py-1 text-xs whitespace-nowrap text-white opacity-0 transition-opacity group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
       >
-        Coming soon
+        {t('common.comingSoon')}
       </span>
     </span>
   )

@@ -1,4 +1,5 @@
 import { ChevronLeft, ChevronRight } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
 import PageArrow from './PageArrow'
 
@@ -15,13 +16,15 @@ function scrollToTop() {
 // `series` is the API's meta.series: page numbers, "gap", and the
 // current page as {current: n}. `hrefFor(page)` builds each link.
 function Pagination({ page, pages, series, hrefFor }) {
+  const { t } = useTranslation()
+
   return (
     <nav
-      aria-label="Pagination"
+      aria-label={t('pagination.label')}
       className="inline-flex items-center rounded-card bg-surface text-xs text-ink-muted shadow-card"
     >
       <PageArrow
-        label="Previous page"
+        label={t('pagination.previous')}
         to={page > 1 ? hrefFor(page - 1) : null}
         onClick={scrollToTop}
         className={arrowCell}
@@ -59,7 +62,7 @@ function Pagination({ page, pages, series, hrefFor }) {
         )
       })}
       <PageArrow
-        label="Next page"
+        label={t('pagination.next')}
         to={page < pages ? hrefFor(page + 1) : null}
         onClick={scrollToTop}
         className={arrowCell}

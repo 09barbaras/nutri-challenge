@@ -1,5 +1,7 @@
 import { useState } from 'react'
 import { Banknote, Briefcase, MapPin } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import useLocale from '../i18n/useLocale'
 import formatDistance from '../utils/formatDistance'
 import formatPrice from '../utils/formatPrice'
 import AppointmentModal from './AppointmentModal'
@@ -33,6 +35,7 @@ function Detail({ label, icon: Icon, className = '', children }) {
 // Searched from a location, the last line (the city) ends with the
 // distance to it.
 function LocationLines({ location, distanceKm }) {
+  const locale = useLocale()
   const [first, ...rest] = [
     location.name,
     location.address,
@@ -48,7 +51,7 @@ function LocationLines({ location, distanceKm }) {
           {index === rest.length - 1 && distanceKm != null && (
             <span className="text-ink-muted">
               {' · '}
-              {formatDistance(distanceKm)}
+              {formatDistance(distanceKm, locale)}
             </span>
           )}
         </p>
@@ -58,6 +61,9 @@ function LocationLines({ location, distanceKm }) {
 }
 
 function ServiceDetails({ services, service, onSelect, className }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
+
   return (
     // Mobile: one column. md+: location on the left spanning two rows,
     // service and price stacked on the right, like the mockup. lg+: a
@@ -67,7 +73,7 @@ function ServiceDetails({ services, service, onSelect, className }) {
       className={`grid content-start gap-x-8 gap-y-2 text-xs md:grid-cols-2 lg:grid-cols-[18rem_minmax(0,1fr)] md:grid-rows-[auto_1fr] ${className}`}
     >
       <Detail
-        label="Location"
+        label={t('card.location')}
         icon={MapPin}
         className="mb-2 md:row-span-2 md:mb-0"
       >
@@ -76,16 +82,20 @@ function ServiceDetails({ services, service, onSelect, className }) {
           distanceKm={service.distance_km}
         />
       </Detail>
-      <Detail label="Service" icon={Briefcase} className="md:self-start">
+      <Detail
+        label={t('card.service')}
+        icon={Briefcase}
+        className="md:self-start"
+      >
         <ServiceSelect
           services={services}
           value={service.id}
           onChange={onSelect}
         />
       </Detail>
-      <Detail label="Price" icon={Banknote} className="md:self-start">
+      <Detail label={t('card.price')} icon={Banknote} className="md:self-start">
         <span className="text-ink">
-          {formatPrice(service.price_cents, service.currency)}
+          {formatPrice(service.price_cents, service.currency, locale)}
         </span>
       </Detail>
     </dl>
@@ -93,6 +103,7 @@ function ServiceDetails({ services, service, onSelect, className }) {
 }
 
 function NutritionistCard({ nutritionist }) {
+  const { t } = useTranslation()
   const {
     name,
     title,
@@ -134,13 +145,13 @@ function NutritionistCard({ nutritionist }) {
           onClick={() => setScheduling(true)}
           className="h-8 w-full rounded-card bg-accent-tint px-4 text-xs text-accent-500 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent-500 disabled:cursor-not-allowed disabled:opacity-60"
         >
-          Schedule appointment
+          {t('card.schedule')}
         </button>
         <ComingSoonButton
           className="block w-full"
           buttonClassName="h-8 w-full rounded-card bg-brand-tint px-4 text-xs text-brand-text"
         >
-          Personal page
+          {t('card.personalPage')}
         </ComingSoonButton>
       </div>
 

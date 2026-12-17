@@ -1,4 +1,6 @@
 import { Calendar, Clock } from 'lucide-react'
+import { useTranslation } from 'react-i18next'
+import useLocale from '../i18n/useLocale'
 import { formatRequestDate, formatRequestTime } from '../utils/lisbonTime'
 import Avatar from './Avatar'
 
@@ -20,6 +22,8 @@ function When({ icon: Icon, children }) {
 }
 
 function RequestCard({ request, onAnswer }) {
+  const { t } = useTranslation()
+  const locale = useLocale()
   const { patient, service, starts_at: startsAt } = request
 
   return (
@@ -33,8 +37,8 @@ function RequestCard({ request, onAnswer }) {
         <div className="flex min-w-0 flex-col gap-1">
           <h3 className="truncate text-xl">{patient.name}</h3>
           <p className="mb-4 text-[11px]">{service.name}</p>
-          <When icon={Calendar}>{formatRequestDate(startsAt)}</When>
-          <When icon={Clock}>{formatRequestTime(startsAt)}</When>
+          <When icon={Calendar}>{formatRequestDate(startsAt, locale)}</When>
+          <When icon={Clock}>{formatRequestTime(startsAt, locale)}</When>
         </div>
       </div>
       <div className="border-t border-border">
@@ -43,7 +47,7 @@ function RequestCard({ request, onAnswer }) {
           onClick={() => onAnswer(request)}
           className="h-10 w-full rounded-b-card text-[13px] font-semibold text-brand-text hover:bg-brand-tint"
         >
-          Answer request
+          {t('requests.answer')}
         </button>
       </div>
     </article>

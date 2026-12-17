@@ -1,0 +1,106 @@
+{
+  "common": {
+    "comingSoon": "Coming soon",
+    "tryAgain": "Try again",
+    "close": "Close",
+    "failed": "Something went wrong. Please try again."
+  },
+  "header": {
+    "home": "Nutri, home",
+    "professional": "Are you a nutrition professional?",
+    "software": "Get to know our software"
+  },
+  "search": {
+    "nameLabel": "Name or service",
+    "namePlaceholder": "Name, service…",
+    "locationLabel": "Location",
+    "locationPlaceholder": "Location",
+    "useMyLocation": "Use my location",
+    "currentLocation": "Current location",
+    "locationBlocked": "Location access is blocked. Allow it in your browser settings to use your location.",
+    "locationUnavailable": "We couldn’t get your location. Try again or type a city.",
+    "submit": "Search",
+    "notFound": "We couldn’t find “{{query}}”. Showing results near {{place}}.",
+    "loading": "Loading nutritionists",
+    "loadError": "Something went wrong loading nutritionists.",
+    "empty": "No nutritionists found",
+    "emptyHint": "Try another name or service."
+  },
+  "card": {
+    "location": "Location",
+    "service": "Service",
+    "price": "Price",
+    "schedule": "Schedule appointment",
+    "personalPage": "Personal page"
+  },
+  "pagination": {
+    "label": "Pagination",
+    "previous": "Previous page",
+    "next": "Next page"
+  },
+  "form": {
+    "name": "Name",
+    "email": "Email",
+    "dateAndTime": "Date and time",
+    "serviceGone": "This service is no longer available."
+  },
+  "appointment": {
+    "title": "Request an appointment with <name>{{name}}</name>",
+    "date": "Date",
+    "time": "Time",
+    "pickDateFirst": "Pick a date first",
+    "selectTime": "Select a time",
+    "noTimesLeft": "No times left today",
+    "sending": "Sending…",
+    "submit": "Request appointment",
+    "sentTitle": "Request sent to <name>{{name}}</name>",
+    "willEmail": "We'll email you at {{email}} when it's answered.",
+    "replacesOwn": "This replaces your previous pending request ({{when}}).",
+    "replacesOther": "This replaces your pending request with {{name}} ({{when}}).",
+    "done": "Done"
+  },
+  "picker": {
+    "title": "Choose a nutritionist",
+    "intro": "There's no sign-in in this demo: pick who to act as.",
+    "loading": "Loading nutritionists",
+    "loadError": "Something went wrong loading nutritionists.",
+    "empty": "No nutritionists yet",
+    "noPending": "No pending",
+    "pending_one": "{{count}} pending",
+    "pending_other": "{{count}} pending"
+  },
+  "requests": {
+    "viewingAs": "Viewing as <name>{{name}}</name>",
+    "switch": "Switch nutritionist",
+    "title": "Pending Requests",
+    "subtitle": "Accept or reject new pending requests",
+    "history": "Request history",
+    "loading": "Loading requests",
+    "loadError": "Something went wrong loading requests.",
+    "empty": "No pending requests",
+    "answer": "Answer request",
+    "logIn": {
+      "title": "Log in to manage requests",
+      "body": "There is no real login here: pick a nutritionist to act as.",
+      "action": "Impersonate a nutritionist"
+    }
+  },
+  "answer": {
+    "title": "Answer request from <name>{{name}}</name>",
+    "warning_one": "Accepting will reject {{count}} overlapping request.",
+    "warning_other": "Accepting will reject {{count}} overlapping requests.",
+    "gone": "This request no longer exists.",
+    "reject": "Reject",
+    "rejecting": "Rejecting…",
+    "accept": "Accept",
+    "accepting": "Accepting…",
+    "rejected": "Request rejected",
+    "accepted": "Request accepted",
+    "acceptedAndRejected_one": "Request accepted · {{count}} overlapping request rejected",
+    "acceptedAndRejected_other": "Request accepted · {{count}} overlapping requests rejected"
+  },
+  "notFound": {
+    "title": "Page not found",
+    "back": "Back to search"
+  }
+}

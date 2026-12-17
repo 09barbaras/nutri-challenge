@@ -1,3 +1,4 @@
+import { useTranslation } from 'react-i18next'
 import Button from './Button'
 
 // A centred white panel for a page's empty or error state.
@@ -9,13 +10,16 @@ export function Message({ children }) {
   )
 }
 
-// A failed load: says what didn't load and offers a retry.
-export function LoadError({ what, onRetry }) {
+// A failed load: says what didn't load (`message`, a whole sentence, so
+// each language can word it) and offers a retry.
+export function LoadError({ message, onRetry }) {
+  const { t } = useTranslation()
+
   return (
     <Message>
-      <p>Something went wrong loading {what}.</p>
+      <p>{message}</p>
       <Button size="sm" onClick={onRetry} className="px-6">
-        Try again
+        {t('common.tryAgain')}
       </Button>
     </Message>
   )
