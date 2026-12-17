@@ -54,12 +54,11 @@ export const apiPost = (path, body) => apiRequest('POST', path, { body })
 
 // Returns the whole body ({ nutritionists, meta }); origin joins it later.
 // A blank q is left out, which lists everyone; so is page 1.
-// lat and lng (the crosshair) both or neither; they override location.
+// position ({ lat, lng }, the crosshair) overrides location.
 export function getNutritionists({
   q = '',
   location = '',
-  lat = '',
-  lng = '',
+  position = null,
   page = 1,
 } = {}) {
   const params = new URLSearchParams()
@@ -67,9 +66,9 @@ export function getNutritionists({
   if (term) params.set('q', term)
   const place = location.trim()
   if (place) params.set('location', place)
-  if (lat !== '' && lng !== '') {
-    params.set('lat', lat)
-    params.set('lng', lng)
+  if (position) {
+    params.set('lat', position.lat)
+    params.set('lng', position.lng)
   }
   return apiGet(`/api/v1/nutritionists${queryString(withPage(params, page))}`)
 }

@@ -6,7 +6,8 @@ import { LoadError, Message } from '../components/Message'
 import Pagination from '../components/Pagination'
 import OriginBanner from '../components/OriginBanner'
 import SearchBar from '../components/SearchBar'
-import { pageFrom, queryString, withPage } from '../utils/pageParam'
+import { queryString, withPage } from '../utils/pageParam'
+import { searchFrom, toSearchParams } from '../utils/searchParams'
 
 // Same box as NutritionistCard, with grey blocks where its content goes.
 function SkeletonCard() {
@@ -30,12 +31,12 @@ function SkeletonCard() {
   )
 }
 
-function Results({ q, location, lat, lng, page, hrefFor }) {
+function Results({ search, hrefFor }) {
   // keepPreviousData: during a new search the old results stay (dimmed)
   // instead of falling back to the skeletons.
   const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
-    queryKey: ['nutritionists', { q, location, lat, lng, page }],
-    queryFn: () => getNutritionists({ q, location, lat, lng, page }),
+    queryKey: ['nutritionists', search],
+    queryFn: () => getNutritionists(search),
     placeholderData: keepPreviousData,
   })
 
@@ -76,7 +77,7 @@ function Results({ q, location, lat, lng, page, hrefFor }) {
       {data.nutritionists.length === 0 ? (
         <Message>
           <p>No nutritionists found</p>
-          {q && (
+          {search.q && (
             <p className="text-sm text-ink-muted">
               Try another name or service.
             </p>
@@ -114,20 +115,11 @@ function Results({ q, location, lat, lng, page, hrefFor }) {
 // keep them.
 function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
-  const q = searchParams.get('q') ?? ''
-  const location = searchParams.get('location') ?? ''
-  const lat = searchParams.get('lat') ?? ''
-  const lng = searchParams.get('lng') ?? ''
-  const page = pageFrom(searchParams)
+  const current = searchFrom(searchParams)
 
-  // A new search starts again at page 1 (no ?page=); blanks stay out
-  // of the URL.
-  function search({ q: term, location: place, lat: y, lng: x }) {
-    setSearchParams({
-      ...(term && { q: term }),
-      ...(place && { location: place }),
-      ...(y != null && x != null && { lat: y, lng: x }),
-    })
+  // A new search starts again at page 1; blanks stay out of the URL.
+  function search(next) {
+    setSearchParams(toSearchParams(next))
   }
 
   // The current search at another page; page 1 leaves ?page= out.
@@ -145,23 +137,16 @@ function SearchPage() {
           {/* key: a new search in the URL (e.g. the back button) resets
               the inputs to it */}
           <SearchBar
-            key={`${q}\n${location}\n${lat},${lng}`}
-            term={q}
-            location={location}
-            position={lat && lng ? { lat, lng } : null}
+            key={JSON.stringify(toSearchParams(current))}
+            term={current.q}
+            location={current.location}
+            position={current.position}
             onSearch={search}
           />
         </div>
       </div>
       <div className="mx-auto max-w-page px-4 py-6">
-        <Results
-          q={q}
-          location={location}
-          lat={lat}
-          lng={lng}
-          page={page}
-          hrefFor={hrefFor}
-        />
+        <Results search={current} hrefFor={hrefFor} />
       </div>
     </>
   )

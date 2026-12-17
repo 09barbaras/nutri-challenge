@@ -118,8 +118,7 @@ describe('SearchBar', () => {
       )
       expect(onSearch).toHaveBeenCalledWith({
         q: 'follow',
-        lat: 41.1579,
-        lng: -8.6292,
+        position: { lat: 41.1579, lng: -8.6292 },
       })
     })
 
@@ -134,7 +133,7 @@ describe('SearchBar', () => {
     it('shows Current location when searching from a position', () => {
       render(
         <SearchBar
-          position={{ lat: '41.1579', lng: '-8.6292' }}
+          position={{ lat: 41.1579, lng: -8.6292 }}
           onSearch={() => {}}
         />,
       )
@@ -147,7 +146,7 @@ describe('SearchBar', () => {
       render(
         <SearchBar
           term="ana"
-          position={{ lat: '41.1579', lng: '-8.6292' }}
+          position={{ lat: 41.1579, lng: -8.6292 }}
           onSearch={onSearch}
         />,
       )
@@ -156,8 +155,7 @@ describe('SearchBar', () => {
 
       expect(onSearch).toHaveBeenCalledWith({
         q: 'ana',
-        lat: '41.1579',
-        lng: '-8.6292',
+        position: { lat: 41.1579, lng: -8.6292 },
       })
     })
 
@@ -165,7 +163,7 @@ describe('SearchBar', () => {
       const onSearch = vi.fn()
       render(
         <SearchBar
-          position={{ lat: '41.1579', lng: '-8.6292' }}
+          position={{ lat: 41.1579, lng: -8.6292 }}
           onSearch={onSearch}
         />,
       )
@@ -174,6 +172,22 @@ describe('SearchBar', () => {
       fireEvent.submit(locationInput())
 
       expect(onSearch).toHaveBeenCalledWith({ q: '', location: 'Porto' })
+    })
+
+    it('shows Current location again when the crosshair finds the same position', () => {
+      stubGeolocation({ latitude: 41.1579, longitude: -8.6292 })
+      render(
+        <SearchBar
+          position={{ lat: 41.1579, lng: -8.6292 }}
+          onSearch={() => {}}
+        />,
+      )
+      fireEvent.change(locationInput(), { target: { value: 'Porto' } })
+
+      // Same URL as before, so the page doesn't reset the bar.
+      fireEvent.click(crosshair())
+
+      expect(locationInput()).toHaveValue('Current location')
     })
 
     it('says so when location access is blocked, without searching', () => {

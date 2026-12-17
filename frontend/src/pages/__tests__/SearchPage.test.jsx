@@ -234,7 +234,7 @@ describe('SearchPage', () => {
 
     renderWithQuery(<SearchPage />, { route: '/?location=Atlantis' })
 
-    expect(await screen.findByRole('status')).toHaveTextContent(notFound)
+    expect(await screen.findByText(notFound)).toBeInTheDocument()
     expect(screen.getAllByRole('listitem')).toHaveLength(2)
   })
 
@@ -251,14 +251,14 @@ describe('SearchPage', () => {
     renderWithQuery(<SearchPage />, { route: '/?q=xyz&location=Atlantis' })
 
     await screen.findByText('No nutritionists found')
-    expect(screen.getByRole('status')).toHaveTextContent(notFound)
+    expect(screen.getByText(notFound)).toBeInTheDocument()
   })
 
   it('shows no banner when the location was found or left blank', async () => {
     renderWithQuery(<SearchPage />)
 
     await screen.findByRole('heading', { name: 'Ana Rodrigues' })
-    expect(screen.queryByRole('status')).not.toBeInTheDocument()
+    expect(screen.queryByText(/couldn’t find/)).not.toBeInTheDocument()
   })
 
   it('searches from ?lat=&lng= and shows Current location', async () => {
@@ -271,6 +271,16 @@ describe('SearchPage', () => {
     expect(screen.getByRole('searchbox', { name: 'Location' })).toHaveValue(
       'Current location',
     )
+  })
+
+  it('ignores invalid coordinates in the URL, like the API', async () => {
+    const lats = recordParam('lat')
+
+    renderWithQuery(<SearchPage />, { route: '/?lat=abc&lng=-8.6292' })
+
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+    expect(lats).not.toContain('abc')
+    expect(screen.getByRole('searchbox', { name: 'Location' })).toHaveValue('')
   })
 
   it('puts the position from the crosshair in the URL', async () => {

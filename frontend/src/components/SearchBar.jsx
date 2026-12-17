@@ -25,7 +25,7 @@ function round(degrees) {
 function SearchBar({ term = '', location = '', position = null, onSearch }) {
   const [value, setValue] = useState(term)
   const [place, setPlace] = useState(location)
-  const [coords, setCoords] = useState(position)
+  const [here, setHere] = useState(position)
   const [locating, setLocating] = useState(false)
   const [message, setMessage] = useState('')
 
@@ -36,7 +36,7 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
 
   function handleSubmit(event) {
     event.preventDefault()
-    search(coords ? coords : { location: place.trim() })
+    search(here ? { position: here } : { location: place.trim() })
   }
 
   function locate() {
@@ -47,8 +47,12 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
     setLocating(true)
     navigator.geolocation.getCurrentPosition(
       ({ coords: { latitude, longitude } }) => {
+        const found = { lat: round(latitude), lng: round(longitude) }
         setLocating(false)
-        search({ lat: round(latitude), lng: round(longitude) })
+        // Shown here too: the same position as before doesn't change the
+        // URL, so the page wouldn't reset the bar.
+        setHere(found)
+        search({ position: found })
       },
       // 1 is PERMISSION_DENIED; the others are unavailable or a timeout.
       ({ code }) => {
@@ -79,10 +83,10 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
               type="search"
               aria-label="Location"
               placeholder="Location"
-              value={coords ? CURRENT_LOCATION : place}
+              value={here ? CURRENT_LOCATION : place}
               onChange={(event) => {
                 // Typing replaces the position with a place.
-                setCoords(null)
+                setHere(null)
                 setPlace(event.target.value)
               }}
               className={`${inputClass} pr-12`}
@@ -98,12 +102,11 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
               <LocateFixed aria-hidden="true" className="size-4" />
             </button>
           </div>
-          {/* <output>: a status region, announced by screen readers. */}
-          {message && (
-            <output className="mt-1 block text-xs text-surface">
-              {message}
-            </output>
-          )}
+          {/* <output>: a status region. Always there, so screen readers
+              announce each new message. */}
+          <output className="mt-1 block text-xs text-surface empty:mt-0">
+            {message}
+          </output>
         </div>
         <Button type="submit" className="px-6 shadow-control md:w-34">
           Search

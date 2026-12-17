@@ -76,7 +76,7 @@ describe('getNutritionists', () => {
       }),
     )
 
-    await getNutritionists({ lat: '41.1579', lng: '-8.6292' })
+    await getNutritionists({ position: { lat: 41.1579, lng: -8.6292 } })
 
     expect(search).toBe('?lat=41.1579&lng=-8.6292')
   })
