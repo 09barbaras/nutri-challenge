@@ -98,6 +98,8 @@ The seed dates are relative to the day you seed. In the API docs, the nutritioni
 
 ## Testing
 
+See the full testing strategy in [`docs/PLAN.md` §5](docs/PLAN.md#5-testing-strategy).
+
 | Layer | Tool | What |
 | --- | --- | --- |
 | Models | RSpec | Validations, scopes, and the database constraints hit directly |
