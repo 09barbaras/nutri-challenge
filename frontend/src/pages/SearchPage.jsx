@@ -29,12 +29,12 @@ function SkeletonCard() {
   )
 }
 
-function Results({ q, page, hrefFor }) {
+function Results({ q, location, page, hrefFor }) {
   // keepPreviousData: during a new search the old results stay (dimmed)
   // instead of falling back to the skeletons.
   const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
-    queryKey: ['nutritionists', { q, page }],
-    queryFn: () => getNutritionists({ q, page }),
+    queryKey: ['nutritionists', { q, location, page }],
+    queryFn: () => getNutritionists({ q, location, page }),
     placeholderData: keepPreviousData,
   })
 
@@ -102,17 +102,23 @@ function Results({ q, page, hrefFor }) {
   )
 }
 
-// The green band holds the search controls (name in F1.6, location in
-// F5.1, crosshair in F5.2). The term lives in ?q= and the page in
-// ?page=, so reload and the back button keep both.
+// The green band holds the search controls (name, location; the
+// crosshair in F5.3). The term lives in ?q=, the location in
+// ?location= and the page in ?page=, so reload and the back button
+// keep them.
 function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const q = searchParams.get('q') ?? ''
+  const location = searchParams.get('location') ?? ''
   const page = pageFrom(searchParams)
 
-  // A new search starts again at page 1 (no ?page=).
-  function search(term) {
-    setSearchParams(term ? { q: term } : {})
+  // A new search starts again at page 1 (no ?page=); blanks stay out
+  // of the URL.
+  function search({ q: term, location: place }) {
+    setSearchParams({
+      ...(term && { q: term }),
+      ...(place && { location: place }),
+    })
   }
 
   // The current search at another page; page 1 leaves ?page= out.
@@ -127,12 +133,18 @@ function SearchPage() {
         className="flex min-h-30.5 items-center bg-brand-600 py-6"
       >
         <div className="mx-auto w-full max-w-page px-4">
-          {/* key: a new ?q= (e.g. the back button) resets the input to it */}
-          <SearchBar key={q} term={q} onSearch={search} />
+          {/* key: a new search in the URL (e.g. the back button) resets
+              the inputs to it */}
+          <SearchBar
+            key={`${q}\n${location}`}
+            term={q}
+            location={location}
+            onSearch={search}
+          />
         </div>
       </div>
       <div className="mx-auto max-w-page px-4 py-6">
-        <Results q={q} page={page} hrefFor={hrefFor} />
+        <Results q={q} location={location} page={page} hrefFor={hrefFor} />
       </div>
     </>
   )

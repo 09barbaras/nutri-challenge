@@ -52,6 +52,34 @@ describe('getNutritionists', () => {
     expect(search).toBe('')
   })
 
+  it('sends a trimmed location as ?location=', async () => {
+    let location
+    server.use(
+      http.get(`${API_URL}/api/v1/nutritionists`, ({ request }) => {
+        location = new URL(request.url).searchParams.get('location')
+        return HttpResponse.json({ nutritionists: [] })
+      }),
+    )
+
+    await getNutritionists({ location: ' Lisboa  ' })
+
+    expect(location).toBe('Lisboa')
+  })
+
+  it('leaves ?location= out when the location is blank', async () => {
+    let search
+    server.use(
+      http.get(`${API_URL}/api/v1/nutritionists`, ({ request }) => {
+        search = new URL(request.url).search
+        return HttpResponse.json({ nutritionists: [] })
+      }),
+    )
+
+    await getNutritionists({ location: '  ' })
+
+    expect(search).toBe('')
+  })
+
   it('sends ?page= from page 2 on, next to ?q=', async () => {
     let search
     server.use(

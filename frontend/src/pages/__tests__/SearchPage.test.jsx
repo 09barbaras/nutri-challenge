@@ -14,6 +14,18 @@ function Search() {
   return <output data-testid="url-search">{useLocation().search}</output>
 }
 
+// Records the location each API request sent (null when absent).
+function recordLocations() {
+  const locations = []
+  server.use(
+    http.get(url, ({ request }) => {
+      locations.push(new URL(request.url).searchParams.get('location'))
+      return HttpResponse.json({ nutritionists, meta: onePage(2) })
+    }),
+  )
+  return locations
+}
+
 // Records the q each API request sent (null when absent).
 function recordQueries() {
   const queries = []
@@ -46,10 +58,15 @@ function recordPages() {
 
 const noOne = { nutritionists: [], meta: onePage(0) }
 
-function searchFor(term) {
+function searchFor(term, location) {
   fireEvent.change(screen.getByRole('searchbox', { name: 'Name or service' }), {
     target: { value: term },
   })
+  if (location !== undefined) {
+    fireEvent.change(screen.getByRole('searchbox', { name: 'Location' }), {
+      target: { value: location },
+    })
+  }
   fireEvent.click(screen.getByRole('button', { name: 'Search' }))
 }
 
@@ -157,6 +174,52 @@ describe('SearchPage', () => {
     expect(screen.getByTestId('url-search')).toBeEmptyDOMElement()
   })
 
+  it('searches the ?location= from the URL and shows it in the input', async () => {
+    const locations = recordLocations()
+
+    renderWithQuery(<SearchPage />, { route: '/?location=Lisboa' })
+
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+    // toContain: the previous test's last request can land here too.
+    expect(locations).toContain('Lisboa')
+    expect(screen.getByRole('searchbox', { name: 'Location' })).toHaveValue(
+      'Lisboa',
+    )
+  })
+
+  it('puts a submitted location in ?location=, next to ?q=', async () => {
+    const locations = recordLocations()
+    renderWithQuery(
+      <>
+        <SearchPage />
+        <Search />
+      </>,
+    )
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+
+    searchFor('follow', 'Porto')
+
+    expect(screen.getByTestId('url-search')).toHaveTextContent(
+      '?q=follow&location=Porto',
+    )
+    await vi.waitFor(() => expect(locations).toEqual([null, 'Porto']))
+  })
+
+  it('clears ?location= when a blank location is submitted', async () => {
+    renderWithQuery(
+      <>
+        <SearchPage />
+        <Search />
+      </>,
+      { route: '/?q=follow&location=Porto' },
+    )
+    await screen.findByRole('heading', { name: 'Ana Rodrigues' })
+
+    searchFor('follow', '  ')
+
+    expect(screen.getByTestId('url-search')).toHaveTextContent('?q=follow')
+  })
+
   it('shows the page links under the results', async () => {
     recordPages()
 
@@ -221,6 +284,17 @@ describe('SearchPage', () => {
 
     expect(screen.getByTestId('url-search')).toHaveTextContent('?q=follow')
     await vi.waitFor(() => expect(pages).toEqual(['2', null]))
+  })
+
+  it('keeps ?location= in the page links', async () => {
+    recordPages()
+    renderWithQuery(<SearchPage />, { route: '/?location=Porto' })
+    const nav = await screen.findByRole('navigation', { name: 'Pagination' })
+
+    expect(within(nav).getByRole('link', { name: '2' })).toHaveAttribute(
+      'href',
+      '/?location=Porto&page=2',
+    )
   })
 
   it('drops ?page= on a new search', async () => {
