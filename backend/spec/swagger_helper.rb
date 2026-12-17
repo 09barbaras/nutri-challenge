@@ -53,6 +53,16 @@ RSpec.configure do |config|
             },
             required: %w[page pages count series]
           },
+          # Where a search measures distances from (OriginSerializer).
+          origin: {
+            type: :object,
+            properties: {
+              query: { type: :string, nullable: true, description: "The location as typed, trimmed; null when blank." },
+              name: { type: :string, description: "The place used: the one found, or Braga." },
+              fallback: { type: :boolean, description: "True only when a typed location wasn't found (Braga used)." }
+            },
+            required: %w[query name fallback]
+          },
           # A request on the nutritionist's requests page (NutritionistRequestSerializer).
           nutritionist_request: {
             type: :object,

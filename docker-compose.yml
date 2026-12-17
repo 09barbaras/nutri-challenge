@@ -34,6 +34,8 @@ services:
       DB_PASSWORD: ${DB_PASSWORD:-postgres}
       FRONTEND_ORIGIN: ${FRONTEND_ORIGIN:-http://localhost:5173}
       REDIS_URL: redis://redis:6379/0 # the redis service
+      REDIS_CACHE_URL: redis://redis:6379/1 # Rails.cache, apart from Sidekiq
+      NOMINATIM_USER_AGENT: ${NOMINATIM_USER_AGENT:-nutri-challenge (https://github.com/09barbaras/nutri-challenge)}
     volumes: &mail-volume
       # sidekiq saves the emails, api shows them at /letter_opener.
       - mail:/app/tmp/letter_opener
