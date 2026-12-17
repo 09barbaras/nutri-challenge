@@ -153,8 +153,11 @@ from a fresh clone.
 | # | Task | Files |
 | --- | --- | --- |
 | 10.1 | `PLAN.md` and every feature doc reviewed against what was built: statuses, milestones, §5 testing (Playwright), §8 verification, "guest" → "patient" where it describes this project (incl. F3's `seed-guest` line); F4 marked done | `docs/PLAN.md`, `docs/features/*`, `README.md` (Status) |
+| 10.2 | (Added in review) Each merged sub-step links to its PR in `PLAN.md` §4 and its feature doc; the README's Testing section links to PLAN §5 | `docs/PLAN.md`, `docs/features/*`, `README.md` |
+| 10.3 | (Added in review) SimpleCov: rspec writes `backend/coverage/` and fails below 90% (PLAN §5) | `backend/Gemfile`, `backend/spec/spec_helper.rb`, `backend/.gitignore`, `README.md` |
 
-**Check it yourself:** every ✅ in the plan matches a merged PR.
+**Check it yourself:** every ✅ in the plan matches a merged PR; `bundle exec rspec`
+in `backend/` → coverage report at `coverage/index.html`, above 90%.
 
 ---
 
