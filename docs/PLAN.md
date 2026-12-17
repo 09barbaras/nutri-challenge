@@ -252,7 +252,7 @@ Was F1.9 and F1.10. **Task list: [`docs/features/F5-location.md`](features/F5-lo
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F6.1 API language** | `rails-i18n`; `Accept-Language` → `I18n.locale`; API messages and *Current location* in EN/PT; `i18n-tasks` in CI. UI unchanged |
+| **F6.1 API language** ✅ | `rails-i18n`; `Accept-Language` → `I18n.locale`; API messages and *Current location* in EN/PT; `i18n-tasks` in CI. UI unchanged |
 | **F6.2 PT emails** | `appointment_requests.locale` (CHECK, default `en`), set at create; emails sent in the request's locale; "Dr." dropped |
 | **F6.3 String extraction** | `react-i18next`; every UI string in `en.json`; formatters take a locale. UI unchanged |
 | **F6.4 Portuguese** | `pt.json`, detection, footer dropdown, `Accept-Language` from the client, `pt-PT` formats, a key-equality test, one E2E flow |

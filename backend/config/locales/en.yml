@@ -1,31 +1,19 @@
-# Files in the config/locales directory are used for internationalization and
-# are automatically loaded by Rails. If you want to use locales other than
-# English, add the necessary files in this directory.
-#
-# To use the locales, use `I18n.t`:
-#
-#     I18n.t "hello"
-#
-# In views, this is aliased to just `t`:
-#
-#     <%= t("hello") %>
-#
-# To use a different locale, set it with `I18n.locale`:
-#
-#     I18n.locale = :es
-#
-# This would use the information in config/locales/es.yml.
-#
-# To learn more about the API, please read the Rails Internationalization guide
-# at https://guides.rubyonrails.org/i18n.html.
-#
-# Be aware that YAML interprets the following case-insensitive strings as
-# booleans: `true`, `false`, `on`, `off`, `yes`, `no`. Therefore, these strings
-# must be quoted to be interpreted as strings. For example:
-#
-#     en:
-#       "yes": yup
-#       enabled: "ON"
-
 en:
-  hello: "Hello world"
+  appointment_requests:
+    errors:
+      already_answered: "This request was already answered."
+      expired: "This request has expired."
+      just_taken: "This time was just taken."
+      no_longer_available: "This time is no longer available. Please pick another."
+      not_found: "Not found"
+      sent_at_the_same_time: "Another request for this email was sent at the same time. Please try again."
+      service_missing: "does not exist"
+    slot_rules:
+      after_closing: "must end by 19:00"
+      before_opening: "must start at 09:00 or later"
+      in_the_past: "must be in the future"
+      off_grid: "must start on the hour or half hour"
+      on_weekend: "must be on a weekday"
+      too_far_ahead: "must be within %{months} months"
+  geo:
+    current_location: "Current location"

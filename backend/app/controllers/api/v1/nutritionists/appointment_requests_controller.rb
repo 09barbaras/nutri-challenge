@@ -10,12 +10,17 @@ module Api
 
         PER_PAGE = 3
 
-        # Why an answer failed, as the API reports it (checked in this order).
+        # Why an answer failed: its status and message key under
+        # appointment_requests.errors (checked in this order).
+        # i18n-tasks-use t("appointment_requests.errors.not_found")
+        # i18n-tasks-use t("appointment_requests.errors.already_answered")
+        # i18n-tasks-use t("appointment_requests.errors.expired")
+        # i18n-tasks-use t("appointment_requests.errors.just_taken")
         ANSWER_ERRORS = {
-          not_found: [ :not_found, "Not found" ],
-          conflict: [ :conflict, "This request was already answered." ],
-          expired: [ :unprocessable_content, "This request has expired." ],
-          taken: [ :conflict, "This time was just taken." ]
+          not_found: [ :not_found, :not_found ],
+          conflict: [ :conflict, :already_answered ],
+          expired: [ :unprocessable_content, :expired ],
+          taken: [ :conflict, :just_taken ]
         }.freeze
 
         def index
@@ -50,8 +55,8 @@ module Api
         private
 
         def render_answer_error(error)
-          status, message = ANSWER_ERRORS.fetch(error)
-          render json: { error: message }, status:
+          status, key = ANSWER_ERRORS.fetch(error)
+          render json: { error: I18n.t(key, scope: "appointment_requests.errors") }, status:
         end
       end
     end

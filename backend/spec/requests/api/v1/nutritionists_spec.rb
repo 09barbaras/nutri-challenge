@@ -22,6 +22,7 @@ RSpec.describe "Nutritionists", type: :request do
                 description: "The patient's longitude (with lat)."
       parameter name: :page, in: :query, type: :integer, required: false,
                 description: "Page number, from 1. Missing or invalid means 1; past the last page returns an empty list."
+      parameter "$ref" => "#/components/parameters/accept_language"
 
       response "200", "Nutritionists listed" do
         schema type: :object,

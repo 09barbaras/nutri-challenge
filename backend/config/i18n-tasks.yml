@@ -1,0 +1,17 @@
+# i18n-tasks: CI fails on a key missing from en or pt, or one nothing uses.
+# Keys built at runtime are listed with "# i18n-tasks-use" comments where
+# they are built.
+base_locale: en
+locales: [en, pt]
+
+data:
+  read:
+    - config/locales/%{locale}.yml
+
+search:
+  paths:
+    - app/
+
+# Rails' own messages (blank, invalid…) come from Rails and rails-i18n.
+ignore_missing:
+  - "errors.messages.*"

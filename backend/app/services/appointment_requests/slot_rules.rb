@@ -8,7 +8,8 @@ module AppointmentRequests
     CLOSES_AT_HOUR = 19
     MAX_MONTHS_AHEAD = 6
 
-    # Returns the first broken rule as a message for starts_at, or nil.
+    # Returns the first broken rule as a message for starts_at, or nil, in
+    # the current locale.
     def self.error_for(starts_at, duration_minutes:, now: Time.current)
       new(starts_at.in_time_zone, duration_minutes, now.in_time_zone).error
     end
@@ -21,21 +22,31 @@ module AppointmentRequests
 
     def error
       if @starts_at <= @now
-        "must be in the future"
+        message(:in_the_past)
       elsif @starts_at.on_weekend?
-        "must be on a weekday"
+        message(:on_weekend)
       elsif !on_grid?
-        "must start on the hour or half hour"
+        message(:off_grid)
       elsif @starts_at < day_at(OPENS_AT_HOUR)
-        "must start at 09:00 or later"
+        message(:before_opening)
       elsif @ends_at > day_at(CLOSES_AT_HOUR)
-        "must end by 19:00"
+        message(:after_closing)
       elsif @starts_at.to_date > @now.to_date + MAX_MONTHS_AHEAD.months
-        "must be within #{MAX_MONTHS_AHEAD} months"
+        message(:too_far_ahead, months: MAX_MONTHS_AHEAD)
       end
     end
 
     private
+
+    # i18n-tasks-use t("appointment_requests.slot_rules.in_the_past")
+    # i18n-tasks-use t("appointment_requests.slot_rules.on_weekend")
+    # i18n-tasks-use t("appointment_requests.slot_rules.off_grid")
+    # i18n-tasks-use t("appointment_requests.slot_rules.before_opening")
+    # i18n-tasks-use t("appointment_requests.slot_rules.after_closing")
+    # i18n-tasks-use t("appointment_requests.slot_rules.too_far_ahead")
+    def message(key, **)
+      I18n.t(key, scope: "appointment_requests.slot_rules", **)
+    end
 
     def on_grid?
       (@starts_at.min % STEP_MINUTES).zero? && @starts_at.sec.zero? && @starts_at.usec.zero?

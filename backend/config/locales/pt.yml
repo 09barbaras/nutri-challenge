@@ -1,0 +1,19 @@
+pt:
+  appointment_requests:
+    errors:
+      already_answered: "Este pedido já foi respondido."
+      expired: "Este pedido expirou."
+      just_taken: "Este horário acabou de ser ocupado."
+      no_longer_available: "Este horário já não está disponível. Escolha outro."
+      not_found: "Não encontrado"
+      sent_at_the_same_time: "Foi enviado outro pedido com este email ao mesmo tempo. Tente novamente."
+      service_missing: "não existe"
+    slot_rules:
+      after_closing: "tem de terminar até às 19:00"
+      before_opening: "tem de começar às 09:00 ou depois"
+      in_the_past: "tem de ser no futuro"
+      off_grid: "tem de começar à hora certa ou à meia hora"
+      on_weekend: "tem de ser num dia útil"
+      too_far_ahead: "tem de ser nos próximos %{months} meses"
+  geo:
+    current_location: "Localização atual"

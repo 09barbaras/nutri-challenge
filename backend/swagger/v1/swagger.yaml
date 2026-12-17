@@ -17,7 +17,8 @@ paths:
         earlier pending request is cancelled (no email is sent) and returned as `replaced`.
         A time that overlaps an accepted request of the nutritionist is refused (back-to-back
         is fine).'
-      parameters: []
+      parameters:
+      - "$ref": "#/components/parameters/accept_language"
       responses:
         '201':
           description: Request created as pending
@@ -238,6 +239,8 @@ paths:
       - Appointment requests
       security:
       - nutritionist: []
+      parameters:
+      - "$ref": "#/components/parameters/accept_language"
       description: Another nutritionist's request is a 404, like a missing one.
       responses:
         '200':
@@ -288,6 +291,8 @@ paths:
       - Appointment requests
       security:
       - nutritionist: []
+      parameters:
+      - "$ref": "#/components/parameters/accept_language"
       description: The nutritionist's other pending requests that overlap it are rejected
         and their ids returned as auto_rejected_ids (back-to-back ones stay). Another
         nutritionist's request is a 404, like a missing one.
@@ -416,6 +421,7 @@ paths:
           page returns an empty list.
         schema:
           type: integer
+      - "$ref": "#/components/parameters/accept_language"
       responses:
         '200':
           description: No nutritionists yet
@@ -512,6 +518,17 @@ components:
       in: header
       name: X-Nutritionist-Id
       description: The nutritionist to act as (no real sign-in; pick one at /nutritionists).
+  parameters:
+    accept_language:
+      name: Accept-Language
+      in: header
+      required: false
+      schema:
+        type: string
+        example: pt
+      description: 'Language of the messages (errors, the current location''s name):
+        en or pt. A full browser header works too (pt-PT, en;q=0.8): the first language
+        listed that the API speaks wins; anything else means en.'
   schemas:
     pagination:
       type: object

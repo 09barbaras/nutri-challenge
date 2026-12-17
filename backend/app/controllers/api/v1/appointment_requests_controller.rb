@@ -8,7 +8,7 @@ module Api
       rescue_from ActiveRecord::RecordNotUnique do |error|
         raise error unless constraint_name(error) == PENDING_INDEX
 
-        render json: { error: "Another request for this email was sent at the same time. Please try again." },
+        render json: { error: I18n.t(:sent_at_the_same_time, scope: "appointment_requests.errors") },
                status: :conflict
       end
 
