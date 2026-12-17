@@ -1,6 +1,6 @@
 import { expect, test } from '@playwright/test'
 
-const LETTERS = 'http://localhost:3000/letter_opener/'
+const LETTER_OPENER_URL = 'http://localhost:3000/letter_opener/'
 
 // Flow 2: João Ferreira accepts one request of the seeded overlapping
 // group. The seeds put that group (10:00, 10:00, 10:30) first, then a
@@ -11,7 +11,7 @@ test('a nutritionist accepts one of an overlapping group', async ({ page }) => {
 
   const cards = page.getByRole('article')
   await expect(cards).toHaveCount(3)
-  const group = await cards.getByRole('heading').allTextContents()
+  const groupPatients = await cards.getByRole('heading').allTextContents()
   await expect(cards.nth(2)).toContainText('10:30 am')
 
   await cards.first().getByRole('button', { name: 'Answer request' }).click()
@@ -24,8 +24,9 @@ test('a nutritionist accepts one of an overlapping group', async ({ page }) => {
   await expect(
     page.getByText('Request accepted · 2 overlapping requests rejected'),
   ).toBeVisible()
-  // The group is gone; the back-to-back pair moved up and both stay.
-  for (const name of group) {
+  // Only overlaps are rejected: a request that ends as another starts
+  // stays, so the back-to-back pair moves up to the top.
+  for (const name of groupPatients) {
     await expect(cards.getByRole('heading', { name })).toHaveCount(0)
   }
   await expect(cards.nth(0)).toContainText('2:00 pm')
@@ -35,7 +36,7 @@ test('a nutritionist accepts one of an overlapping group', async ({ page }) => {
   await expect
     .poll(
       async () => {
-        await page.goto(LETTERS)
+        await page.goto(LETTER_OPENER_URL)
         const subjects = await page.locator('body').innerText()
         return [
           subjects.match(/is confirmed/g)?.length ?? 0,

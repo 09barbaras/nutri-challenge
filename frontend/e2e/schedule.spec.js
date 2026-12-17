@@ -21,9 +21,12 @@ test('a patient searches and requests an appointment', async ({ page }) => {
   const dialog = page.getByRole('dialog')
   await dialog.getByLabel('Name').fill('Ana Silva')
   await dialog.getByLabel('Email').fill('ana.e2e@example.com')
-  // Next month's first open day: clear of the seeded accepted requests,
-  // which are all in the next few weekdays.
-  await dialog.getByRole('button', { name: /next month/i }).click()
+  // The first open day two months ahead: clear of every seeded request
+  // (all within the next week), so this booking never joins the
+  // overlapping group flow 2 accepts, whichever flow runs first.
+  for (let month = 0; month < 2; month++) {
+    await dialog.getByRole('button', { name: /next month/i }).click()
+  }
   await dialog.locator('[role=grid] button:enabled').first().click()
   await dialog.getByLabel('Time').selectOption({ index: 1 })
   await dialog.getByRole('button', { name: 'Request appointment' }).click()
