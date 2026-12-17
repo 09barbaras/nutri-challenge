@@ -40,7 +40,7 @@ module AppointmentRequests
         # old pending request is touched, so it can't deadlock with Accept.
         @service.nutritionist.lock!("FOR SHARE")
         if taken?(starts_at, ends_at)
-          @errors[:starts_at] << I18n.t("appointment_requests.errors.no_longer_available")
+          @errors[:starts_at] << I18n.t(:no_longer_available, scope: "appointment_requests.errors")
           raise ActiveRecord::Rollback
         end
 
@@ -97,7 +97,7 @@ module AppointmentRequests
     end
 
     def check_service
-      @errors[:service_id] << I18n.t("appointment_requests.errors.service_missing") if @service.nil?
+      @errors[:service_id] << I18n.t(:service_missing, scope: "appointment_requests.errors") if @service.nil?
     end
 
     # "Email has already been taken" is skipped: another submit with this

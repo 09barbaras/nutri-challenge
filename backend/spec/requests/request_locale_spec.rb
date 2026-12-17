@@ -53,6 +53,12 @@ RSpec.describe "Request locale", type: :request do
       response.parsed_body["error"]
     end
 
+    it "says a request doesn't exist" do
+      patch "/api/v1/appointment_requests/0/reject", headers: pt.merge("X-Nutritionist-Id" => nutritionist.id.to_s)
+
+      expect(response.parsed_body["error"]).to eq("Não encontrado")
+    end
+
     it "says a request was already answered" do
       appointment_request.update!(status: :accepted, answered_at: 1.hour.ago)
 

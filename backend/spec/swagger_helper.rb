@@ -33,9 +33,10 @@ RSpec.configure do |config|
             name: "Accept-Language",
             in: :header,
             required: false,
-            schema: { type: :string, enum: %w[en pt] },
-            description: "Language of the messages (errors, the current location's name). " \
-                         "The first language listed that the API speaks; anything else means en."
+            schema: { type: :string, example: "pt" },
+            description: "Language of the messages (errors, the current location's name): en or pt. " \
+                         "A full browser header works too (pt-PT, en;q=0.8): the first language listed " \
+                         "that the API speaks wins; anything else means en."
           }
         },
         schemas: {
