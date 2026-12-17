@@ -83,7 +83,7 @@ As a patient:
 As a nutritionist:
 
 3. Click **Are you a nutrition professional?** (top right). There is no sign-in: pick anyone.
-4. Pick **João Ferreira** and answer one of the three 10:00 requests with **Accept**. The other two overlapping cards leave; the back-to-back pair at 14:00 and 15:00 stays.
+4. Pick **João Ferreira** and answer one of the three overlapping requests (10:00, 10:00, 10:30) with **Accept**. The other two overlapping cards leave; the back-to-back pair at 14:00 and 15:00 stays.
 5. Open http://localhost:3000/letter_opener: 1 "confirmed" and 2 "declined" emails.
 
 The seed dates are relative to the day you seed. In the API docs, the nutritionist endpoints act as the nutritionist in the `X-Nutritionist-Id` header (a sign-in stand-in): click **Authorize** and enter an id from `/api/v1/nutritionists/picker`.
@@ -118,6 +118,8 @@ End to end, with the stack up (`docker compose up --build`). It **reseeds the Do
 ```bash
 cd frontend && npx playwright install chromium && npm run e2e
 ```
+
+On Linux, install the browser with `npx playwright install --with-deps chromium` (as CI does).
 
 ## Product decisions
 
