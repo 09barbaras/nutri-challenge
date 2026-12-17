@@ -27,7 +27,7 @@ RSpec.describe Geo::ResolveOrigin do
   describe "blank input" do
     it "is Braga without a lookup or a banner", :aggregate_failures do
       [ nil, "", "   " ].each do |input|
-        expect_braga(described_class.call(input), query: nil, fallback: false)
+        expect_braga(described_class.call(location: input), query: nil, fallback: false)
       end
       expect(a_request(:get, nominatim)).not_to have_been_made
     end
@@ -37,7 +37,7 @@ RSpec.describe Geo::ResolveOrigin do
     before { stub_nominatim(lisboa) }
 
     it "is that place, with the trimmed query" do
-      origin = described_class.call("  Lisboa ")
+      origin = described_class.call(location: "  Lisboa ")
 
       expect(origin).to have_attributes(
         query: "Lisboa", name: "Lisboa", lat: 38.7077507, lng: -9.1365919, fallback: false
@@ -46,7 +46,7 @@ RSpec.describe Geo::ResolveOrigin do
     end
 
     it "asks Nominatim for settlements in Portugal, in Portuguese, with our User-Agent" do
-      described_class.call("Lisboa")
+      described_class.call(location: "Lisboa")
 
       expect(
         a_request(:get, nominatim)
@@ -59,7 +59,7 @@ RSpec.describe Geo::ResolveOrigin do
     it "uses the first part of display_name when there is no name" do
       stub_nominatim([ lisboa.first.except("name").merge("display_name" => "Rua Augusta, Lisboa, Portugal") ])
 
-      expect(described_class.call("Rua Augusta").name).to eq("Rua Augusta")
+      expect(described_class.call(location: "Rua Augusta").name).to eq("Rua Augusta")
     end
   end
 
@@ -67,7 +67,7 @@ RSpec.describe Geo::ResolveOrigin do
     before { stub_nominatim([]) }
 
     it "is Braga with the banner" do
-      expect_braga(described_class.call("Atlantis"), query: "Atlantis", fallback: true)
+      expect_braga(described_class.call(location: "Atlantis"), query: "Atlantis", fallback: true)
     end
   end
 
@@ -76,12 +76,17 @@ RSpec.describe Geo::ResolveOrigin do
       "a timeout" => ->(stub) { stub.to_timeout },
       "a 500" => ->(stub) { stub.to_return(status: 500, body: "<html>error</html>") },
       "a 429" => ->(stub) { stub.to_return(status: 429, body: "") },
-      "a connection error" => ->(stub) { stub.to_raise(SocketError) }
+      "a connection error" => ->(stub) { stub.to_raise(SocketError) },
+      "a TLS error" => ->(stub) { stub.to_raise(OpenSSL::SSL::SSLError) },
+      "a 502 with a JSON error body" => lambda { |stub|
+        stub.to_return(status: 502, body: { error: "Bad gateway" }.to_json,
+                       headers: { "Content-Type" => "application/json" })
+      }
     }.each do |failure, respond|
       it "is Braga with the banner on #{failure}, never raising" do
         respond.call(stub_request(:get, nominatim))
 
-        expect_braga(described_class.call("Lisboa"), query: "Lisboa", fallback: true)
+        expect_braga(described_class.call(location: "Lisboa"), query: "Lisboa", fallback: true)
       end
     end
   end
@@ -95,8 +100,8 @@ RSpec.describe Geo::ResolveOrigin do
     it "caches a found place, the same entry for any spacing or case" do
       stub_nominatim(lisboa)
 
-      described_class.call("Lisboa ")
-      origin = described_class.call("lisboa")
+      described_class.call(location: "Lisboa ")
+      origin = described_class.call(location: "lisboa")
 
       expect(a_request(:get, nominatim)).to have_been_made.once
       expect(origin).to have_attributes(query: "lisboa", name: "Lisboa", fallback: false)
@@ -105,7 +110,7 @@ RSpec.describe Geo::ResolveOrigin do
     it "caches a place not found" do
       stub_nominatim([])
 
-      2.times { described_class.call("Atlantis") }
+      2.times { described_class.call(location: "Atlantis") }
 
       expect(a_request(:get, nominatim)).to have_been_made.once
     end
@@ -114,17 +119,27 @@ RSpec.describe Geo::ResolveOrigin do
       stub_request(:get, nominatim).to_timeout.then
         .to_return(status: 200, body: lisboa.to_json, headers: { "Content-Type" => "application/json" })
 
-      expect(described_class.call("Lisboa").fallback).to be(true)
-      expect(described_class.call("Lisboa").fallback).to be(false)
+      expect(described_class.call(location: "Lisboa").fallback).to be(true)
+      expect(described_class.call(location: "Lisboa").fallback).to be(false)
       expect(a_request(:get, nominatim)).to have_been_made.twice
+    end
+
+    it "doesn't cache an answer without coordinates" do
+      stub_request(:get, nominatim)
+        .to_return(status: 502, body: { error: "Bad gateway" }.to_json,
+                   headers: { "Content-Type" => "application/json" }).then
+        .to_return(status: 200, body: lisboa.to_json, headers: { "Content-Type" => "application/json" })
+
+      expect(described_class.call(location: "Lisboa").fallback).to be(true)
+      expect(described_class.call(location: "Lisboa")).to have_attributes(name: "Lisboa", fallback: false)
     end
 
     it "keeps an entry for 30 days" do
       stub_nominatim(lisboa)
 
-      described_class.call("Lisboa")
-      travel(29.days) { described_class.call("Lisboa") }
-      travel(31.days) { described_class.call("Lisboa") }
+      described_class.call(location: "Lisboa")
+      travel(29.days) { described_class.call(location: "Lisboa") }
+      travel(31.days) { described_class.call(location: "Lisboa") }
 
       expect(a_request(:get, nominatim)).to have_been_made.twice
     end

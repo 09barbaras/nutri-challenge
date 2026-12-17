@@ -10,10 +10,11 @@ module Geo
   # the next search tries again.
   class ResolveOrigin
     CACHE_TTL = 30.days
-    ERRORS = [ Geocoder::Error, Timeout::Error, SocketError, SystemCallError ].freeze
+    # Nominatim answered, but not with a place (e.g. a JSON error body).
+    class NoCoordinates < StandardError; end
     NOMINATIM_PARAMS = { countrycodes: "pt", featureType: "settlement" }.freeze
 
-    def self.call(location)
+    def self.call(location:)
       new(location).call
     end
 
@@ -28,7 +29,9 @@ module Geo
       return Origin.braga(query: @query, fallback: true) unless place
 
       Origin.new(query: @query, **place, fallback: false)
-    rescue *ERRORS => e
+    # Anything at all (timeouts, HTTP and TLS errors, odd answers): the
+    # search must still work, so it falls back to Braga.
+    rescue StandardError => e
       Rails.logger.warn("Geo::ResolveOrigin: #{e.class} for #{@query.inspect}")
       Origin.braga(query: @query, fallback: true)
     end
@@ -39,7 +42,11 @@ module Geo
     def lookup
       Rails.cache.fetch(cache_key, expires_in: CACHE_TTL) do
         result = Geocoder.search(@query, params: NOMINATIM_PARAMS).first
-        result && { name: name_of(result), lat: result.latitude, lng: result.longitude }
+        next unless result
+        # Raising (not returning nil) keeps a bad answer out of the cache.
+        raise NoCoordinates if result.coordinates.compact.size != 2
+
+        { name: name_of(result), lat: result.latitude, lng: result.longitude }
       end
     end
 
@@ -49,7 +56,7 @@ module Geo
 
     # "Lisboa" rather than "Lisboa, Portugal".
     def name_of(result)
-      result.data["name"].presence || result.display_name.split(",").first.strip
+      result.data["name"].presence || result.display_name.to_s.split(",").first.to_s.strip
     end
   end
 end

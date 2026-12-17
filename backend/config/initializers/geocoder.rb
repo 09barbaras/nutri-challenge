@@ -5,7 +5,6 @@
 Geocoder.configure(
   lookup: :nominatim,
   timeout: 3,
-  units: :km,
   # Portuguese place names ("Lisboa", not "Lisbon"), as in the seeds.
   language: :pt,
   http_headers: {
