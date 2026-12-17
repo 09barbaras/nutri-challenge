@@ -35,6 +35,10 @@ module Backend
     #
     # Appointment slots are Lisbon wall-clock times (PLAN §1).
     config.time_zone = "Europe/Lisbon"
+
+    # The app speaks English and Portuguese; anything else falls back to English (F6).
+    config.i18n.available_locales = %i[en pt]
+    config.i18n.default_locale = :en
     # config.eager_load_paths << Rails.root.join("extras")
 
     # Only loads a smaller set of middleware suitable for API only apps.

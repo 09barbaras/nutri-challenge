@@ -37,6 +37,9 @@ gem "geocoder"
 # Redis client for the cache store (geocoding results) [https://github.com/redis/redis-rb]
 gem "redis"
 
+# Portuguese (and other) translations of Rails' own messages, dates and numbers [https://github.com/svenfuchs/rails-i18n]
+gem "rails-i18n", "~> 8.0"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"
