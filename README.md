@@ -140,7 +140,7 @@ Details and reasons are in [`docs/PLAN.md`](docs/PLAN.md) §2a–2b and the feat
 - **Only future pending requests are listed**, soonest first; a request whose time has passed can't be answered (422).
 - **Emails:** "confirmed" or "declined", with the service, date, time and place; the declined one links back to the search.
 - **No sign-in:** a picker lets you act as any nutritionist.
-- **Search** matches a name or a service, ignoring case and accents, and sorts by distance from a location: a Portuguese city, town or village typed in the Location field (`?location=`), or Braga when it's blank or not found. Each card shows the selected service's distance; a typed place that isn't found shows a banner and uses Braga.
+- **Search** matches a name or a service, ignoring case and accents, and sorts by distance from a location: a Portuguese city, town or village typed in the Location field (`?location=`), the patient's position from the crosshair (`?lat=&lng=`, rounded to about 11 m; the browser asks for permission on the first click), or Braga when it's blank or not found. Each card shows the selected service's distance; a typed place that isn't found shows a banner and uses Braga.
 
 ### The database enforces the rules
 
@@ -160,7 +160,7 @@ The services check these first, but Postgres has the last word, so a race or a b
 - **Emails are enqueued after the service's own commit.** If a caller ever wraps Accept or Reject in an outer transaction (none does today), the jobs would go out before that one commits.
 - **Geocoding uses the public Nominatim**, whose policy allows 1 request per second with an identifying User-Agent (set `NOMINATIM_USER_AGENT` to your own). Answers are cached in Redis for 30 days; if Nominatim is down or slow (3 s), the search falls back to Braga instead of failing.
 - **Only cities, towns and villages count as a location**, so streets, postcodes and business names fall back to Braga.
-- **No "use my location" crosshair yet** (F5.3).
+- **"Use my location" needs `localhost` or https and the browser's permission.** When it's blocked or fails, a short message under the field says so and nothing else changes.
 - **No typo tolerance** in search (F7, Elasticsearch), **English only** (F6), **no history** of answered requests, **no online services** (next steps).
 
 ## Status
@@ -170,6 +170,6 @@ The services check these first, but Postgres has the last word, so a race or a b
 - [x] F2 Request appointment
 - [x] F3 Answer request
 - [x] F4 Polish & E2E (ready to submit; every later merge keeps it so)
-- [ ] F5 Location input and crosshair (extra mile; F5.1–F5.2 done)
+- [x] F5 Location input and crosshair (extra mile)
 - [ ] F6 i18n EN/PT (extra mile)
 - [ ] F7 Elasticsearch adapter (extra mile)
