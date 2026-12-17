@@ -241,8 +241,8 @@ Was F1.9 and F1.10. **Task list: [`docs/features/F5-location.md`](features/F5-lo
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F5.1 Geocoding API** ✅ | `geocoder` + Nominatim, Redis cache, `Geo::ResolveOrigin`, GiST index; `?location=`, `meta.origin`, `distance_km` per service. UI unchanged |
-| **F5.2 Location input** *(was F1.9)* | Location field, "couldn't find" banner, distance line that follows the service dropdown |
+| **F5.1 Geocoding API** [#47](https://github.com/09barbaras/nutri-challenge/pull/47) | `geocoder` + Nominatim, Redis cache, `Geo::ResolveOrigin`, GiST index; `?location=`, `meta.origin`, `distance_km` per service. UI unchanged |
+| **F5.2 Location input** ✅ *(was F1.9)* | Location field, "couldn't find" banner, distance line that follows the service dropdown |
 | **F5.3 Crosshair** *(was F1.10)* | Browser geolocation on click → `?lat=&lng=`; blocked/unavailable messages |
 
 ### F6 — i18n EN/PT (extra mile)
