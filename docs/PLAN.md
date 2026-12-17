@@ -277,7 +277,7 @@ Not asked for in the brief and not planned in the time available; described here
 | E2E | Playwright (Chromium) in `frontend/e2e/` against the compose stack (F4.8; Capybara can't drive the separate Vite app) | Search → schedule; accept → overlap disappears → emails |
 | External | Geocoder `:test` lookup + `webmock` (with F5.1) | Deterministic |
 
-Write the tests first for the domain rules (F2, F3). CI runs RuboCop, Brakeman and RSpec (backend workflow), Oxlint, Prettier, Vitest and the build (frontend workflow), and Playwright against `docker compose up --build` (e2e workflow). Coverage isn't measured: SimpleCov was planned here but never added.
+Write the tests first for the domain rules (F2, F3). CI runs RuboCop, Brakeman and RSpec (backend workflow), Oxlint, Prettier, Vitest and the build (frontend workflow), and Playwright against `docker compose up --build` (e2e workflow). Backend coverage ≥ 90% (`simplecov`, added in F4.10; rspec fails below it).
 
 ---
 

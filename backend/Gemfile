@@ -58,6 +58,9 @@ group :development, :test do
 end
 
 group :test do
+  # Code coverage report in coverage/ [https://github.com/simplecov-ruby/simplecov]
+  gem "simplecov", require: false
+
   # One-line matchers for validations and associations [https://github.com/thoughtbot/shoulda-matchers]
   gem "shoulda-matchers"
 end
