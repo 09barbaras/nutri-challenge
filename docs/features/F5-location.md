@@ -1,6 +1,6 @@
 # F5 — Location (extra mile)
 
-Status: **planned** · One branch and PR per sub-step:
+Status: **in progress** (F5.1 done) · One branch and PR per sub-step:
 `f5.1-geocoding-api`, `f5.2-location-input`, `f5.3-crosshair`, each
 branched from `main` after the previous one is merged. **Tests first**
 for every behaviour change.
@@ -35,16 +35,17 @@ compose up --build` works, the README is current.
 | Banner | Only when a **typed** location wasn't found: *We couldn't find "Atlantis". Showing results near Braga.* Full width above the cards, `brand-tint` background, `brand-text` icon and text, no close button; gone on the next search |
 | Distance | Per **service** (`distance_km` on each service), so the card's line follows the service dropdown: *Porto · 3.2 km*. One decimal below 10 km, whole number from 10 km. `null` (nothing shown) when the origin is Braga, by default or by fallback. The nutritionist's own distance stays internal (sorting) |
 | Origin in the API | `meta.origin = {query, name, fallback}`: `query` = trimmed input or `null`; `name` = place used; `fallback` = `true` only when a typed location wasn't found. No `lat`/`lng` |
-| Nominatim | `geocoder` gem, `countrycodes: pt`, timeout 3 s. User-Agent `nutri-challenge (https://github.com/09barbaras/nutri-challenge)`, overridable with `NOMINATIM_USER_AGENT`. No throttle of our own: the cache absorbs repeats; error, timeout or 429 → Braga with `fallback: true` |
+| Nominatim | `geocoder` gem, `countrycodes: pt`, **settlements only** (`featureType=settlement`: cities, towns, villages, parishes), Portuguese names (`language: :pt`), timeout 3 s. User-Agent `nutri-challenge (https://github.com/09barbaras/nutri-challenge)`, overridable with `NOMINATIM_USER_AGENT`. No throttle of our own: the cache absorbs repeats; error, timeout or 429 → Braga with `fallback: true` |
 | Cache store | `:redis_cache_store` on the compose Redis in development (adds the `redis` gem), in its own db: `REDIS_CACHE_URL`, default `redis://localhost:6379/1` (compose: `redis://redis:6379/1`; Sidekiq keeps db 0). Test stays `:null_store` |
 | Caching | `ResolveOrigin` does its own `Rails.cache.fetch`. Key `geo/origin/v1/<input squished and downcased>`. 30 days for found **and** not-found results; errors and timeouts are not cached |
 | GiST index | `add_index :locations, :coords, using: :gist` in F5.1. Documented honestly: standard for a geography column and ready for radius/KNN queries; it does **not** speed up today's `MIN(ST_Distance)` ordering over ~10 rows |
 | Crosshair | Click → `navigator.geolocation.getCurrentPosition` (8 s timeout), **only on click**, never on load; the browser shows its own permission prompt the first time. Allowed → field shows *Current location*, search runs at once with `?lat=&lng=` rounded to 4 decimals. Typing in the field drops `lat`/`lng`. API: both numeric and in range → origin named *Current location*, with distances; missing or invalid → Braga silently; no geocoding call |
 | Crosshair errors | Inline under the field. Denied → *Location access is blocked. Allow it in your browser settings to use your location.* Unavailable or timeout → *We couldn't get your location. Try again or type a city.* Nothing else changes |
-| Look | Location field between the name input and Search (mockup band), same style as the name input, pin icon, placeholder *City or address*; crosshair inside it on the right (F5.3) |
+| Look | Location field between the name input and Search (mockup band), same style as the name input, pin icon, placeholder *City or town*; crosshair inside it on the right (F5.3) |
 | Backend tests | Request and query specs: Geocoder `:test` lookup ("Lisboa" → found, "Atlantis" → `[]`, default `[]`). `ResolveOrigin` spec: real `:nominatim` lookup with `webmock` (User-Agent, `countrycodes=pt`, timeout, 500, 429, caching with a `:memory_store` swapped in). `WebMock.disable_net_connect!` everywhere |
 | Frontend tests | Extend the existing component tests: `formatDistance` util, `SearchBar`, `NutritionistCard`, `SearchPage` (MSW returns `meta.origin`); new `OriginBanner` test |
 | E2E | Unchanged. The flows run with the location blank (Braga, no network). No typed-location flow (it would hit the real Nominatim from CI), no crosshair flow |
+| Settlements only | Found while building F5.1: with any match, "Atlantis" found a restaurant and "Gotham" a barbershop. Only settlements count, so "not found" is predictable; streets and postcodes fall back to Braga |
 | Split | Three PRs: API first (checkable with `curl`), then the input, then the crosshair |
 
 ## Still open
@@ -53,7 +54,7 @@ Nothing.
 
 ---
 
-## F5.1 — Geocoding API
+## F5.1 — Geocoding API ✅
 
 The UI doesn't change; the API takes `?location=`.
 
@@ -80,7 +81,7 @@ order, `distance_km: null`; no `location` → as today. The UI at
 | # | Task | Files |
 | --- | --- | --- |
 | 2.1 | Tests first, then `formatDistance(km)` → *0.8 km* / *45 km* / `""` for `null` | `frontend/src/utils/formatDistance.js`, `frontend/src/utils/__tests__/formatDistance.test.js` |
-| 2.2 | Tests first, then the location field in `SearchBar` (pin icon, placeholder *City or address*), submitted with `q`; `?location=` round-trips; a new search drops `page` | `frontend/src/components/SearchBar.jsx`, `frontend/src/pages/SearchPage.jsx`, `…/__tests__/*` |
+| 2.2 | Tests first, then the location field in `SearchBar` (pin icon, placeholder *City or town*), submitted with `q`; `?location=` round-trips; a new search drops `page` | `frontend/src/components/SearchBar.jsx`, `frontend/src/pages/SearchPage.jsx`, `…/__tests__/*` |
 | 2.3 | Tests first, then `OriginBanner` above the cards when `meta.origin.fallback` | `frontend/src/components/OriginBanner.jsx`, `frontend/src/pages/SearchPage.jsx`, `…/__tests__/*` |
 | 2.4 | Tests first, then the card's distance line follows the service dropdown; hidden when `null` | `frontend/src/components/NutritionistCard.jsx`, `…/__tests__/*` |
 | 2.5 | E2E still green with the location blank; README screenshot of the search page if the band changed visibly; PLAN marks F5.2 done | `README.md`, `docs/PLAN.md`, this doc |

@@ -12,7 +12,7 @@ Patients search for nutritionists by name or service, nearest first, and request
 
 ## Stack
 
-- **Backend** (`backend/`): Rails 8.1 API-only, PostgreSQL 17 with PostGIS, Sidekiq + Redis for the emails, Alba, Pagy, rswag (Swagger UI).
+- **Backend** (`backend/`): Rails 8.1 API-only, PostgreSQL 17 with PostGIS, Sidekiq + Redis for the emails (Redis also caches geocoding), geocoder + Nominatim, Alba, Pagy, rswag (Swagger UI).
 - **Frontend** (`frontend/`): React 19 + Vite, JavaScript, Tailwind CSS v4, TanStack Query, React Router.
 - **Tests:** RSpec, Vitest + React Testing Library + MSW, Playwright.
 
@@ -140,7 +140,7 @@ Details and reasons are in [`docs/PLAN.md`](docs/PLAN.md) §2a–2b and the feat
 - **Only future pending requests are listed**, soonest first; a request whose time has passed can't be answered (422).
 - **Emails:** "confirmed" or "declined", with the service, date, time and place; the declined one links back to the search.
 - **No sign-in:** a picker lets you act as any nutritionist.
-- **Search** matches a name or a service, ignoring case and accents, and sorts by distance from Braga.
+- **Search** matches a name or a service, ignoring case and accents, and sorts by distance from a location: a Portuguese city, town or village (`?location=`, API only until F5.2), or Braga when it's blank or not found. Each service gets its `distance_km`; `meta.origin` says where distances come from and whether it fell back to Braga.
 
 ### The database enforces the rules
 
@@ -152,11 +152,15 @@ The services check these first, but Postgres has the last word, so a race or a b
 - `ends_at` after `starts_at`, and `answered_at` set exactly when accepted or rejected (`CHECK`s);
 - unique license numbers and patient emails, positive durations, non-negative prices.
 
+`locations.coords` also has a GiST index, the standard spatial index, ready for radius and nearest-neighbour queries as data grows (today's ordering over a few rows doesn't need it).
+
 ## Known limitations and trade-offs
 
 - **Emails are at least once.** The job checks `notified_at` before sending, but a crash between sending and saving it sends a second email.
 - **Emails are enqueued after the service's own commit.** If a caller ever wraps Accept or Reject in an outer transaction (none does today), the jobs would go out before that one commits.
-- **Distance is always from Braga.** The location input and the "use my location" crosshair are F5; a GiST index on `locations.coords` belongs with them.
+- **Geocoding uses the public Nominatim**, whose policy allows 1 request per second with an identifying User-Agent (set `NOMINATIM_USER_AGENT` to your own). Answers are cached in Redis for 30 days; if Nominatim is down or slow (3 s), the search falls back to Braga instead of failing.
+- **Only cities, towns and villages count as a location**, so streets, postcodes and business names fall back to Braga.
+- **The location field and the "use my location" crosshair aren't in the UI yet** (F5.2, F5.3); the API already takes `?location=`.
 - **No typo tolerance** in search (F7, Elasticsearch), **English only** (F6), **no history** of answered requests, **no online services** (next steps).
 
 ## Status
@@ -166,6 +170,6 @@ The services check these first, but Postgres has the last word, so a race or a b
 - [x] F2 Request appointment
 - [x] F3 Answer request
 - [x] F4 Polish & E2E (ready to submit; every later merge keeps it so)
-- [ ] F5 Location input and crosshair (extra mile)
+- [ ] F5 Location input and crosshair (extra mile; F5.1 API done)
 - [ ] F6 i18n EN/PT (extra mile)
 - [ ] F7 Elasticsearch adapter (extra mile)
