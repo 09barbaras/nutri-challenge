@@ -87,7 +87,16 @@ RSpec.describe "Appointment requests", type: :request do
               "patient" => { "name" => "Ana Silva", "email" => "ana@example.com" }
             )
             expect(AppointmentRequest.count).to eq(1)
+            expect(AppointmentRequest.last.locale).to eq("en")
             expect(response.parsed_body["replaced"]).to be_nil
+          end
+        end
+
+        context "when the patient asks in Portuguese" do
+          let(:"Accept-Language") { "pt" }
+
+          run_test! do
+            expect(AppointmentRequest.last.locale).to eq("pt")
           end
         end
 

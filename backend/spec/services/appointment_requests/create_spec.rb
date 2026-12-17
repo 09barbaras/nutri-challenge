@@ -42,6 +42,20 @@ RSpec.describe AppointmentRequests::Create do
       expect(result.appointment_request.patient.email).to eq("ana@example.com")
     end
 
+    it "stores the language of the current request" do
+      request = I18n.with_locale(:pt) { call.appointment_request }
+
+      expect(request.reload.locale).to eq("pt")
+    end
+
+    it "stores English by default" do
+      expect(call.appointment_request.reload.locale).to eq("en")
+    end
+
+    it "stores a language it is given" do
+      expect(call(locale: :pt).appointment_request.reload.locale).to eq("pt")
+    end
+
     it "reuses a returning patient and updates their name" do
       patient = create(:patient, name: "Ana S.", email: "ana@example.com")
 
