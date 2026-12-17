@@ -63,6 +63,9 @@ group :test do
 
   # One-line matchers for validations and associations [https://github.com/thoughtbot/shoulda-matchers]
   gem "shoulda-matchers"
+
+  # Stubs HTTP and blocks real network calls in specs [https://github.com/bblimke/webmock]
+  gem "webmock"
 end
 
 group :development do
