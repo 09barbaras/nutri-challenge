@@ -131,7 +131,8 @@ function NutritionistRequestsPage() {
   })
   const { data, error } = query
 
-  // The request in the answer modal, and the toast after an answer.
+  // The request in the answer modal, and the toast after an answer (a
+  // message key and count, translated when shown).
   const [answering, setAnswering] = useState(null)
   const [toast, setToast] = useState(null)
 
@@ -220,7 +221,10 @@ function NutritionistRequestsPage() {
           onClose={() => setAnswering(null)}
         />
       )}
-      <Toast message={toast} onDismiss={() => setToast(null)} />
+      <Toast
+        message={toast && t(toast.key, { count: toast.count })}
+        onDismiss={() => setToast(null)}
+      />
     </div>
   )
 }

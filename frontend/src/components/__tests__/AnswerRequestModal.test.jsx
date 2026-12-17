@@ -5,6 +5,7 @@ import { API_URL } from '../../api/client.js'
 import { renderWithQuery } from '../../test/render.jsx'
 import { nutritionistRequests, server } from '../../test/server.js'
 import AnswerRequestModal from '../AnswerRequestModal'
+import i18n from '../../i18n'
 
 const urlFor = (action) =>
   `${API_URL}/api/v1/appointment_requests/:id/${action}`
@@ -41,6 +42,13 @@ function acceptRejecting(autoRejectedIds) {
       }),
     ),
   )
+}
+
+// The modal hands the page a message key (and count), so the toast can
+// follow a language switch; this is the text it shows in English.
+function toastText(onAnswered) {
+  const { key, count } = onAnswered.mock.calls[0][0]
+  return i18n.t(key, { count })
 }
 
 describe('AnswerRequestModal', () => {
@@ -87,9 +95,8 @@ describe('AnswerRequestModal', () => {
 
     fireEvent.click(reject())
 
-    await waitFor(() =>
-      expect(onAnswered).toHaveBeenCalledWith('Request rejected'),
-    )
+    await waitFor(() => expect(onAnswered).toHaveBeenCalled())
+    expect(toastText(onAnswered)).toBe('Request rejected')
     expect(onClose).toHaveReturnedWith(false)
   })
 
@@ -105,7 +112,8 @@ describe('AnswerRequestModal', () => {
 
       fireEvent.click(accept())
 
-      await waitFor(() => expect(onAnswered).toHaveBeenCalledWith(message))
+      await waitFor(() => expect(onAnswered).toHaveBeenCalled())
+      expect(toastText(onAnswered)).toBe(message)
       expect(onClose).toHaveReturnedWith(false)
     },
   )

@@ -13,8 +13,8 @@ import Modal from './Modal'
 // The nutritionist answers one pending request: who asked, for which
 // service and when, then Reject or Accept. Accepting also rejects the
 // pending requests that overlap it, so the modal warns how many first.
-// On success the modal closes and `onAnswered(message)` gets the toast
-// text. On failure the reason stays in the modal and `onFailed()` lets the
+// On success the modal closes and `onAnswered({ key, count })` gets the
+// toast's message key, so the page can show it in the current language. On failure the reason stays in the modal and `onFailed()` lets the
 // page refresh its list (the request may be gone or already answered).
 
 // 404: deleted, or no longer the nutritionist's. 409 and 422 come with a
@@ -26,12 +26,12 @@ function failureMessage(error, t) {
 }
 
 // The toast counts what the API actually rejected, which may differ from
-// the warning if the list changed meanwhile. Counts pick the language's
-// plural form (answer.*_one / _other).
-function acceptedMessage(autoRejectedIds, t) {
+// the warning if the list changed meanwhile. The count picks the
+// language's plural form (answer.*_one / _other).
+function acceptedMessage(autoRejectedIds) {
   const count = autoRejectedIds.length
-  if (count === 0) return t('answer.accepted')
-  return t('answer.acceptedAndRejected', { count })
+  if (count === 0) return { key: 'answer.accepted' }
+  return { key: 'answer.acceptedAndRejected', count }
 }
 
 function Detail({ icon: Icon, children }) {
@@ -70,13 +70,13 @@ function AnswerRequest({
   }
   const rejecting = useMutation({
     mutationFn: () => rejectAppointmentRequest(nutritionistId, request.id),
-    onSuccess: () => answered(t('answer.rejected')),
+    onSuccess: () => answered({ key: 'answer.rejected' }),
     onError: onFailed,
   })
   const accepting = useMutation({
     mutationFn: () => acceptAppointmentRequest(nutritionistId, request.id),
     onSuccess: ({ autoRejectedIds }) =>
-      answered(acceptedMessage(autoRejectedIds, t)),
+      answered(acceptedMessage(autoRejectedIds)),
     onError: onFailed,
   })
   // Only one answer at a time; the latest failure is the one shown.

@@ -6,10 +6,10 @@ import Button from './Button'
 const inputClass =
   'h-11 w-full min-w-0 rounded-card bg-surface px-5 text-sm text-ink shadow-control placeholder:text-placeholder'
 
-// The crosshair's messages, by key in search.* (kept as keys, so a
-// language switch also switches a message already shown).
-const BLOCKED = 'locationBlocked'
-const UNAVAILABLE = 'locationUnavailable'
+// The crosshair's messages, kept as keys so a language switch also
+// switches a message already shown.
+const BLOCKED = 'search.locationBlocked'
+const UNAVAILABLE = 'search.locationUnavailable'
 
 // ~11 m: precise enough to sort by, without a home address in the URL.
 function round(degrees) {
@@ -107,7 +107,7 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
           {/* <output>: a status region. Always there, so screen readers
               announce each new message. */}
           <output className="mt-1 block text-xs text-surface empty:mt-0">
-            {message && t(`search.${message}`)}
+            {message && t(message)}
           </output>
         </div>
         <Button type="submit" className="px-6 shadow-control md:w-34">
