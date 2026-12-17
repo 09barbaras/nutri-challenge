@@ -34,6 +34,9 @@ gem "sidekiq", "~> 8.0"
 # Geocoding typed locations with Nominatim (OpenStreetMap) [https://github.com/alexreisner/geocoder]
 gem "geocoder"
 
+# Redis client for the cache store (geocoding results) [https://github.com/redis/redis-rb]
+gem "redis"
+
 group :development, :test do
   # See https://guides.rubyonrails.org/debugging_rails_applications.html#debugging-with-the-debug-gem
   gem "debug", platforms: %i[ mri windows ], require: "debug/prelude"

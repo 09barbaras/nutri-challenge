@@ -23,8 +23,9 @@ Rails.application.configure do
     config.action_controller.perform_caching = false
   end
 
-  # Change to :null_store to avoid any caching.
-  config.cache_store = :memory_store
+  # Geocoding results live in Redis (db 1; Sidekiq uses db 0), so they survive
+  # restarts. If Redis is down, every read is a miss: nothing breaks.
+  config.cache_store = :redis_cache_store, { url: ENV.fetch("REDIS_CACHE_URL", "redis://localhost:6379/1") }
 
   # Don't care if the mailer can't send.
   config.action_mailer.raise_delivery_errors = false
