@@ -63,22 +63,8 @@ function Results({ q, location, page, hrefFor }) {
     return <Navigate to={hrefFor(1)} replace />
   }
 
-  if (data.nutritionists.length === 0) {
-    return (
-      <>
-        <OriginBanner origin={data.meta.origin} />
-        <Message>
-          <p>No nutritionists found</p>
-          {q && (
-            <p className="text-sm text-ink-muted">
-              Try another name or service.
-            </p>
-          )}
-        </Message>
-      </>
-    )
-  }
-
+  // The banner (a typed location not found) sits above either outcome.
+  // While a new search loads, the old results stay, dimmed.
   return (
     <div
       aria-busy={isPlaceholderData}
@@ -87,24 +73,37 @@ function Results({ q, location, page, hrefFor }) {
       }
     >
       <OriginBanner origin={data.meta.origin} />
-      <ul className="flex flex-col gap-4">
-        {data.nutritionists.map((nutritionist) => (
-          // The key holds the first service too: when a new search puts
-          // another service first, the card starts over on it instead of
-          // keeping the service picked before.
-          <li key={`${nutritionist.id}-${nutritionist.services[0]?.id}`}>
-            <NutritionistCard nutritionist={nutritionist} />
-          </li>
-        ))}
-      </ul>
-      <div className="mt-8">
-        <Pagination
-          page={data.meta.page}
-          pages={data.meta.pages}
-          series={data.meta.series}
-          hrefFor={hrefFor}
-        />
-      </div>
+      {data.nutritionists.length === 0 ? (
+        <Message>
+          <p>No nutritionists found</p>
+          {q && (
+            <p className="text-sm text-ink-muted">
+              Try another name or service.
+            </p>
+          )}
+        </Message>
+      ) : (
+        <>
+          <ul className="flex flex-col gap-4">
+            {data.nutritionists.map((nutritionist) => (
+              // The key holds the first service too: when a new search puts
+              // another service first, the card starts over on it instead of
+              // keeping the service picked before.
+              <li key={`${nutritionist.id}-${nutritionist.services[0]?.id}`}>
+                <NutritionistCard nutritionist={nutritionist} />
+              </li>
+            ))}
+          </ul>
+          <div className="mt-8">
+            <Pagination
+              page={data.meta.page}
+              pages={data.meta.pages}
+              series={data.meta.series}
+              hrefFor={hrefFor}
+            />
+          </div>
+        </>
+      )}
     </div>
   )
 }

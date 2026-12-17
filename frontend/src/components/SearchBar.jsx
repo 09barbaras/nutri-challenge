@@ -5,9 +5,9 @@ import Button from './Button'
 const inputClass =
   'h-11 w-full min-w-0 rounded-card bg-surface px-5 text-sm text-ink shadow-control placeholder:text-placeholder'
 
-// The controls in the green band: name or service, and location (a
-// city or town; blank means Braga). Searches only on Enter or the
-// Search button, never while typing. The pin on the right becomes the
+// The controls in the green band: name or service, and location
+// (blank means Braga). Searches only on Enter or the Search button,
+// never while typing. The pin on the right becomes the
 // "use my location" crosshair in F5.3.
 function SearchBar({ term = '', location = '', onSearch }) {
   const [value, setValue] = useState(term)
