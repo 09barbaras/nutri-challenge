@@ -20,7 +20,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Data fetching | TanStack Query | Caching and invalidation after accept/reject |
 | Styling | TailwindCSS **v4** (`@tailwindcss/vite`) with the exact colour tokens in §6, declared in an `@theme` block | Extra mile and design accuracy |
 | DB | PostgreSQL with **PostGIS** (`postgis/postgis` image, `activerecord-postgis-adapter`); extensions `postgis`, `pg_trgm`, `unaccent`; `btree_gist` from F3.4 (Q-C); no `citext` (Q-B) | PostGIS is the industry standard for geo; a real `geography` column states "this is a place" in the schema |
-| Geo | **F5, not built yet.** **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, User-Agent overridable with `NOMINATIM_USER_AGENT`, cached in `Rails.cache` (moving it to Redis is optional, with F5.1); distance with PostGIS `ST_Distance` from the origin | Realistic and cheap; seeds store hard-coded coordinates |
+| Geo | **F5, not built yet.** **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, User-Agent overridable with `NOMINATIM_USER_AGENT`, timeout 3 s, no throttle of our own; results cached 30 days in `Rails.cache` on Redis (`:redis_cache_store`, db 1, F5.1); distance with PostGIS `ST_Distance` from the origin, per service; GiST index on `locations.coords` (F5.1). Detail: [`F5-location.md`](features/F5-location.md) | Realistic and cheap; seeds store hard-coded coordinates |
 | Search | A `NutritionistSearch` query object (Postgres) behind one interface; Elasticsearch adapter later (extra mile) | Core features are never blocked on Elasticsearch |
 | Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F3.5, not in F0; Redis is used for Sidekiq only | User requirement: idempotent, retryable |
 | i18n | **F6, not built yet.** **The whole app is translated, EN + PT, language selector: open (§2b Q-J).** `react-i18next` handles every page and the modal; `rails-i18n` covers what Rails renders (emails, API validation messages) | Extra mile |
@@ -130,7 +130,7 @@ Notes:
 
 | Method | Path | Purpose |
 | --- | --- | --- |
-| GET | `/api/v1/nutritionists?q=&page=` | Search, nearest to Braga first. Returns nutritionists with services and locations, and `meta: {page, pages, count, series}`. F5.1 adds `location=` (or `lat=&lng=`), `origin` (`{name, lat, lng, fallback}`) and `distance_km` |
+| GET | `/api/v1/nutritionists?q=&page=` | Search, nearest to Braga first. Returns nutritionists with services and locations, and `meta: {page, pages, count, series}`. F5.1 adds `location=` (F5.3: `lat=&lng=`), `meta.origin` (`{query, name, fallback}`) and `distance_km` on each service (`null` when the origin is Braga) |
 | GET | `/api/v1/nutritionists/picker` | Only for picking a nutritionist to impersonate: all nutritionists by name, with their future `pending_count` |
 | POST | `/api/v1/appointment_requests` | `{service_id, starts_at, patient: {name, email}}` → 201 (plus `replaced: {nutritionist_name, starts_at}` or `null`) / 422 / 409 |
 | GET | `/api/v1/appointment_requests?page=` + `X-Nutritionist-Id` | Nutritionist view (the header stands in for sign-in): future pending, soonest first, 3 per page, each with `overlapping_pending_count`; top-level `nutritionist`; 401 for a missing or unknown nutritionist |
@@ -171,7 +171,7 @@ A patient finds nutritionists by name/service and location, nearest first. F1 (F
 
 **Search rules:** the term matches the nutritionist's name **or** any service name as a substring, ignoring case and accents (`pg_trgm`, `unaccent`); typo tolerance is left to F7. A nutritionist's distance is the **minimum distance over all their services' locations**; when they were found **only through a service name**, the minimum over the matching services' locations. Ordered by distance ascending, then by name. On each card the services come nearest first; found only through a service name, the matching ones come first, so the card opens on the service the patient searched for.
 
-**Location rules (F5, not built yet):** `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout → **Braga** (fixed coordinates, no API call, never a 500). Cached for 30 days. The banner shows only when a typed location wasn't found; the distance shows only when it was found. The crosshair (F5.2) uses browser geolocation → sends lat/lng.
+**Location rules (F5, not built yet):** `Geo::ResolveOrigin` → `{query, name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout/429 → **Braga** (fixed coordinates, no API call, never a 500). Found and not-found results cached for 30 days; errors are not. The banner shows only when a typed location wasn't found; the distance (per service) shows only when a location was found. The crosshair (F5.3) asks the browser for the position on click only → sends lat/lng.
 
 **Edge cases:** an empty `q` returns everyone; accents; no duplicates when both the name and a service match; escaping `%` and `_`; a nutritionist with no services is found by name and sorted last; a page out of range returns an empty list; typos (F7); truncation; with F5: whitespace location, a foreign city → fallback, Nominatim rate limit (cache plus a custom User-Agent); locale-aware prices; responsive. *(The mockup's "FOLLOW-UP" pill is dropped: nothing explains it.)*
 
@@ -237,12 +237,13 @@ A chore feature. **At its end the challenge is ready to submit.**
 
 ### F5 — Location (extra mile)
 
-Was F1.9 and F1.10. The task lists from F1 are the starting point: [`docs/features/F1-search.md`](features/F1-search.md).
+Was F1.9 and F1.10. **Task list: [`docs/features/F5-location.md`](features/F5-location.md).**
 
 | Sub-step | Delivers |
 | --- | --- |
-| **F5.1 Location input** *(was F1.9)* | Location input, `Geo::ResolveOrigin`, "couldn't find" banner, distance line when found; `?location=` |
-| **F5.2 Crosshair** *(was F1.10)* | Browser geolocation → `?lat=&lng=` |
+| **F5.1 Geocoding API** | `geocoder` + Nominatim, Redis cache, `Geo::ResolveOrigin`, GiST index; `?location=`, `meta.origin`, `distance_km` per service. UI unchanged |
+| **F5.2 Location input** *(was F1.9)* | Location field, "couldn't find" banner, distance line that follows the service dropdown |
+| **F5.3 Crosshair** *(was F1.10)* | Browser geolocation on click → `?lat=&lng=`; blocked/unavailable messages |
 
 ### F6 — i18n EN/PT (extra mile)
 
@@ -275,7 +276,7 @@ Not asked for in the brief and not planned in the time available; described here
 | Jobs/Mailer | RSpec + `Sidekiq::Testing` | Content, idempotency, retries, enqueued after commit (locale with F6) |
 | Frontend | Vitest + React Testing Library + MSW | Card service switching, modal, requests list mutations (i18n with F6) |
 | E2E | Playwright (Chromium) in `frontend/e2e/` against the compose stack (F4.8; Capybara can't drive the separate Vite app) | Search → schedule; accept → overlap disappears → emails |
-| External | Geocoder `:test` lookup + `webmock` (with F5.1) | Deterministic |
+| External | Geocoder `:test` lookup in request/query specs; `webmock` for `ResolveOrigin`'s HTTP cases; no network in specs (F5.1). E2E runs with the location blank | Deterministic |
 
 Write the tests first for the domain rules (F2, F3). CI runs RuboCop, Brakeman and RSpec (backend workflow), Oxlint, Prettier, Vitest and the build (frontend workflow), and Playwright against `docker compose up --build` (e2e workflow). Backend coverage ≥ 90% (`simplecov`, added in F4.10; rspec fails below it).
 
@@ -323,7 +324,7 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 ## 8. Verification (end-to-end)
 
 - Start the app per the README → `http://localhost:5173` (API on :3000)
-- Search "follow" → results sorted by distance from Braga, each card on its follow-up service; 5 per page. After F5.1: with "Lisboa" → the order changes and distances show; "Atlantis" → the "couldn't find" banner
+- Search "follow" → results sorted by distance from Braga, each card on its follow-up service; 5 per page. After F5.2: with "Lisboa" → the order changes and distances show; "Atlantis" → the "couldn't find" banner
 - Schedule as `test@example.com` twice → the second success message warns about the cancelled request; only one pending request exists
 - `/nutritionists` → pick João Ferreira (1847N) → accept one of the overlapping group → the other two disappear (the back-to-back one stays); `/letter_opener` shows 1 confirmed + 2 declined emails; the job doesn't resend on a retry
 - After F6: switch to PT → the UI and new emails are in Portuguese

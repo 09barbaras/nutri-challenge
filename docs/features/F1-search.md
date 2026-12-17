@@ -1,6 +1,6 @@
 # F1 — Search (match mockup 1)
 
-Status: **done** (F1.1–F1.8). F1.9 and F1.10 moved to **F5** (F5.1, F5.2); their task lists stay below as F5's starting point · One branch and PR per sub-step:
+Status: **done** (F1.1–F1.8). F1.9 and F1.10 moved to **F5**; their task lists below are superseded by [`F5-location.md`](F5-location.md) · One branch and PR per sub-step:
 `f1.1-layout`, `f1.2-nutritionists-list`, `f1.3-postgis`,
 `f1.4-services-locations`, `f1.5-service-dropdown`, `f1.6-name-service-filter`,
 `f1.7-pagination`, `f1.8-braga-distance`, each branched from `main`
