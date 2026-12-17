@@ -1,7 +1,7 @@
 # F2 — Request appointment
 
 Status: **done** · One branch and PR per sub-step:
-`f2.1-create-api`, `f2.2-modal`, `f2.3-date-time-picker`,
+`f2.1-create-api`, `f2.2-modal`, `f2.3-day-picker`,
 `f2.4-replace-pending`, `f2.5-race-protection`, `f2.6-slot-taken`,
 each branched from `main` after the previous one is merged. The README
 is updated in every sub-step that changes setup, running or behaviour.

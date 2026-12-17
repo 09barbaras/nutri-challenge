@@ -20,7 +20,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Data fetching | TanStack Query | Caching and invalidation after accept/reject |
 | Styling | TailwindCSS **v4** (`@tailwindcss/vite`) with the exact colour tokens in §6, declared in an `@theme` block | Extra mile and design accuracy |
 | DB | PostgreSQL with **PostGIS** (`postgis/postgis` image, `activerecord-postgis-adapter`); extensions `postgis`, `pg_trgm`, `unaccent`; `btree_gist` from F3.4 (Q-C); no `citext` (Q-B) | PostGIS is the industry standard for geo; a real `geography` column states "this is a place" in the schema |
-| Geo | **F5, not built yet.** **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, User-Agent overridable with `NOMINATIM_USER_AGENT`, cached in `Rails.cache` (`:file_store`; moving it to Redis is optional, with F5.1); distance with PostGIS `ST_Distance` from the origin | Realistic and cheap; seeds store hard-coded coordinates |
+| Geo | **F5, not built yet.** **`geocoder` gem + Nominatim** (no key), `countrycodes: pt`, User-Agent overridable with `NOMINATIM_USER_AGENT`, cached in `Rails.cache` (moving it to Redis is optional, with F5.1); distance with PostGIS `ST_Distance` from the origin | Realistic and cheap; seeds store hard-coded coordinates |
 | Search | A `NutritionistSearch` query object (Postgres) behind one interface; Elasticsearch adapter later (extra mile) | Core features are never blocked on Elasticsearch |
 | Jobs/Email | **Sidekiq + Redis**. Emails are sent by a dedicated background job that checks whether the email was already sent before sending, and retries on failure (detail in §2b Q-E). `letter_opener_web` in dev. Added in F3.5, not in F0; Redis is used for Sidekiq only | User requirement: idempotent, retryable |
 | i18n | **F6, not built yet.** **The whole app is translated, EN + PT, language selector: open (§2b Q-J).** `react-i18next` handles every page and the modal; `rails-i18n` covers what Rails renders (emails, API validation messages) | Extra mile |
@@ -51,7 +51,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Q-E | Email idempotency | **Settled:** `NotifyPatientJob` reloads the request → skips if `notified_at` is set → `deliver_now` → sets `notified_at`. **No row lock** (retries never overlap; a lock wouldn't stop the sent-then-crashed duplicate). 5 retries, enqueued after commit. At-least-once is the accepted trade-off | F3.5 ✅ |
 | Q-F | Rails in Docker or locally | **Settled: hybrid.** Develop locally with Postgres in Docker; compose also runs `api` and `frontend` (and later `redis`/`sidekiq`) so reviewers can just run `docker compose up` | F0 ✅ |
 | Q-G | Request for a slot already accepted | **Settled:** 422 "This time is no longer available" on overlap (`[)`) with an accepted request; pending overlaps allowed. `Create` locks the nutritionist `FOR SHARE` so it can't race `Accept`'s `FOR UPDATE` | F2.6 ✅ |
-| Q-H | Permission scoping | **Settled:** accept/reject nested under the nutritionist and looked up through it. Order: 404 (missing or not theirs) → 409 already answered → 422 expired → 200; covered by request specs | F3 ✅ |
+| Q-H | Permission scoping | **Settled:** accept/reject act as the nutritionist in `X-Nutritionist-Id` (a sign-in stand-in) and look the request up through them. Order: 401 no nutritionist → 404 (missing or not theirs) → 409 already answered → 422 expired → 200; covered by request specs | F3 ✅ |
 | Q-I | JSON serialization approach | **Settled: Alba.** Clean DSL for the nested nutritionist → services → location shape and computed fields like `distance_km` | F1 ✅ |
 | Q-J | Language selector: placement and form | Options: EN/PT toggle in the header, a dropdown in the footer, or browser detection only with no visible selector | F6 |
 
@@ -63,10 +63,11 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 backend/                   Rails API-only app (own Gemfile, Dockerfile, CI job)
   app/models/              nutritionist, location, service, patient, appointment_request
   app/queries/             nutritionist_search.rb  (+ search/elastic_adapter.rb later)
-  app/services/            appointment_requests/create.rb, accept.rb, reject.rb
+  app/services/            appointment_requests/create.rb, slot_rules.rb, answer.rb, accept.rb, reject.rb
   app/services/            geo/resolve_origin.rb   (F5: query string → lat/lng, falls back to Braga)
   app/jobs/                appointment_requests/notify_patient_job.rb
-  app/controllers/api/v1   nutritionists_controller (index), appointment_requests_controller (create),
+  app/controllers/api/v1   health_controller, nutritionists_controller (index), appointment_requests_controller (create),
+                           nutritionists/picker_controller (index),
                            nutritionists/appointment_requests_controller (index, accept, reject)
   app/mailers/             appointment_request_mailer (accepted, rejected); localized in F6
   spec/                    models, queries, services, jobs, requests, mailers
@@ -170,9 +171,9 @@ A patient finds nutritionists by name/service and location, nearest first. F1 (F
 
 **Search rules:** the term matches the nutritionist's name **or** any service name as a substring, ignoring case and accents (`pg_trgm`, `unaccent`); typo tolerance is left to F7. A nutritionist's distance is the **minimum distance over all their services' locations**; when they were found **only through a service name**, the minimum over the matching services' locations. Ordered by distance ascending, then by name. On each card the services come nearest first; found only through a service name, the matching ones come first, so the card opens on the service the patient searched for.
 
-**Location rules:** `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout → **Braga** (fixed coordinates, no API call, never a 500). Cached for 30 days. The banner shows only when a typed location wasn't found; the distance shows only when it was found. The crosshair (F5.2) uses browser geolocation → sends lat/lng.
+**Location rules (F5, not built yet):** `Geo::ResolveOrigin.call(input)` → `{name, lat, lng, fallback}`. Blank, not found in Portugal, or a Nominatim error/timeout → **Braga** (fixed coordinates, no API call, never a 500). Cached for 30 days. The banner shows only when a typed location wasn't found; the distance shows only when it was found. The crosshair (F5.2) uses browser geolocation → sends lat/lng.
 
-**Edge cases:** an empty `q` returns everyone; accents; no duplicates when both the name and a service match; escaping `%` and `_`; a nutritionist with no services is found by name and sorted last; a page out of range returns an empty list; whitespace location; a foreign city → fallback; typos; Nominatim rate limit (cache plus a custom User-Agent); truncation; locale-aware prices; responsive. *(The mockup's "FOLLOW-UP" pill is dropped: nothing explains it.)*
+**Edge cases:** an empty `q` returns everyone; accents; no duplicates when both the name and a service match; escaping `%` and `_`; a nutritionist with no services is found by name and sorted last; a page out of range returns an empty list; typos (F7); truncation; with F5: whitespace location, a foreign city → fallback, Nominatim rate limit (cache plus a custom User-Agent); locale-aware prices; responsive. *(The mockup's "FOLLOW-UP" pill is dropped: nothing explains it.)*
 
 **AC:** a side-by-side comparison with the mockup at 1280px (agreed differences listed in the F1 doc); the URL round-trips the search; "follow" returns only nutritionists with a matching service, nearest to Braga first; `db:seed` runs twice without duplicates. F5.1 adds: request specs use Geocoder's test lookup.
 

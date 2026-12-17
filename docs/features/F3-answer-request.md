@@ -33,7 +33,7 @@ pending requests.
 
 | # | Decision |
 | --- | --- |
-| Q4 Page view | **Pending only.** The brief's page is "Pending Appointment Requests", the mockup says "Accept or reject new pending requests", and Accept/Reject only fit pending requests. Answered requests are extra mile: the **history** icon shows "Coming soon" until F3.7 |
+| Q4 Page view | **Pending only.** The brief's page is "Pending Appointment Requests", the mockup says "Accept or reject new pending requests", and Accept/Reject only fit pending requests. Answered requests are extra mile: the **history** icon shows "Coming soon" (history is in PLAN §4 Next steps) |
 | Which pending | **Future only** (`starts_at > now`), soonest first. A past pending request stays `pending` in the DB but is hidden; answering it → **422** "This request has expired." No new status, no cron |
 | Carousel | **Server pages of 3** (Pagy, same `meta` as search). The ‹ › arrows go to the prev/next page, disabled at the ends. Empty slots on a page show skeleton cards. After an answer the page is fetched again |
 | Mobile | Below `sm` (640px) the cards stack (`grid-cols-1 sm:grid-cols-3`); arrows still page; skeleton slots hidden |
@@ -52,7 +52,7 @@ pending requests.
 | Requests page | Above the panel: "Viewing as **{name}** · Switch nutritionist" (→ `/nutritionists`), name from the list API's top-level `nutritionist`. Empty: skeleton cards + "No pending requests", arrows disabled. Loading: skeletons. Unknown id (API 401) → "Log in to manage requests", "There is no real login here: pick a nutritionist to act as." and an **Impersonate a nutritionist** link to `/nutritionists`. **No share icon** (agreed difference from the mockup) |
 | Seeds | Build on `seed-patient-1..3`'s accepted requests. New patients `seed-patient-4..N` (one pending each). **1847N**: about 7 future pending (3 pages), an overlapping group of 3, a back-to-back pair, a past pending (hidden). 2–3 other nutritionists get 1–2 pending; the rest none. No pending overlaps an accepted one, also across runs on later days. Real patient names (renamed by email on each run). Relative dates; each patient's pending request is found by patient (`AppointmentRequest.pending.find_or_initialize_by(patient:)`), so a later run moves it forward instead of adding one |
 | E2E | Moved to **F4** (was F3.6): **Playwright** in `frontend/e2e/` against `docker compose up` with seeds, 2 flows, own CI job. Replaces the plan's Capybara/Cuprite |
-| Redis | For Sidekiq only. `Rails.cache` stays `:file_store`; moving it to Redis waits for F1.9 (geocoding) |
+| Redis | For Sidekiq only. `Rails.cache` stays off Redis; moving it there can come with F5.1 (geocoding) |
 
 **Data model change** (F3.4)
 
@@ -142,7 +142,7 @@ available."
 
 | # | Task | Files |
 | --- | --- | --- |
-| 5.1 | Redis + Sidekiq: gems, `config/sidekiq.yml`, Active Job adapter (`:test` in specs), `redis` and `sidekiq` compose services. *No Redis in CI: specs use the `:test` adapter and `:null_store`; add it only when a spec needs it* | `backend/Gemfile`, `backend/config/**`, `docker-compose.yml` |
+| 5.1 | Redis + Sidekiq: gems, `config/sidekiq.yml` (deleted in F4.2), Active Job adapter (`:test` in specs), `redis` and `sidekiq` compose services. *No Redis in CI: specs use the `:test` adapter and `:null_store`; add it only when a spec needs it* | `backend/Gemfile`, `backend/config/**`, `docker-compose.yml` |
 | 5.2 | Mailer specs first, then `AppointmentRequestMailer#accepted/#rejected` (HTML + text, branded layout, `MAILER_FROM`, `FRONTEND_ORIGIN` link) | `backend/app/mailers/*`, `backend/app/views/appointment_request_mailer/*`, `backend/app/views/layouts/mailer.*`, `backend/spec/mailers/*` |
 | 5.3 | Job specs first (sends once; skips when `notified_at` is set; a failed send leaves `notified_at` nil and raises for a retry), then `NotifyPatientJob` with 5 retries | `backend/app/jobs/appointment_requests/notify_patient_job.rb`, `backend/spec/jobs/**` |
 | 5.4 | Service specs first (Reject enqueues 1 job; Accept enqueues 1 + one per auto-rejected; a rollback or error enqueues none; cancelled never), then enqueue after commit in both services | `backend/app/services/appointment_requests/{accept,reject}.rb`, `backend/spec/services/**` |

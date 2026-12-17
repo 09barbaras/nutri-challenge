@@ -2,7 +2,7 @@
 
 Status: **done** (F1.1–F1.8). F1.9 and F1.10 moved to **F5** (F5.1, F5.2); their task lists stay below as F5's starting point · One branch and PR per sub-step:
 `f1.1-layout`, `f1.2-nutritionists-list`, `f1.3-postgis`,
-`f1.4-services-locations`, `f1.5-service-dropdown`, `f1.6-name-filter`,
+`f1.4-services-locations`, `f1.5-service-dropdown`, `f1.6-name-service-filter`,
 `f1.7-pagination`, `f1.8-braga-distance`, each branched from `main`
 after the previous one is merged. The location input and crosshair
 are now F5.1 and F5.2 (see `docs/PLAN.md` §4). The README is
@@ -42,10 +42,10 @@ current one moved to F5 (F5.1, F5.2).
 | Matching | Substring match, ignoring case and accents (`unaccent` + `ILIKE`, `%`/`_` escaped, trigram GIN indexes). **No typo tolerance in Postgres**: that's F7's job (Elasticsearch) |
 | Submit | Search runs on Enter or the Search button only (no live search) |
 | Crosshair | Browser geolocation in its own sub-step (F5.2) |
-| Geo cache | `Rails.cache` = `:file_store` (`tmp/cache`) in dev/Docker, `:null_store` in tests; moving it to Redis is optional, with F5.1 (F3 decision) |
+| Geo cache | `Rails.cache` for the geocoding results (`:null_store` in tests); moving it to Redis is optional, with F5.1 (F3 decision) |
 | Distance | **PostGIS** + `activerecord-postgis-adapter`; `locations.coords geography(Point, 4326) NOT NULL`, `ST_Distance`. **No GiST index**: the sort takes each nutritionist's nearest service (a per-nutritionist minimum), which can't use it; add one when a query can (nearest locations, `ST_DWithin` radius). Image `postgis/postgis:17-3.5-alpine` |
 | PostGIS timing | Its own infra-only sub-step (F1.3), right before the first table that needs it |
-| Location scope | Distance ordering is core (the brief's search page: "ordered by distance", Braga by default), so F1.8 sorts from **Braga** with no input. The location input (geocoding, banner, distance line) and the crosshair are extra mile: F1.9 and F1.10, **after F3** |
+| Location scope | Distance ordering is core (the brief's search page: "ordered by distance", Braga by default), so F1.8 sorts from **Braga** with no input. The location input (geocoding, banner, distance line) and the crosshair are extra mile: F1.9 and F1.10, now **F5.1 and F5.2** |
 | Card service order | Found **only through a service name** → the matching services first, then the rest, each nearest first: the card opens on the service the patient searched for, not on a nearer non-matching one. **Name matched** (even if a service matched too) or no term → all services nearest first. The card already preselects the first service |
 | Name match wins | When the term matches the nutritionist's name, their distance is to their nearest service of all, even if a service also matched. Only a nutritionist found through a service name alone is measured to that matching service |
 | Distance on card | Muted line under the location ("2.3 km away", `850 m` under 1 km), **only when the user's location was found** |
@@ -113,7 +113,7 @@ start it and click **Try again** → cards.
 | --- | --- | --- |
 | 3.1 | Switch the `db` image to `postgis/postgis:17-3.5-alpine` (compose and the CI service container) | `docker-compose.yml`, `.github/workflows/backend.yml` |
 | 3.2 | Add `activerecord-postgis-adapter`; `adapter: postgis` | `backend/Gemfile`, `backend/config/database.yml` |
-| 3.3 | Migration `enable_extension "postgis"` | `backend/db/migrate/*`, `backend/db/schema.rb` |
+| 3.3 | Migration `enable_extension "postgis"` | `backend/db/migrate/*`, `backend/db/schema.rb` (`structure.sql` from F1.6) |
 | 3.4 | One spec: `SELECT PostGIS_Version()` returns a version | `backend/spec/db/postgis_spec.rb` |
 | 3.5 | README: note the image change (`docker compose down` + `up` to pull it; the old volume works) | `README.md` |
 
