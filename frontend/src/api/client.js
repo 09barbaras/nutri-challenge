@@ -54,10 +54,12 @@ export const apiPost = (path, body) => apiRequest('POST', path, { body })
 
 // Returns the whole body ({ nutritionists, meta }); origin joins it later.
 // A blank q is left out, which lists everyone; so is page 1.
-export function getNutritionists({ q = '', page = 1 } = {}) {
+export function getNutritionists({ q = '', location = '', page = 1 } = {}) {
   const params = new URLSearchParams()
   const term = q.trim()
   if (term) params.set('q', term)
+  const place = location.trim()
+  if (place) params.set('location', place)
   return apiGet(`/api/v1/nutritionists${queryString(withPage(params, page))}`)
 }
 

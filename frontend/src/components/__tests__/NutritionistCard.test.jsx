@@ -35,6 +35,15 @@ const withAvatar = {
 
 const withoutAvatar = { ...withAvatar, avatar_url: null }
 
+// Searched from a location: each service has its distance.
+const withDistances = {
+  ...withAvatar,
+  services: [
+    { ...withAvatar.services[0], distance_km: 3.7 },
+    { ...withAvatar.services[1], distance_km: 273.9 },
+  ],
+}
+
 // Looks up a <dd> by its (visually hidden) <dt> label.
 function detail(label) {
   const term = screen.getByText(label, { selector: 'dt' })
@@ -64,6 +73,33 @@ describe('NutritionistCard', () => {
 
     expect(detail('Price')).toHaveTextContent('€30.00')
     expect(detail('Location')).toHaveTextContent('Rua do Raio 1Porto')
+  })
+
+  it("shows the service's distance after its city", () => {
+    render(<NutritionistCard nutritionist={withDistances} />)
+
+    expect(detail('Location')).toHaveTextContent(/Braga · 3\.7 km$/)
+  })
+
+  it('switches the distance with the service', () => {
+    render(<NutritionistCard nutritionist={withDistances} />)
+
+    fireEvent.change(screen.getByRole('combobox', { name: 'Service' }), {
+      target: { value: '2' },
+    })
+
+    expect(detail('Location')).toHaveTextContent(/Porto · 274 km$/)
+  })
+
+  it('shows the city alone without a distance', () => {
+    const fromBraga = {
+      ...withAvatar,
+      services: [{ ...withAvatar.services[0], distance_km: null }],
+    }
+    render(<NutritionistCard nutritionist={fromBraga} />)
+
+    expect(detail('Location')).toHaveTextContent(/Braga$/)
+    expect(detail('Location')).not.toHaveTextContent('·')
   })
 
   it('shows the address first when the location has no name', () => {

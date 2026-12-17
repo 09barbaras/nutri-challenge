@@ -52,6 +52,12 @@ export function onePage(count) {
   return { page: 1, pages: 1, count, series: [{ current: 1 }] }
 }
 
+// meta.origin of a search without a location: from Braga, no banner.
+export const braga = { query: null, name: 'Braga', fallback: false }
+
+// meta.origin when the typed location wasn't found: Braga, with a banner.
+export const atlantis = { query: 'Atlantis', name: 'Braga', fallback: true }
+
 // GET /api/v1/nutritionists/picker: one busy nutritionist, one with none.
 export const pickerNutritionists = [
   {
@@ -116,7 +122,10 @@ function answerHandler(action, extra = {}) {
 // Default handlers; a test overrides one with server.use(...).
 export const server = setupServer(
   http.get(`${API_URL}/api/v1/nutritionists`, () =>
-    HttpResponse.json({ nutritionists, meta: onePage(2) }),
+    HttpResponse.json({
+      nutritionists,
+      meta: { ...onePage(2), origin: braga },
+    }),
   ),
   http.get(`${API_URL}/api/v1/nutritionists/picker`, () =>
     HttpResponse.json({ nutritionists: pickerNutritionists }),
