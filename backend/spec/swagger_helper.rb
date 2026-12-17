@@ -27,6 +27,17 @@ RSpec.configure do |config|
             description: "The nutritionist to act as (no real sign-in; pick one at /nutritionists)."
           }
         },
+        parameters: {
+          # RequestLocale: the language of the response's messages (F6).
+          accept_language: {
+            name: "Accept-Language",
+            in: :header,
+            required: false,
+            schema: { type: :string, enum: %w[en pt] },
+            description: "Language of the messages (errors, the current location's name). " \
+                         "The first language listed that the API speaks; anything else means en."
+          }
+        },
         schemas: {
           # The meta of every paginated list (PaginationSerializer).
           pagination: {

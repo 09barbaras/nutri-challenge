@@ -108,6 +108,7 @@ RSpec.describe "The signed-in nutritionist's appointment requests", type: :reque
       tags "Appointment requests"
       produces "application/json"
       security [ { nutritionist: [] } ]
+      parameter "$ref" => "#/components/parameters/accept_language"
       description "Another nutritionist's request is a 404, like a missing one."
 
       let(:nutritionist) { create(:nutritionist) }
@@ -190,6 +191,7 @@ RSpec.describe "The signed-in nutritionist's appointment requests", type: :reque
       tags "Appointment requests"
       produces "application/json"
       security [ { nutritionist: [] } ]
+      parameter "$ref" => "#/components/parameters/accept_language"
       description "The nutritionist's other pending requests that overlap it are rejected and their ids " \
                   "returned as auto_rejected_ids (back-to-back ones stay). Another nutritionist's request " \
                   "is a 404, like a missing one."

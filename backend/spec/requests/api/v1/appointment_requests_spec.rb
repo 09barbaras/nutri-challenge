@@ -18,6 +18,7 @@ RSpec.describe "Appointment requests", type: :request do
                   "6 months ahead. A patient has one pending request at most: an earlier pending " \
                   "request is cancelled (no email is sent) and returned as `replaced`. A time that " \
                   "overlaps an accepted request of the nutritionist is refused (back-to-back is fine)."
+      parameter "$ref" => "#/components/parameters/accept_language"
       parameter name: :body, in: :body, schema: {
         type: :object,
         properties: {
