@@ -1,7 +1,7 @@
 # F2 — Request appointment
 
 Status: **done** · One branch and PR per sub-step:
-`f2.1-create-api`, `f2.2-modal`, `f2.3-date-time-picker`,
+`f2.1-create-api`, `f2.2-modal`, `f2.3-day-picker`,
 `f2.4-replace-pending`, `f2.5-race-protection`, `f2.6-slot-taken`,
 each branched from `main` after the previous one is merged. The README
 is updated in every sub-step that changes setup, running or behaviour.
@@ -9,9 +9,9 @@ is updated in every sub-step that changes setup, running or behaviour.
 
 ## Goal
 
-A guest asks for an appointment from a nutritionist's card: name,
+A patient asks for an appointment from a nutritionist's card: name,
 email, a weekday and a 30-minute slot. A new request replaces the
-guest's earlier pending one.
+patient's earlier pending one.
 
 **Acceptance criteria**
 
@@ -31,12 +31,12 @@ guest's earlier pending one.
 | --- | --- |
 | Q3 Date/time | A date plus a fixed **30-minute time list** (a dropdown, chosen over a button grid in F2.3). **Weekdays only**, first slot **09:00**, the appointment must **end by 19:00** (so a 60-min service's last slot is 18:00), **today to 6 months ahead**, past slots hidden. No availability calendar: taken slots are caught at submit (Q-G). Same rules checked in the UI and the API, in `Europe/Lisbon` |
 | Date picker | **`@daypicker/react`** (DayPicker v10; `react-day-picker` is its legacy name), an inline calendar styled with Tailwind: weekends and out-of-range days greyed out and not clickable. The native date input can't block weekends |
-| Guest data | A **`patients` table** (`name`, `email` unique). Each request finds or creates the patient by email and **updates the name to the newest one typed**. Ready for patient login later: with login, the controller passes `current_patient` and nothing else changes |
+| Patient data | A **`patients` table** (`name`, `email` unique). Each request finds or creates the patient by email and **updates the name to the newest one typed**. Ready for patient login later: with login, the controller passes `current_patient` and nothing else changes |
 | Q-B Email | Plain string + `normalizes :email` (strip + downcase): stored as `ana@x.com`. Unique index on `email`. No `citext` |
 | Q1 One pending | Required by the brief. The patient's earlier pending request(s) become **`cancelled`**, with **no email**. The 201 returns `replaced: {nutritionist_name, starts_at}` (or `null`) |
 | Success copy | "**Request sent to Dr. Ana Silva**" · service · date and time · "We'll email you at ana@x.com when it's answered." Plus, only when something was replaced: "This replaces your pending request with Dr. Rui Costa (Tue, 15 Dec at 09:00)." Same nutritionist: "This replaces your previous pending request (…)." No warning before submit (would leak whether an email has requests) |
-| Q-G Slot taken | 422 "This time is no longer available. Please pick another." when the range **overlaps an accepted request** of that nutritionist (half-open `[)`, so back-to-back is fine). Overlap with other guests' **pending** requests is allowed: the nutritionist chooses in F3. **Race with Accept:** `Create` locks the nutritionist row `FOR SHARE` before the overlap check (guests don't block each other; F3.4's `FOR UPDATE` waits for them, and they wait for it), so a new pending request can't slip in next to a just-accepted one. The nutritionist is locked **before** the old pending request is cancelled, to avoid a deadlock with `Accept` |
-| Q-D Race | One transaction: **`pg_advisory_xact_lock(hashtext(email))`** on the normalised email → find or create the patient → cancel pending → overlap check → insert. The lock is released at commit or rollback, so a failed insert leaves no patient behind. Only the same email's submits wait; other guests run in parallel. (`create_or_find_by!` was dropped: the model's uniqueness validation raises before it can fall back.) The partial unique index stays as a safety net → **409** |
+| Q-G Slot taken | 422 "This time is no longer available. Please pick another." when the range **overlaps an accepted request** of that nutritionist (half-open `[)`, so back-to-back is fine). Overlap with other patients' **pending** requests is allowed: the nutritionist chooses in F3. **Race with Accept:** `Create` locks the nutritionist row `FOR SHARE` before the overlap check (patients don't block each other; F3.4's `FOR UPDATE` waits for them, and they wait for it), so a new pending request can't slip in next to a just-accepted one. The nutritionist is locked **before** the old pending request is cancelled, to avoid a deadlock with `Accept` |
+| Q-D Race | One transaction: **`pg_advisory_xact_lock(hashtext(email))`** on the normalised email → find or create the patient → cancel pending → overlap check → insert. The lock is released at commit or rollback, so a failed insert leaves no patient behind. Only the same email's submits wait; other patients run in parallel. (`create_or_find_by!` was dropped: the model's uniqueness validation raises before it can fall back.) The partial unique index stays as a safety net → **409** |
 | Modal | Header: nutritionist, service, price, location (service **fixed**: change it on the card). Name, email, inline calendar, time dropdown (enabled once a date is picked). **All fields required.** The button is disabled while sending. Success replaces the form, with **Close** |
 | Modal element | Native `<dialog>` + `showModal()`, styled with Tailwind (`backdrop:` for the overlay). No library: the browser handles Escape, focus and the inert page; a backdrop click closes it too. Tests polyfill `showModal`/`close` (jsdom lacks them) |
 | Status | **Postgres enum** `appointment_request_status` with all 4 values (`pending accepted rejected cancelled`) from F2.1 |
@@ -67,9 +67,9 @@ valid; the service exists; `starts_at` on the grid (weekday, on a
 `:00`/`:30` mark, from 09:00, ends by 19:00, in the future, ≤ 6 months
 ahead).
 
-**Edge cases:** double submit; the same guest with the same or another
+**Edge cases:** double submit; the same patient with the same or another
 nutritionist; earlier accepted requests don't block a new one; email
-casing and spaces; a returning guest with a new name; today with no
+casing and spaces; a returning patient with a new name; today with no
 slots left; a service whose duration doesn't fit any slot; the modal's
 Escape, overlay click and focus; values kept after a 422.
 
@@ -79,7 +79,7 @@ Nothing.
 
 ---
 
-## F2.1 — Create API
+## F2.1 — Create API · [#21](https://github.com/09barbaras/nutri-challenge/pull/21)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -93,7 +93,7 @@ Nothing.
 with a valid weekday slot → 201; a Saturday, 08:30, or 18:30 for a
 60-min service → 422 with the field error.
 
-## F2.2 — Modal
+## F2.2 — Modal · [#22](https://github.com/09barbaras/nutri-challenge/pull/22)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -106,7 +106,7 @@ with a valid weekday slot → 201; a Saturday, 08:30, or 18:30 for a
 → **Schedule appointment** → the modal shows that service; submit empty
 → inline errors; submit valid → "Request sent to …".
 
-## F2.3 — Day picker + time rules
+## F2.3 — Day picker + time rules · [#23](https://github.com/09barbaras/nutri-challenge/pull/23)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -118,7 +118,7 @@ with a valid weekday slot → 201; a Saturday, 08:30, or 18:30 for a
 a date → 09:00 … last slot that ends by 19:00; today → only future
 slots; submit → 201.
 
-## F2.4 — Replace pending
+## F2.4 — Replace pending · [#24](https://github.com/09barbaras/nutri-challenge/pull/24)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -131,7 +131,7 @@ slots; submit → 201.
 success screen shows "This replaces…"; `bin/rails runner
 'p AppointmentRequest.pending.count'` → one per patient.
 
-## F2.5 — Race protection
+## F2.5 — Race protection · [#25](https://github.com/09barbaras/nutri-challenge/pull/25)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -141,7 +141,7 @@ success screen shows "This replaces…"; `bin/rails runner
 **Check it yourself:** `bundle exec rspec spec/services/appointment_requests`
 → the concurrency specs are green.
 
-## F2.6 — Slot already accepted
+## F2.6 — Slot already accepted · [#26](https://github.com/09barbaras/nutri-challenge/pull/26)
 
 | # | Task | Files |
 | --- | --- | --- |

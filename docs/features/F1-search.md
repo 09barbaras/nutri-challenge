@@ -2,7 +2,7 @@
 
 Status: **done** (F1.1–F1.8). F1.9 and F1.10 moved to **F5** (F5.1, F5.2); their task lists stay below as F5's starting point · One branch and PR per sub-step:
 `f1.1-layout`, `f1.2-nutritionists-list`, `f1.3-postgis`,
-`f1.4-services-locations`, `f1.5-service-dropdown`, `f1.6-name-filter`,
+`f1.4-services-locations`, `f1.5-service-dropdown`, `f1.6-name-service-filter`,
 `f1.7-pagination`, `f1.8-braga-distance`, each branched from `main`
 after the previous one is merged. The location input and crosshair
 are now F5.1 and F5.2 (see `docs/PLAN.md` §4). The README is
@@ -10,7 +10,7 @@ updated in every sub-step that changes setup, running or behaviour.
 
 ## Goal
 
-A guest finds nutritionists by name or service, nearest to Braga first,
+A patient finds nutritionists by name or service, nearest to Braga first,
 on a page that matches mockup 1. Typing a location or using the
 current one moved to F5 (F5.1, F5.2).
 
@@ -35,18 +35,18 @@ current one moved to F5 (F5.1, F5.2).
 | Font | `@fontsource/nunito-sans`, weights 300/400/600 only, bundled (no Google Fonts call) |
 | Header link | "Are you a nutrition professional?…" is **left out** until the nutritionists page exists (F3.1) |
 | Router | React Router arrives with the first sub-step that needs URL state (F1.6) |
-| Search band | Each control arrives with its behaviour: name input + Search in F1.6, location input in F5.1, crosshair in F1.10. F1.1 ships the empty band at its final height |
+| Search band | Each control arrives with its behaviour: name input + Search in F1.6, location input in F5.1, crosshair in F5.2. F1.1 ships the empty band at its final height |
 | Q-I | **Alba** for JSON serialization |
 | Avatars | Bundled SVG illustrations in `backend/public/avatars/`, `nutritionists.avatar_url` points at them; initials circle when null |
 | Price | Formatted on the frontend with `Intl.NumberFormat` (EN: `€25.00`), API sends `price_cents` + `currency` |
-| Matching | Substring match, ignoring case and accents (`unaccent` + `ILIKE`, `%`/`_` escaped, trigram GIN indexes). **No typo tolerance in Postgres**: that's F5's job |
+| Matching | Substring match, ignoring case and accents (`unaccent` + `ILIKE`, `%`/`_` escaped, trigram GIN indexes). **No typo tolerance in Postgres**: that's F7's job (Elasticsearch) |
 | Submit | Search runs on Enter or the Search button only (no live search) |
 | Crosshair | Browser geolocation in its own sub-step (F5.2) |
-| Geo cache | `Rails.cache` = `:file_store` (`tmp/cache`) in dev/Docker, `:null_store` in tests; moving it to Redis is optional, with F5.1 (F3 decision) |
+| Geo cache | `Rails.cache` for the geocoding results (`:null_store` in tests); moving it to Redis is optional, with F5.1 (F3 decision) |
 | Distance | **PostGIS** + `activerecord-postgis-adapter`; `locations.coords geography(Point, 4326) NOT NULL`, `ST_Distance`. **No GiST index**: the sort takes each nutritionist's nearest service (a per-nutritionist minimum), which can't use it; add one when a query can (nearest locations, `ST_DWithin` radius). Image `postgis/postgis:17-3.5-alpine` |
 | PostGIS timing | Its own infra-only sub-step (F1.3), right before the first table that needs it |
-| Location scope | Distance ordering is core (the brief's search page: "ordered by distance", Braga by default), so F1.8 sorts from **Braga** with no input. The location input (geocoding, banner, distance line) and the crosshair are extra mile: F1.9 and F1.10, **after F3** |
-| Card service order | Found **only through a service name** → the matching services first, then the rest, each nearest first: the card opens on the service the guest searched for, not on a nearer non-matching one. **Name matched** (even if a service matched too) or no term → all services nearest first. The card already preselects the first service |
+| Location scope | Distance ordering is core (the brief's search page: "ordered by distance", Braga by default), so F1.8 sorts from **Braga** with no input. The location input (geocoding, banner, distance line) and the crosshair are extra mile: F1.9 and F1.10, now **F5.1 and F5.2** |
+| Card service order | Found **only through a service name** → the matching services first, then the rest, each nearest first: the card opens on the service the patient searched for, not on a nearer non-matching one. **Name matched** (even if a service matched too) or no term → all services nearest first. The card already preselects the first service |
 | Name match wins | When the term matches the nutritionist's name, their distance is to their nearest service of all, even if a service also matched. Only a nutritionist found through a service name alone is measured to that matching service |
 | Distance on card | Muted line under the location ("2.3 km away", `850 m` under 1 km), **only when the user's location was found** |
 | Origin banner | **Only when the location was not found**: "We couldn't find "xyz". Showing results near Braga." Blank or found → no banner |
@@ -74,7 +74,7 @@ Nothing.
 
 ---
 
-## F1.1 — Layout & theme
+## F1.1 — Layout & theme · [#10](https://github.com/09barbaras/nutri-challenge/pull/10)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -87,7 +87,7 @@ Nothing.
 **Check it yourself:** `cd frontend && npm run dev` → header and green band
 match the mockup's top at 1280px; at 375px nothing overflows.
 
-## F1.2 — Nutritionists list
+## F1.2 — Nutritionists list · [#12](https://github.com/09barbaras/nutri-challenge/pull/12)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -107,20 +107,20 @@ match the mockup's top at 1280px; at 375px nothing overflows.
 `http://localhost:5173` → 15 cards; stop Rails and reload → error card,
 start it and click **Try again** → cards.
 
-## F1.3 — PostGIS
+## F1.3 — PostGIS · [#13](https://github.com/09barbaras/nutri-challenge/pull/13)
 
 | # | Task | Files |
 | --- | --- | --- |
 | 3.1 | Switch the `db` image to `postgis/postgis:17-3.5-alpine` (compose and the CI service container) | `docker-compose.yml`, `.github/workflows/backend.yml` |
 | 3.2 | Add `activerecord-postgis-adapter`; `adapter: postgis` | `backend/Gemfile`, `backend/config/database.yml` |
-| 3.3 | Migration `enable_extension "postgis"` | `backend/db/migrate/*`, `backend/db/schema.rb` |
+| 3.3 | Migration `enable_extension "postgis"` | `backend/db/migrate/*`, `backend/db/schema.rb` (`structure.sql` from F1.6) |
 | 3.4 | One spec: `SELECT PostGIS_Version()` returns a version | `backend/spec/db/postgis_spec.rb` |
 | 3.5 | README: note the image change (`docker compose down` + `up` to pull it; the old volume works) | `README.md` |
 
 **Check it yourself:** `docker compose up -d db && cd backend && bin/rails db:prepare && bundle exec rspec`
 → green; the backend workflow is green.
 
-## F1.4 — Services & locations
+## F1.4 — Services & locations · [#14](https://github.com/09barbaras/nutri-challenge/pull/14)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -134,7 +134,7 @@ start it and click **Try again** → cards.
 `http://localhost:5173` → cards show a service, price and location, like
 the mockup.
 
-## F1.5 — Service dropdown
+## F1.5 — Service dropdown · [#15](https://github.com/09barbaras/nutri-challenge/pull/15)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -143,7 +143,7 @@ the mockup.
 **Check it yourself:** pick a nutritionist with several services → choose
 another service → price and location change.
 
-## F1.6 — Name/service filter
+## F1.6 — Name/service filter · [#16](https://github.com/09barbaras/nutri-challenge/pull/16)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -157,7 +157,7 @@ another service → price and location change.
 matching service; "joao" finds "João"; reload keeps the results; back
 button restores the previous search; `/nope` → "Page not found".
 
-## F1.7 — Pagination
+## F1.7 — Pagination · [#17](https://github.com/09barbaras/nutri-challenge/pull/17)
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -168,7 +168,7 @@ button restores the previous search; `/nope` → "Page not found".
 **Check it yourself:** `http://localhost:5173` → 5 cards and `< 1 2 3 >`;
 page 2 → URL has `?page=2`, reload keeps it; search again → back to page 1.
 
-## F1.8 — Distance from Braga
+## F1.8 — Distance from Braga · [#19](https://github.com/09barbaras/nutri-challenge/pull/19)
 
 Core: results nearest to Braga first, no location input. The Braga
 point is a fixed constant (no API call); F5.1 replaces it with the typed

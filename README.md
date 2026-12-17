@@ -98,6 +98,8 @@ The seed dates are relative to the day you seed. In the API docs, the nutritioni
 
 ## Testing
 
+See the full testing strategy in [`docs/PLAN.md` §5](docs/PLAN.md#5-testing-strategy).
+
 | Layer | Tool | What |
 | --- | --- | --- |
 | Models | RSpec | Validations, scopes, and the database constraints hit directly |
@@ -112,6 +114,8 @@ The commands CI runs:
 ```bash
 cd backend && bin/rubocop && bin/brakeman --no-pager && bundle exec rspec
 ```
+
+RSpec writes a coverage report to `backend/coverage/index.html` and fails below 90%.
 
 ```bash
 cd frontend && npm run lint && npm run format:check && npm test && npm run build
@@ -161,7 +165,7 @@ The services check these first, but Postgres has the last word, so a race or a b
 - [x] F1 Search
 - [x] F2 Request appointment
 - [x] F3 Answer request
-- [ ] F4 Polish & E2E (ready to submit; every later merge keeps it so)
+- [x] F4 Polish & E2E (ready to submit; every later merge keeps it so)
 - [ ] F5 Location input and crosshair (extra mile)
 - [ ] F6 i18n EN/PT (extra mile)
 - [ ] F7 Elasticsearch adapter (extra mile)
