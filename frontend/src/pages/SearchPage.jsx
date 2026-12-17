@@ -30,12 +30,12 @@ function SkeletonCard() {
   )
 }
 
-function Results({ q, location, page, hrefFor }) {
+function Results({ q, location, lat, lng, page, hrefFor }) {
   // keepPreviousData: during a new search the old results stay (dimmed)
   // instead of falling back to the skeletons.
   const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
-    queryKey: ['nutritionists', { q, location, page }],
-    queryFn: () => getNutritionists({ q, location, page }),
+    queryKey: ['nutritionists', { q, location, lat, lng, page }],
+    queryFn: () => getNutritionists({ q, location, lat, lng, page }),
     placeholderData: keepPreviousData,
   })
 
@@ -108,22 +108,25 @@ function Results({ q, location, page, hrefFor }) {
   )
 }
 
-// The green band holds the search controls (name, location; the
-// crosshair in F5.3). The term lives in ?q=, the location in
-// ?location= and the page in ?page=, so reload and the back button
+// The green band holds the search controls (name, location, crosshair).
+// The term lives in ?q=, the location in ?location= (or the position in
+// ?lat=&lng=) and the page in ?page=, so reload and the back button
 // keep them.
 function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const q = searchParams.get('q') ?? ''
   const location = searchParams.get('location') ?? ''
+  const lat = searchParams.get('lat') ?? ''
+  const lng = searchParams.get('lng') ?? ''
   const page = pageFrom(searchParams)
 
   // A new search starts again at page 1 (no ?page=); blanks stay out
   // of the URL.
-  function search({ q: term, location: place }) {
+  function search({ q: term, location: place, lat: y, lng: x }) {
     setSearchParams({
       ...(term && { q: term }),
       ...(place && { location: place }),
+      ...(y != null && x != null && { lat: y, lng: x }),
     })
   }
 
@@ -142,15 +145,23 @@ function SearchPage() {
           {/* key: a new search in the URL (e.g. the back button) resets
               the inputs to it */}
           <SearchBar
-            key={`${q}\n${location}`}
+            key={`${q}\n${location}\n${lat},${lng}`}
             term={q}
             location={location}
+            position={lat && lng ? { lat, lng } : null}
             onSearch={search}
           />
         </div>
       </div>
       <div className="mx-auto max-w-page px-4 py-6">
-        <Results q={q} location={location} page={page} hrefFor={hrefFor} />
+        <Results
+          q={q}
+          location={location}
+          lat={lat}
+          lng={lng}
+          page={page}
+          hrefFor={hrefFor}
+        />
       </div>
     </>
   )
