@@ -213,6 +213,28 @@ describe('SearchBar', () => {
       expect(screen.getByRole('status')).toHaveTextContent(unavailable)
     })
 
+    it('is disabled while the browser looks for the position', () => {
+      // Never answers, as while the browser is still locating.
+      vi.stubGlobal('navigator', {
+        geolocation: { getCurrentPosition: vi.fn() },
+      })
+      render(<SearchBar onSearch={() => {}} />)
+
+      fireEvent.click(crosshair())
+
+      expect(crosshair()).toBeDisabled()
+    })
+
+    it('clears its message on the next search', () => {
+      stubGeolocation({ code: 1 })
+      render(<SearchBar onSearch={() => {}} />)
+      fireEvent.click(crosshair())
+
+      fireEvent.submit(locationInput())
+
+      expect(screen.getByRole('status')).toBeEmptyDOMElement()
+    })
+
     it('says so when the browser has no geolocation', () => {
       vi.stubGlobal('navigator', {})
       render(<SearchBar onSearch={() => {}} />)
