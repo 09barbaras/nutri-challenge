@@ -1,5 +1,5 @@
 import { useQuery } from '@tanstack/react-query'
-import { getNutritionistPicker } from '../api/client.js'
+import { getNutritionistPicker } from '../api/nutritionists.js'
 import { queryKeys } from './keys'
 
 // Every nutritionist by name, each with their pending_count.

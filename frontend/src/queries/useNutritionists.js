@@ -1,5 +1,5 @@
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
-import { getNutritionists } from '../api/client.js'
+import { getNutritionists } from '../api/nutritionists.js'
 import { queryKeys } from './keys'
 
 // One page of a search ({ nutritionists, meta }). keepPreviousData: during

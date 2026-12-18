@@ -30,6 +30,13 @@ No repetition or long explanations unless the user asks.
 - Backend classes and modules stay at most 100 lines of code (RuboCop
   `Metrics/ClassLength` / `ModuleLength`, comments and blank lines not
   counted). Specs mirror `app/` under `spec/`.
+- Frontend layout: one component per file. Each page has a folder
+  (`pages/Search/`, `pages/NutritionistRequests/`…) holding the
+  components only it uses; components shared by pages go in
+  `components/ui/` or `components/layout/`. API calls live in
+  `api/<resource>.js` (`client.js` has the request helpers). Class
+  strings shared inside a folder go in its `styles.js`. No `index.js`
+  or other re-exports. Imports: packages, then `../`, then `./`.
 - Frontend tests sit next to the file they test (`SearchBar.test.jsx` beside
   `SearchBar.jsx`); no `__tests__/` folders. Playwright specs stay in
   `frontend/e2e/`.

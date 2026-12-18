@@ -1,10 +1,10 @@
 import { Route, Routes } from 'react-router'
-import Footer from './components/Footer'
-import Header from './components/Header'
-import NotFoundPage from './pages/NotFoundPage'
-import NutritionistPickerPage from './pages/NutritionistPickerPage'
-import NutritionistRequestsPage from './pages/NutritionistRequestsPage'
-import SearchPage from './pages/SearchPage'
+import Footer from './components/layout/Footer'
+import Header from './components/layout/Header'
+import NotFoundPage from './pages/NotFound/NotFoundPage'
+import NutritionistPickerPage from './pages/NutritionistPicker/NutritionistPickerPage'
+import NutritionistRequestsPage from './pages/NutritionistRequests/NutritionistRequestsPage'
+import SearchPage from './pages/Search/SearchPage'
 
 // App shell: logo row, page background and footer. Each page lays out
 // its own content under the header; on a short page the footer still

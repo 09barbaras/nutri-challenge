@@ -1,5 +1,5 @@
 import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { getAppointmentRequests } from '../api/client.js'
+import { getAppointmentRequests } from '../api/appointmentRequests.js'
 import { hasStatus } from '../api/errors.js'
 import { isUnder, queryKeys } from './keys'
 
