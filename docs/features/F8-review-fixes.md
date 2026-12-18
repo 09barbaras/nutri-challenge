@@ -1,6 +1,6 @@
 # F8 — Review fixes
 
-Status: **planned** · One branch and PR per sub-step:
+Status: **F8.1–F8.9 done; F8.10–F8.14 not done** (out of time before submitting; README Known limitations lists what they would fix) · One branch and PR per sub-step:
 `f8.1-backend-logic`, `f8.2-backend-cleanups`, `f8.3-colocate-tests`,
 `f8.4-searchbar-toast`, `f8.5-api-errors`, `f8.6-query-hooks`,
 `f8.7-page-param`, `f8.8-split-large-files`, `f8.9-folder-structure`,
@@ -264,6 +264,7 @@ works; CI green on `main`.
 
 ## Done when
 
-- [ ] Every F8.x check above passes and is shown with its output
-- [ ] Backend, frontend and E2E workflows green on every sub-step PR
-- [ ] F8.1–F8.14 PRs merged to `main` with your approval
+- [x] Every F8.1–F8.9 check above passes and is shown with its output
+- [x] Backend, frontend and E2E workflows green on every sub-step PR
+- [x] F8.1–F8.9 PRs merged to `main` with your approval (#58–#68)
+- [ ] F8.10–F8.14: not done
