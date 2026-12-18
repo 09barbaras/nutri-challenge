@@ -6,6 +6,7 @@ import {
   rejectAppointmentRequest,
 } from '../api/client.js'
 import useLocale from '../i18n/useLocale'
+import errorMessage from '../utils/errorMessage'
 import { formatRequestDate, formatRequestTime } from '../utils/lisbonTime'
 import Button from './Button'
 import Modal from './Modal'
@@ -14,16 +15,14 @@ import Modal from './Modal'
 // service and when, then Reject or Accept. Accepting also rejects the
 // pending requests that overlap it, so the modal warns how many first.
 // On success the modal closes and `onAnswered({ key, count })` gets the
-// toast's message key, so the page can show it in the current language. On failure the reason stays in the modal and `onFailed()` lets the
-// page refresh its list (the request may be gone or already answered).
+// toast's message key, so the page can show it in the current language.
+// On failure the reason stays in the modal and `onFailed()` lets the page
+// refresh its list (the request may be gone or already answered).
 
 // 404: deleted, or no longer the nutritionist's. 409 and 422 come with a
 // sentence from the API ("This request was already answered.").
-function failureMessage(error, t) {
-  if (error.status === 404) return t('answer.gone')
-  if (error.status === 409 || error.status === 422) return error.message
-  return t('common.failed')
-}
+const failureMessage = (error, t) =>
+  errorMessage(error, t, { 404: 'answer.gone' })
 
 // The toast counts what the API actually rejected, which may differ from
 // the warning if the list changed meanwhile. The count picks the

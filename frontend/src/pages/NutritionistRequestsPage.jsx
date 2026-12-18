@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
 import { getAppointmentRequests } from '../api/client.js'
+import { hasStatus } from '../api/errors.js'
 import AnswerRequestModal from '../components/AnswerRequestModal'
 import Button from '../components/Button'
 import ComingSoonButton from '../components/ComingSoonButton'
@@ -148,7 +149,7 @@ function NutritionistRequestsPage() {
     refresh()
   }
 
-  if (error?.status === 401) return <LogIn />
+  if (hasStatus(error, 401)) return <LogIn />
 
   const meta = data?.meta
   const previous = meta && meta.page > 1 ? meta.page - 1 : null
