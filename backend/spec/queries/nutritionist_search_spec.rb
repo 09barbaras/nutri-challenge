@@ -101,6 +101,16 @@ RSpec.describe NutritionistSearch do
         expect(search(nil)).to eq([ bia, carla ])
       end
 
+      # Without a unique last key, Postgres may return ties in a different
+      # order on each page's query, repeating or skipping someone.
+      it "breaks distance and name ties by id" do
+        first = nutritionist("Bia", [ "First appointment", braga ])
+        second = nutritionist("Bia", [ "Follow-up", braga ])
+        first.touch # its new row version now sits after second's on disk
+
+        expect(search(nil)).to eq([ first, second ])
+      end
+
       it "puts nutritionists with no services last" do
         none = nutritionist("Aaron")
         far = nutritionist("Zoe", [ "First appointment", lisboa ])

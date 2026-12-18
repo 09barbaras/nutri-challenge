@@ -2,8 +2,9 @@ module AppointmentRequests
   # A patient asks for an appointment: find or create them by email
   # (updating their name), check the slot rules and insert a pending request.
   # A patient has one pending request at most: an earlier one is cancelled
-  # (without an email) and returned as `replaced`. A time that overlaps an
-  # accepted request of the nutritionist is refused.
+  # (without an email) and, if its time hasn't passed, returned as
+  # `replaced`. A time that overlaps an accepted request of the nutritionist
+  # is refused.
   # Errors are keyed by field (patient ones as "patient.name") so the form can
   # show them inline.
   class Create
@@ -80,8 +81,14 @@ module AppointmentRequests
                         .exists?
     end
 
+    # Any pending request is cancelled (one pending per patient), but one
+    # whose time has passed is no longer a booking, so it isn't "replaced".
     def cancel_pending(patient)
-      patient.appointment_requests.pending.lock.first&.tap(&:cancelled!)
+      pending = patient.appointment_requests.pending.lock.first
+      return if pending.nil?
+
+      pending.cancelled!
+      pending if pending.starts_at.after?(@now)
     end
 
     # An ISO-8601 string from the API, or a time from Ruby callers. Anything
@@ -90,13 +97,22 @@ module AppointmentRequests
       return if @starts_at_input.blank?
 
       case @starts_at_input
-      when String then Time.zone.iso8601(@starts_at_input)
+      when String then parse_iso8601(@starts_at_input)
       when Time, ActiveSupport::TimeWithZone then @starts_at_input.in_time_zone
       else raise ArgumentError
       end
     rescue ArgumentError
       @errors[:starts_at] << I18n.t("errors.messages.invalid")
       nil
+    end
+
+    # Time.zone.iso8601 doesn't check the date exists: it would roll
+    # 2027-02-29 over to 1 March and book a day the patient never picked.
+    def parse_iso8601(string)
+      parts = Date._iso8601(string)
+      raise ArgumentError if parts.key?(:mday) && !Date.valid_date?(parts[:year], parts[:mon], parts[:mday])
+
+      Time.zone.iso8601(string)
     end
 
     def check_service

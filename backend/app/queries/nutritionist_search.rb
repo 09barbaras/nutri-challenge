@@ -6,8 +6,8 @@
 #
 # A nutritionist's distance is to their nearest service. When they were
 # found only through a service name, it is to the nearest service that
-# matched instead. Ties go by name; nutritionists with no services come
-# last.
+# matched instead. Ties go by name, then id (so pages never repeat or skip
+# anyone); nutritionists with no services come last.
 #
 # with_services loads each nutritionist's services in the same spirit:
 # nearest first, and the matching ones first when the nutritionist was
@@ -50,7 +50,7 @@ class NutritionistSearch
     Nutritionist
       .where(matching_ids)
       .joins("LEFT JOIN (#{distances.to_sql}) distances ON distances.nutritionist_id = nutritionists.id")
-      .order(sql(NUTRITIONIST_ORDER), :name)
+      .order(sql(NUTRITIONIST_ORDER), :name, :id)
   end
 
   # Loads the nutritionists (e.g. one page of #call) with their services

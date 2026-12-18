@@ -234,4 +234,18 @@ RSpec.describe "Appointment requests", type: :request do
       end
     end
   end
+
+  # Outside the Swagger docs: Ruby would roll 30 February over to March.
+  describe "POST with a date that doesn't exist" do
+    it "answers 422 instead of booking another day" do
+      post "/api/v1/appointment_requests", as: :json, params: {
+        service_id: create(:service).id,
+        starts_at: "#{Date.current.year + 1}-02-30T10:00:00+00:00",
+        patient: { name: "Ana Silva", email: "ana@example.com" }
+      }
+
+      expect(response).to have_http_status(:unprocessable_content)
+      expect(response.parsed_body.dig("errors", "starts_at")).to eq([ "is invalid" ])
+    end
+  end
 end
