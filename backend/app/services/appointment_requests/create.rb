@@ -31,19 +31,20 @@ module AppointmentRequests
     def call
       patient = find_patient
       starts_at = parse_starts_at
+      # The slot rules check the same end that is saved.
+      ends_at = @service.ends_at_for(starts_at) if starts_at && @service
       check_service
       check_patient(patient)
-      check_slot(starts_at)
+      check_slot(starts_at, ends_at)
       return failure if @errors.any?
 
-      ends_at = starts_at + @service.duration_minutes.minutes
       ActiveRecord::Base.transaction do
         patient = lock_patient(patient.email, patient.name)
         # Patients share this lock, so they don't wait for each other; an Accept
         # (FOR UPDATE) waits for them and they wait for it. Taken before the
         # old pending request is touched, so it can't deadlock with Accept.
         @service.nutritionist.lock!("FOR SHARE")
-        if taken?(starts_at, ends_at)
+        if AppointmentRequest.accepted_overlapping(@service.nutritionist_id, starts_at, ends_at).exists?
           @errors[:starts_at] << I18n.t(:no_longer_available, scope: "appointment_requests.errors")
           raise ActiveRecord::Rollback
         end
@@ -71,14 +72,6 @@ module AppointmentRequests
         Patient.sanitize_sql([ "SELECT pg_advisory_xact_lock(hashtext(?))", email ])
       )
       Patient.find_or_initialize_by(email:).tap { |patient| patient.update!(name:) }
-    end
-
-    # Overlaps an accepted request of this nutritionist.
-    def taken?(starts_at, ends_at)
-      AppointmentRequest.accepted
-                        .where(nutritionist_id: @service.nutritionist_id)
-                        .overlapping(starts_at, ends_at)
-                        .exists?
     end
 
     # Any pending request is cancelled (one pending per patient), but one
@@ -132,11 +125,11 @@ module AppointmentRequests
       end
     end
 
-    def check_slot(starts_at)
+    def check_slot(starts_at, ends_at)
       if starts_at.nil?
         @errors[:starts_at] << I18n.t("errors.messages.blank") if @starts_at_input.blank?
       elsif @service
-        error = SlotRules.error_for(starts_at, duration_minutes: @service.duration_minutes, now: @now)
+        error = SlotRules.error_for(starts_at, ends_at:, now: @now)
         @errors[:starts_at] << error if error
       end
     end

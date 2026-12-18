@@ -18,6 +18,12 @@ class AppointmentRequest < ApplicationRecord
     where("tstzrange(starts_at, ends_at, '[)') && tstzrange(?, ?, '[)')", starts_at, ends_at)
   }
 
+  # The nutritionist's accepted requests in [starts_at, ends_at): a new
+  # request there can't be made.
+  scope :accepted_overlapping, lambda { |nutritionist_id, starts_at, ends_at|
+    accepted.where(nutritionist_id:).overlapping(starts_at, ends_at)
+  }
+
   # What a nutritionist still has to answer, soonest first.
   scope :upcoming_pending, -> { answerable.order(:starts_at, :id) }
 

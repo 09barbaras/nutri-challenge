@@ -20,6 +20,14 @@ RSpec.describe Service, type: :model do
     expect(Service.new.currency).to eq("EUR")
   end
 
+  describe "#ends_at_for" do
+    it "adds the service's duration to the start" do
+      starts_at = Time.zone.local(2026, 12, 21, 10, 0)
+
+      expect(build(:service, duration_minutes: 45).ends_at_for(starts_at)).to eq(starts_at + 45.minutes)
+    end
+  end
+
   describe "database constraints" do
     let(:service) { create(:service) }
 

@@ -102,6 +102,26 @@ RSpec.describe AppointmentRequest, type: :model do
     end
   end
 
+  describe ".accepted_overlapping" do
+    let(:starts_at) { Time.zone.local(2026, 12, 21, 10, 0) }
+    let(:service) { create(:service) }
+
+    def request(status, service: self.service, from: 0)
+      create(:appointment_request, service:, status:, starts_at: starts_at + from.minutes,
+                                   ends_at: starts_at + (from + 30).minutes)
+    end
+
+    it "returns only the nutritionist's accepted requests that overlap the range" do
+      accepted = request(:accepted)
+      request(:pending)
+      request(:accepted, service: create(:service))
+      request(:accepted, from: 60)
+
+      expect(AppointmentRequest.accepted_overlapping(service.nutritionist_id, starts_at, starts_at + 1.hour))
+        .to contain_exactly(accepted)
+    end
+  end
+
   describe ".overlapping_pending_counts" do
     let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
     let(:slot) { now + 1.day }

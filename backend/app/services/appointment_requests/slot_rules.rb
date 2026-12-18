@@ -10,13 +10,13 @@ module AppointmentRequests
 
     # Returns the first broken rule as a message for starts_at, or nil, in
     # the current locale.
-    def self.error_for(starts_at, duration_minutes:, now: Time.current)
-      new(starts_at.in_time_zone, duration_minutes, now.in_time_zone).error
+    def self.error_for(starts_at, ends_at:, now: Time.current)
+      new(starts_at.in_time_zone, ends_at.in_time_zone, now.in_time_zone).error
     end
 
-    def initialize(starts_at, duration_minutes, now)
+    def initialize(starts_at, ends_at, now)
       @starts_at = starts_at
-      @ends_at = starts_at + duration_minutes.minutes
+      @ends_at = ends_at
       @now = now
     end
 

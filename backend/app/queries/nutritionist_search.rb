@@ -56,10 +56,9 @@ class NutritionistSearch
   # Loads the nutritionists (e.g. one page of #call) with their services
   # and locations, the services in card order.
   def with_services(nutritionists)
-    # reorder: replaces the association's default order(:name).
     service_order = Service.joins(:location, :nutritionist)
       .select(Service.arel_table[Arel.star], sql("#{METERS} AS distance_meters"))
-      .reorder(sql(SERVICE_ORDER), :name)
+      .order(sql(SERVICE_ORDER), :name)
 
     nutritionists.to_a.tap do |records|
       ActiveRecord::Associations::Preloader.new(records:, associations: :services, scope: service_order).call

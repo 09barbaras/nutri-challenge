@@ -14,6 +14,12 @@ class Nutritionist < ApplicationRecord
     select(arel_table[Arel.star], pending_count.arel.as("pending_count")).order(:name)
   end
 
+  # avatar_url is stored as a path (/avatars/…); the API prefixes the
+  # request's base URL so the client gets a full URL wherever it's served.
+  def avatar_url_from(base_url)
+    avatar_url && "#{base_url}#{avatar_url}"
+  end
+
   validates :name, :title, presence: true
   validates :license_number, presence: true, uniqueness: true
 end
