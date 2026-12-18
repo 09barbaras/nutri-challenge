@@ -1,12 +1,11 @@
 import { ChevronLeft, ChevronRight, History } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { Link, Navigate, useParams } from 'react-router'
+import { Link, useParams } from 'react-router'
 import AnswerRequestModal from '../components/AnswerRequestModal'
+import AppointmentRequestList from '../components/AppointmentRequestList'
 import Button from '../components/Button'
 import ComingSoonButton from '../components/ComingSoonButton'
-import { LoadError } from '../components/Message'
-import RequestCard, { RequestCardSkeleton } from '../components/RequestCard'
 import PageArrow from '../components/PageArrow'
 import Toast from '../components/Toast'
 import usePageParam from '../hooks/usePageParam'
@@ -14,83 +13,11 @@ import useToast from '../hooks/useToast'
 import useAppointmentRequests from '../queries/useAppointmentRequests'
 
 // Mockup 2's panel: a nutritionist's pending requests that start in the
-// future, 3 per page. The arrows move between server pages (?page=), so
+// future. The arrows move between server pages (?page=), so
 // reload and the back button keep the page.
 
-const PER_PAGE = 3
-const GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-3'
 const ICON_BUTTON =
   'grid size-8 place-items-center rounded-card border border-border'
-
-// Skeletons fill the slots a short page leaves; on mobile, where the
-// cards stack, they're hidden.
-function Filler({ count }) {
-  return Array.from({ length: count }, (_, index) => (
-    <div key={`filler-${index}`} className="hidden sm:grid">
-      <RequestCardSkeleton />
-    </div>
-  ))
-}
-
-function Requests({ query, hrefFor, onAnswer }) {
-  const { t } = useTranslation()
-  const { data, isPending, isError, isPlaceholderData, refetch } = query
-
-  if (isPending) {
-    return (
-      <section
-        aria-busy="true"
-        aria-label={t('requests.loading')}
-        className={GRID}
-      >
-        {Array.from({ length: PER_PAGE }, (_, index) => (
-          <RequestCardSkeleton key={index} />
-        ))}
-      </section>
-    )
-  }
-
-  if (isError) {
-    return (
-      <LoadError message={t('requests.loadError')} onRetry={() => refetch()} />
-    )
-  }
-
-  const { appointment_requests: requests, meta } = data
-
-  // A ?page= past the last page (an old link, or answers emptied the last
-  // page) goes to the last page that has requests.
-  if (meta.page > meta.pages) {
-    return <Navigate to={hrefFor(meta.pages)} replace />
-  }
-
-  if (requests.length === 0) {
-    return (
-      <div className="relative">
-        <div className={GRID}>
-          <Filler count={PER_PAGE} />
-        </div>
-        <p className="py-8 text-center text-ink sm:absolute sm:inset-0 sm:grid sm:place-items-center sm:py-0">
-          {t('requests.empty')}
-        </p>
-      </div>
-    )
-  }
-
-  return (
-    <ul
-      aria-busy={isPlaceholderData}
-      className={`${GRID} ${isPlaceholderData ? 'opacity-50 transition-opacity' : ''}`}
-    >
-      {requests.map((request) => (
-        <li key={request.id} className="grid">
-          <RequestCard request={request} onAnswer={onAnswer} />
-        </li>
-      ))}
-      <Filler count={PER_PAGE - requests.length} />
-    </ul>
-  )
-}
 
 // The API answered 401: as if no one were logged in (the id in the URL is
 // no nutritionist). Logging in here means impersonating one on the picker.
@@ -192,7 +119,11 @@ function NutritionistRequestsPage() {
           </div>
         </div>
 
-        <Requests query={query} hrefFor={hrefFor} onAnswer={setAnswering} />
+        <AppointmentRequestList
+          query={query}
+          hrefFor={hrefFor}
+          onAnswer={setAnswering}
+        />
       </section>
 
       {answering && (
