@@ -1,10 +1,10 @@
 class AppointmentRequestSerializer
   include Alba::Resource
+  helper Iso8601Attributes
 
   attributes :id, :status, :service_id, :nutritionist_id
 
-  attribute(:starts_at) { |request| request.starts_at.iso8601 }
-  attribute(:ends_at) { |request| request.ends_at.iso8601 }
+  iso8601_attributes :starts_at, :ends_at
 
   one :patient, resource: PatientSerializer
 end

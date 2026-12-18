@@ -14,4 +14,16 @@ RSpec.describe Nutritionist, type: :model do
   it "allows a missing avatar_url" do
     expect(build(:nutritionist, avatar_url: nil)).to be_valid
   end
+
+  describe "#avatar_url_from" do
+    it "prefixes the stored path with the base URL" do
+      nutritionist = build(:nutritionist, avatar_url: "/avatars/ana.jpg")
+
+      expect(nutritionist.avatar_url_from("http://api.test")).to eq("http://api.test/avatars/ana.jpg")
+    end
+
+    it "is nil without an avatar" do
+      expect(build(:nutritionist, avatar_url: nil).avatar_url_from("http://api.test")).to be_nil
+    end
+  end
 end

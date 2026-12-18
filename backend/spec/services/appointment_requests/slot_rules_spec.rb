@@ -5,7 +5,7 @@ RSpec.describe AppointmentRequests::SlotRules do
   let(:now) { Time.zone.local(2026, 12, 15, 10, 0) }
 
   def error_for(starts_at, duration_minutes: 60)
-    described_class.error_for(starts_at, duration_minutes:, now:)
+    described_class.error_for(starts_at, ends_at: starts_at + duration_minutes.minutes, now:)
   end
 
   def at(day, hour, min = 0, month: 12, year: 2026)

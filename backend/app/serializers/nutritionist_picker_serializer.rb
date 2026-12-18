@@ -5,8 +5,6 @@ class NutritionistPickerSerializer
 
   attributes :id, :name, :title, :pending_count
 
-  # Stored as a path (/avatars/…); the controller passes request.base_url.
-  attribute :avatar_url do |nutritionist|
-    nutritionist.avatar_url && "#{params[:base_url]}#{nutritionist.avatar_url}"
-  end
+  # The controller passes request.base_url (see Nutritionist#avatar_url_from).
+  attribute(:avatar_url) { |nutritionist| nutritionist.avatar_url_from(params[:base_url]) }
 end

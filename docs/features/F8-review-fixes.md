@@ -38,7 +38,7 @@ challenge ready to submit: CI (backend, frontend, E2E) green,
 | Past pending | Still cancelled (the one-pending-per-patient index needs it), but `replaced` is only returned when its `starts_at` is in the future; otherwise `replaced: null` and the success screen shows no "replaces" line |
 | Email as identity | **Unchanged.** The `replaced` details (nutritionist, date) stay, and a returning patient's name is still overwritten. README Known limitations says so, along with "the patient whose request is cancelled gets no email" |
 | Email when Redis is down | **Unchanged code** (logged and skipped, as `answer.rb` explains). PLAN Q-E and README Known limitations say so |
-| Backend cleanups | All five: one avatar-URL helper; one `ends_at` used by both `SlotRules` and `Create`; one ISO-8601 helper for the three serializers; `taken?` becomes an `AppointmentRequest` scope next to `overlapping_answerable`; tiny fixes (the wrong `reorder` comment, `nutritionist_id` dropped from the `replaced` payload, `backend/README.md` points to the root README). Message chains and the seed re-run are left as they are |
+| Backend cleanups | All five: one avatar-URL helper; one `ends_at` used by both `SlotRules` and `Create`; one ISO-8601 helper for the three serializers; `taken?` becomes an `AppointmentRequest` scope next to `overlapping_answerable`; tiny fixes (the wrong `reorder` comment, `backend/README.md` points to the root README). `nutritionist_id` stays in the `replaced` payload: the success screen uses it to pick the same-nutritionist copy (found in F8.2). Message chains and the seed re-run are left as they are |
 | Test layout | **Colocated:** `SearchBar.test.jsx` next to `SearchBar.jsx`; the five `__tests__/` folders go. Backend `spec/` already mirrors `app/` (RSpec convention) and stays |
 | File size | Oxlint `max-lines`: **150** for source, **250** for tests (`skipBlankLines`, `skipComments`). F8.3 turns it on with a temporary list of today's oversized files; each later PR removes its own entries, and F8.8 empties the list. Backend keeps RuboCop's defaults |
 | New code | Hooks in `src/hooks/`, query keys and query hooks in `src/queries/` (frontend refactor plan G2), each with its test beside it |
@@ -71,7 +71,7 @@ Nothing.
 
 ## F8.2 — Backend cleanups
 
-Behaviour unchanged except the `replaced` payload losing `nutritionist_id`.
+Behaviour unchanged.
 
 | # | Task | Files |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ Behaviour unchanged except the `replaced` payload losing `nutritionist_id`.
 | 2.2 | One `ends_at` (from `starts_at` + the service's duration) used by `SlotRules` and `Create` | `backend/app/services/appointment_requests/{slot_rules,create}.rb` |
 | 2.3 | One ISO-8601 helper for the three request serializers | `backend/app/serializers/{appointment_request,nutritionist_request,replaced_request}_serializer.rb` |
 | 2.4 | Spec first, then `taken?` becomes an `AppointmentRequest` scope | `backend/app/models/appointment_request.rb`, `backend/app/services/appointment_requests/create.rb`, `backend/spec/models/appointment_request_spec.rb` |
-| 2.5 | Fix the `reorder` comment; drop `nutritionist_id` from `replaced` (spec + Swagger); `backend/README.md` links to the root README | `backend/app/queries/nutritionist_search.rb`, `backend/app/serializers/replaced_request_serializer.rb`, `backend/swagger/v1/swagger.yaml`, `backend/README.md` |
+| 2.5 | Fix the `reorder` comment; `backend/README.md` links to the root README. `nutritionist_id` stays in `replaced` (the frontend uses it) | `backend/app/queries/nutritionist_search.rb`, `backend/README.md` |
 
 **Check it yourself:** `cd backend && bundle exec rubocop && bundle exec brakeman -q && bundle exec rspec`.
 
