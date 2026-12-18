@@ -84,6 +84,21 @@ RSpec.describe AppointmentRequests::Create do
       expect(result.replaced).to eq(old_request)
     end
 
+    it "cancels one whose time has passed without returning it as replaced" do
+      old_request.update!(starts_at: now - 1.day, ends_at: now - 1.day + 45.minutes)
+
+      result = call
+
+      expect(old_request.reload).to be_cancelled
+      expect(result.replaced).to be_nil
+    end
+
+    it "doesn't return one that starts right now as replaced" do
+      old_request.update!(starts_at: now, ends_at: now + 45.minutes)
+
+      expect(call.replaced).to be_nil
+    end
+
     it "sends no email for the cancelled request" do
       call
 
@@ -198,6 +213,13 @@ RSpec.describe AppointmentRequests::Create do
 
     it "reports a start that isn't an ISO-8601 time" do
       expect(call(starts_at: "tomorrow at ten").errors).to eq(starts_at: [ "is invalid" ])
+    end
+
+    # Ruby rolls them over: 29 Feb 2027 would book Monday 1 March.
+    [ "2027-02-29T10:00:00+00:00", "2027-04-31T10:00:00+01:00", "20270229T100000Z" ].each do |starts_at|
+      it "reports #{starts_at}, a date that doesn't exist, as invalid" do
+        expect(call(starts_at:).errors).to eq(starts_at: [ "is invalid" ])
+      end
     end
 
     # JSON can send any type: none of these may raise (a 500).
