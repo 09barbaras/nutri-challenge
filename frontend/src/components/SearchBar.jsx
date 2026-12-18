@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { LocateFixed } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import editedPlace from '../utils/editedPlace'
 import Button from './Button'
 
 const inputClass =
@@ -39,6 +40,16 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
   function handleSubmit(event) {
     event.preventDefault()
     search(here ? { position: here } : { location: place.trim() })
+  }
+
+  // Typing replaces the position with a place; an edit to the "Current
+  // location" label keeps only what was typed.
+  function handleLocationChange(event) {
+    const { value: next } = event.target
+    const { inputType } = event.nativeEvent
+    const label = t('search.currentLocation')
+    setPlace(here ? editedPlace(label, next, inputType) : next)
+    setHere(null)
   }
 
   function locate() {
@@ -86,11 +97,7 @@ function SearchBar({ term = '', location = '', position = null, onSearch }) {
               aria-label={t('search.locationLabel')}
               placeholder={t('search.locationPlaceholder')}
               value={here ? t('search.currentLocation') : place}
-              onChange={(event) => {
-                // Typing replaces the position with a place.
-                setHere(null)
-                setPlace(event.target.value)
-              }}
+              onChange={handleLocationChange}
               className={`${inputClass} pr-12`}
             />
             <button

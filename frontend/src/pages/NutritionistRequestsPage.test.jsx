@@ -277,6 +277,30 @@ describe('NutritionistRequestsPage', () => {
       expect(screen.getByText(second.patient.name)).toBeInTheDocument()
     })
 
+    it('shows a fresh toast for a second reject in a row', async () => {
+      serveRejectable()
+      const dialog = await openFirst()
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Reject' }))
+      const firstToast = await screen.findByText('Request rejected')
+      const card = (await screen.findByText(second.patient.name)).closest(
+        'article',
+      )
+      fireEvent.click(
+        within(card).getByRole('button', { name: 'Answer request' }),
+      )
+
+      fireEvent.click(
+        within(screen.getByRole('dialog')).getByRole('button', {
+          name: 'Reject',
+        }),
+      )
+
+      // A new element: its 4 s start again and it is announced again.
+      await waitFor(() =>
+        expect(screen.getByText('Request rejected')).not.toBe(firstToast),
+      )
+    })
+
     // The list as the API holds it, 3 per page. The answer handlers
     // change `list.requests` the way the API would.
     function servePaged(list) {

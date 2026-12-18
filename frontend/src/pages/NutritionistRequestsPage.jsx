@@ -11,6 +11,7 @@ import { LoadError } from '../components/Message'
 import RequestCard, { RequestCardSkeleton } from '../components/RequestCard'
 import PageArrow from '../components/PageArrow'
 import Toast from '../components/Toast'
+import useToast from '../hooks/useToast'
 import { pageFrom, queryString, withPage } from '../utils/pageParam'
 
 // Mockup 2's panel: a nutritionist's pending requests that start in the
@@ -134,7 +135,7 @@ function NutritionistRequestsPage() {
   // The request in the answer modal, and the toast after an answer (a
   // message key and count, translated when shown).
   const [answering, setAnswering] = useState(null)
-  const [toast, setToast] = useState(null)
+  const { toast, show: showToast, dismiss: dismissToast } = useToast()
 
   // Every page of this nutritionist's list, so the answered card leaves
   // and the pages after it shift (or ?page= goes back one if it emptied).
@@ -143,7 +144,7 @@ function NutritionistRequestsPage() {
     queryClient.invalidateQueries({ queryKey: ['appointment-requests', id] })
 
   function answered(message) {
-    setToast(message)
+    showToast(message)
     refresh()
   }
 
@@ -222,8 +223,9 @@ function NutritionistRequestsPage() {
         />
       )}
       <Toast
-        message={toast && t(toast.key, { count: toast.count })}
-        onDismiss={() => setToast(null)}
+        id={toast?.id}
+        message={toast && t(toast.message.key, { count: toast.message.count })}
+        onDismiss={dismissToast}
       />
     </div>
   )
