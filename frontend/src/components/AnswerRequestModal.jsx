@@ -1,11 +1,7 @@
-import { useMutation } from '@tanstack/react-query'
 import { Calendar, Clock } from 'lucide-react'
 import { Trans, useTranslation } from 'react-i18next'
-import {
-  acceptAppointmentRequest,
-  rejectAppointmentRequest,
-} from '../api/client.js'
 import useLocale from '../i18n/useLocale'
+import useAnswerRequest from '../queries/useAnswerRequest'
 import errorMessage from '../utils/errorMessage'
 import { formatRequestDate, formatRequestTime } from '../utils/lisbonTime'
 import Button from './Button'
@@ -67,20 +63,17 @@ function AnswerRequest({
     onAnswered(message)
     close()
   }
-  const rejecting = useMutation({
-    mutationFn: () => rejectAppointmentRequest(nutritionistId, request.id),
-    onSuccess: () => answered({ key: 'answer.rejected' }),
-    onError: onFailed,
-  })
-  const accepting = useMutation({
-    mutationFn: () => acceptAppointmentRequest(nutritionistId, request.id),
-    onSuccess: ({ autoRejectedIds }) =>
-      answered(acceptedMessage(autoRejectedIds)),
-    onError: onFailed,
-  })
-  // Only one answer at a time; the latest failure is the one shown.
-  const busy = rejecting.isPending || accepting.isPending
-  const error = accepting.error ?? rejecting.error
+  const { inFlight, error, reject, accept } = useAnswerRequest(
+    nutritionistId,
+    request.id,
+    {
+      onRejected: () => answered({ key: 'answer.rejected' }),
+      onAccepted: ({ autoRejectedIds }) =>
+        answered(acceptedMessage(autoRejectedIds)),
+      onFailed,
+    },
+  )
+  const busy = inFlight !== null
 
   return (
     <div className="flex flex-col gap-6">
@@ -119,25 +112,19 @@ function AnswerRequest({
           green that keeps white text readable. */}
       <div className="grid grid-cols-2 gap-3">
         <Button
-          onClick={() => {
-            accepting.reset()
-            rejecting.mutate()
-          }}
+          onClick={reject}
           disabled={busy}
           className="font-semibold hover:brightness-95"
         >
-          {rejecting.isPending ? t('answer.rejecting') : t('answer.reject')}
+          {inFlight === 'reject' ? t('answer.rejecting') : t('answer.reject')}
         </Button>
         <Button
-          onClick={() => {
-            rejecting.reset()
-            accepting.mutate()
-          }}
+          onClick={accept}
           disabled={busy}
           variant="secondary"
           className="font-semibold hover:brightness-95"
         >
-          {accepting.isPending ? t('answer.accepting') : t('answer.accept')}
+          {inFlight === 'accept' ? t('answer.accepting') : t('answer.accept')}
         </Button>
       </div>
     </div>

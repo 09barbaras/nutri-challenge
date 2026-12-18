@@ -1,9 +1,8 @@
-import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Link } from 'react-router'
-import { getNutritionistPicker } from '../api/client.js'
 import Avatar from '../components/Avatar'
 import { LoadError, Message } from '../components/Message'
+import useNutritionistPicker from '../queries/useNutritionistPicker'
 
 // The app has no sign-in (per the brief), so a visitor picks which
 // nutritionist to act as. No mockup: cards in a 3-up grid, styled like
@@ -60,10 +59,7 @@ function NutritionistLink({ nutritionist }) {
 
 function Nutritionists() {
   const { t } = useTranslation()
-  const { data, isPending, isError, refetch } = useQuery({
-    queryKey: ['nutritionist-picker'],
-    queryFn: getNutritionistPicker,
-  })
+  const { data, isPending, isError, refetch } = useNutritionistPicker()
 
   if (isPending) {
     return (

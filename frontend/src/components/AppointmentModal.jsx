@@ -1,8 +1,7 @@
 import { useId, useState } from 'react'
-import { useMutation } from '@tanstack/react-query'
 import { Trans, useTranslation } from 'react-i18next'
-import { createAppointmentRequest } from '../api/client.js'
 import useLocale from '../i18n/useLocale'
+import useCreateAppointmentRequest from '../queries/useCreateAppointmentRequest'
 import formatPrice from '../utils/formatPrice'
 import { formatLisbon, toLisbonIso } from '../utils/lisbonTime'
 import mapFormError from '../utils/mapFormError'
@@ -59,10 +58,7 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
     date: '',
     time: '',
   })
-  const mutation = useMutation({
-    mutationFn: createAppointmentRequest,
-    onSuccess: onSent,
-  })
+  const mutation = useCreateAppointmentRequest(onSent)
   const { fields: errors, general } = mapFormError(mutation.error, t)
 
   const set = (field) => (event) =>

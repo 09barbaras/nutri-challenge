@@ -1,10 +1,7 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { ChevronLeft, ChevronRight, History } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
 import { Link, Navigate, useParams, useSearchParams } from 'react-router'
-import { getAppointmentRequests } from '../api/client.js'
-import { hasStatus } from '../api/errors.js'
 import AnswerRequestModal from '../components/AnswerRequestModal'
 import Button from '../components/Button'
 import ComingSoonButton from '../components/ComingSoonButton'
@@ -13,6 +10,7 @@ import RequestCard, { RequestCardSkeleton } from '../components/RequestCard'
 import PageArrow from '../components/PageArrow'
 import Toast from '../components/Toast'
 import useToast from '../hooks/useToast'
+import useAppointmentRequests from '../queries/useAppointmentRequests'
 import { pageFrom, queryString, withPage } from '../utils/pageParam'
 
 // Mockup 2's panel: a nutritionist's pending requests that start in the
@@ -123,33 +121,22 @@ function NutritionistRequestsPage() {
   const [searchParams] = useSearchParams()
   const page = pageFrom(searchParams)
 
-  // The current page stays (dimmed) while the next one loads, but only for
-  // the same nutritionist: another one starts from the skeletons.
-  const query = useQuery({
-    queryKey: ['appointment-requests', id, page],
-    queryFn: () => getAppointmentRequests(id, { page }),
-    placeholderData: (previous, previousQuery) =>
-      previousQuery?.queryKey[1] === id ? previous : undefined,
-  })
-  const { data, error } = query
+  const query = useAppointmentRequests(id, page)
+  const { data, refresh, isUnauthorized } = query
 
   // The request in the answer modal, and the toast after an answer (a
   // message key and count, translated when shown).
   const [answering, setAnswering] = useState(null)
   const { toast, show: showToast, dismiss: dismissToast } = useToast()
 
-  // Every page of this nutritionist's list, so the answered card leaves
-  // and the pages after it shift (or ?page= goes back one if it emptied).
-  const queryClient = useQueryClient()
-  const refresh = () =>
-    queryClient.invalidateQueries({ queryKey: ['appointment-requests', id] })
-
+  // The answered card leaves and the pages after it shift (or ?page= goes
+  // back one if it emptied).
   function answered(message) {
     showToast(message)
     refresh()
   }
 
-  if (hasStatus(error, 401)) return <LogIn />
+  if (isUnauthorized) return <LogIn />
 
   const meta = data?.meta
   const previous = meta && meta.page > 1 ? meta.page - 1 : null
