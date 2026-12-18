@@ -279,11 +279,12 @@ Fixes and a light refactor from the backend and frontend reviews: date, search-o
 | **F8.6 Query hooks** | `queryKeys` + five query/mutation hooks |
 | **F8.7 Page param** | Strict `?page=`; `usePageParam` |
 | **F8.8 Split large files** | `AppointmentModal` and the requests page split; big test files split |
-| **F8.9 Answer labels, API_URL** | Distinct *Answer request* names; `API_URL` fallback in dev only |
-| **F8.10 QueryState** | One pending / error / retry / empty component for the three pages; shared loading strings |
-| **F8.11 Error boundary** | A translated fallback with *Reload* instead of a blank page |
-| **F8.12 Lisbon time helpers** | One module for the Lisbon time zone, used by `slots` and `lisbonTime` |
-| **F8.13 Final review** | Whole-repo review against the brief's criteria; approved small fixes; F8 marked done |
+| **F8.9 Folder structure** | Pages in their own folders, one component per file; shared components in `ui/` and `layout/`; API calls by resource |
+| **F8.10 Answer labels, API_URL** | Distinct *Answer request* names; `API_URL` fallback in dev only |
+| **F8.11 QueryState** | One pending / error / retry / empty component for the three pages; shared loading strings |
+| **F8.12 Error boundary** | A translated fallback with *Reload* instead of a blank page |
+| **F8.13 Lisbon time helpers** | One module for the Lisbon time zone, used by `slots` and `lisbonTime` |
+| **F8.14 Final review** | Whole-repo review against the brief's criteria; approved small fixes; F8 marked done |
 
 **AC:** every F8.x check in the task list passes; CI green on each PR.
 
@@ -351,7 +352,7 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 6. F5 location input and crosshair ✅
 7. F6 i18n ✅
 8. F7 Elasticsearch (extra mile): not done
-9. F8 Review fixes (F8.1 → F8.13)
+9. F8 Review fixes (F8.1 → F8.14)
 10. Next steps (not planned): history, upcoming appointments and online services
 
 ## 8. Verification (end-to-end)
