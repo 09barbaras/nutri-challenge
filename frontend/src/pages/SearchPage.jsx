@@ -1,12 +1,11 @@
-import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Navigate, useSearchParams } from 'react-router'
-import { getNutritionists } from '../api/client.js'
 import NutritionistCard from '../components/NutritionistCard'
 import { LoadError, Message } from '../components/Message'
 import Pagination from '../components/Pagination'
 import OriginBanner from '../components/OriginBanner'
 import SearchBar from '../components/SearchBar'
+import useNutritionists from '../queries/useNutritionists'
 import { queryString, withPage } from '../utils/pageParam'
 import { searchFrom, toSearchParams } from '../utils/searchParams'
 
@@ -34,13 +33,10 @@ function SkeletonCard() {
 
 function Results({ search, hrefFor }) {
   const { t } = useTranslation()
-  // keepPreviousData: during a new search the old results stay (dimmed)
-  // instead of falling back to the skeletons.
-  const { data, isPending, isError, isPlaceholderData, refetch } = useQuery({
-    queryKey: ['nutritionists', search],
-    queryFn: () => getNutritionists(search),
-    placeholderData: keepPreviousData,
-  })
+  // During a new search the old results stay (dimmed) instead of falling
+  // back to the skeletons.
+  const { data, isPending, isError, isPlaceholderData, refetch } =
+    useNutritionists(search)
 
   if (isPending) {
     return (
