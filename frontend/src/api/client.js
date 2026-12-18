@@ -1,39 +1,43 @@
 import i18n from '../i18n'
+import { ApiError, ValidationError } from './errors.js'
 import { queryString, withPage } from '../utils/pageParam'
 
 export const API_URL = import.meta.env.VITE_API_URL ?? 'http://localhost:3000'
 
-// A 422 from the API: `errors` maps each field to its messages
-// (patient ones as "patient.name"), so a form can show them inline.
-export class ValidationError extends Error {
-  constructor(errors) {
-    super('Validation failed')
-    this.name = 'ValidationError'
-    this.status = 422
-    this.errors = errors
+// Callers catch these; re-exported so the client is the one import.
+export { ApiError, ValidationError }
+
+// A success's body as JSON, or null when it's empty (a 204). A body
+// that isn't JSON throws: something other than the API answered.
+async function bodyOf(response) {
+  const text = await response.text()
+  return text ? JSON.parse(text) : null
+}
+
+// A failure's body as JSON, or null when it's empty or not JSON (a
+// proxy's HTML error page), so the error still carries the status.
+async function failureBodyOf(response) {
+  try {
+    return await bodyOf(response)
+  } catch {
+    return null
   }
 }
 
-// A failed response as an error: `status` lets a page tell "not found"
-// (404) or "who are you?" (401) from a failure, and the message is the
-// API's own ({ error }) when it sent one. A 422 with field errors is a
+// A failed response as an ApiError; a 422 with field errors is a
 // ValidationError.
 async function failure(method, path, response) {
-  const body = await response.json().catch(() => null)
+  const body = await failureBodyOf(response)
   if (response.status === 422 && body?.errors) {
     return new ValidationError(body.errors)
   }
-  return Object.assign(
-    new Error(
-      body?.error ?? `${method} ${path} failed with ${response.status}`,
-    ),
-    { status: response.status },
-  )
+  const fallback = `${method} ${path} failed with ${response.status}`
+  return new ApiError(response.status, body, fallback)
 }
 
-// A JSON request, with an optional JSON body; returns the parsed body or
-// throws (see failure). Accept-Language asks the API to answer in the
-// app's language, so its messages match the page.
+// A JSON request, with an optional JSON body; returns the parsed body
+// (null when empty) or throws an ApiError. Accept-Language asks the API
+// to answer in the app's language, so its messages match the page.
 async function apiRequest(method, path, { headers = {}, body } = {}) {
   const response = await fetch(`${API_URL}${path}`, {
     method,
@@ -46,7 +50,7 @@ async function apiRequest(method, path, { headers = {}, body } = {}) {
     body: body === undefined ? undefined : JSON.stringify(body),
   })
   if (!response.ok) throw await failure(method, path, response)
-  return response.json()
+  return bodyOf(response)
 }
 
 export const apiGet = (path, options) => apiRequest('GET', path, options)

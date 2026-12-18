@@ -116,7 +116,7 @@ second toast stays its full 4 s.
 
 | # | Task | Files |
 | --- | --- | --- |
-| 5.1 | Tests first, then `ApiError` (`status`, `body`, `isValidation`, `fieldErrors`), `ValidationError` as its subclass, `hasStatus`; `apiRequest` returns `null` on 204 or an empty body | `frontend/src/api/{errors,client}.js` (+ tests) |
+| 5.1 | Tests first, then `ApiError` (`status`, `apiMessage`: the API's sentence or null), `ValidationError` as its subclass with the field `errors` (so no `isValidation`/`fieldErrors` getters), `hasStatus`; `apiRequest` returns `null` on 204 or an empty body | `frontend/src/api/{errors,client}.js` (+ tests) |
 | 5.2 | Tests first, then `errorMessage(error, t, overrides)`; `formErrors` → `mapFormError` uses it for `general` and guards empty or non-string messages | `frontend/src/utils/{errorMessage,formErrors}.js` (+ tests) |
 | 5.3 | Missing test: Reject fails, then Accept succeeds → the old error clears and `onAnswered` gets the accept message. Then `AnswerRequestModal` uses `errorMessage(error, t, { 404: 'answer.gone' })` | `frontend/src/components/AnswerRequestModal.{jsx,test.jsx}` |
 

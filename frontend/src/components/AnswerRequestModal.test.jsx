@@ -170,6 +170,24 @@ describe('AnswerRequestModal', () => {
     )
   })
 
+  it('clears a failed reject once Accept works', async () => {
+    server.use(
+      http.patch(urlFor('reject'), () =>
+        HttpResponse.json({ error: 'Not found' }, { status: 404 }),
+      ),
+    )
+    acceptRejecting([])
+    const { onAnswered } = renderModal()
+    fireEvent.click(reject())
+    await screen.findByRole('alert')
+
+    fireEvent.click(accept())
+
+    await waitFor(() => expect(onAnswered).toHaveBeenCalledOnce())
+    expect(toastText(onAnswered)).toBe('Request accepted')
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
   it('on a 409 taken time shows it in the modal', async () => {
     server.use(
       http.patch(urlFor('accept'), () =>

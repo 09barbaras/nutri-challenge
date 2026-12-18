@@ -1,4 +1,5 @@
-import { ValidationError } from '../api/client.js'
+import { ValidationError } from '../api/errors.js'
+import errorMessage from './errorMessage'
 
 // What the appointment form shows for a failed request: one message per
 // field (shown inline) and one general message (shown above the button).
@@ -24,18 +25,21 @@ function generalMessage(error, t) {
   if (error instanceof ValidationError) {
     return error.errors.service_id ? t('form.serviceGone') : null
   }
-  // A 409 is a sentence from the API; anything else is unexpected.
-  return error.status === 409 ? error.message : t('common.failed')
+  return errorMessage(error, t)
 }
 
-function formErrors(error, t) {
+// Skips what isn't a message (an empty string, null) instead of throwing.
+const isMessage = (message) => typeof message === 'string' && message !== ''
+
+function mapFormError(error, t) {
   if (!error) return { fields: {}, general: null }
 
   const fields = {}
   if (error instanceof ValidationError) {
     for (const [field, messages] of Object.entries(error.errors)) {
-      if (!(field in FIELD_LABELS) || !messages?.length) continue
-      fields[field] = messages
+      const shown = Array.isArray(messages) ? messages.filter(isMessage) : []
+      if (!(field in FIELD_LABELS) || shown.length === 0) continue
+      fields[field] = shown
         .map((message) => fullMessage(field, message, t))
         .join('. ')
     }
@@ -43,4 +47,4 @@ function formErrors(error, t) {
   return { fields, general: generalMessage(error, t) }
 }
 
-export default formErrors
+export default mapFormError

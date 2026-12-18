@@ -3,9 +3,9 @@ import { useMutation } from '@tanstack/react-query'
 import { Trans, useTranslation } from 'react-i18next'
 import { createAppointmentRequest } from '../api/client.js'
 import useLocale from '../i18n/useLocale'
-import formErrors from '../utils/formErrors'
 import formatPrice from '../utils/formatPrice'
 import { formatLisbon, toLisbonIso } from '../utils/lisbonTime'
+import mapFormError from '../utils/mapFormError'
 import { timeSlots } from '../utils/slots'
 import Button from './Button'
 import DateCalendar from './DateCalendar'
@@ -63,7 +63,7 @@ function RequestForm({ nutritionist, service, titleId, onSent }) {
     mutationFn: createAppointmentRequest,
     onSuccess: onSent,
   })
-  const { fields: errors, general } = formErrors(mutation.error, t)
+  const { fields: errors, general } = mapFormError(mutation.error, t)
 
   const set = (field) => (event) =>
     setValues((current) => ({ ...current, [field]: event.target.value }))
