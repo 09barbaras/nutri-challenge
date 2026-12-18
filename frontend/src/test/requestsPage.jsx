@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { Link, Route, Routes, useLocation } from 'react-router'
 import { API_URL } from '../api/client.js'
-import NutritionistRequestsPage from '../pages/NutritionistRequestsPage'
+import NutritionistRequestsPage from '../pages/NutritionistRequests/NutritionistRequestsPage'
 import { renderWithQuery } from './render.jsx'
 import { nutritionistRequests, server } from './server.js'
 

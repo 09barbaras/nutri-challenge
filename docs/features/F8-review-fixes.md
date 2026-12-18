@@ -173,21 +173,22 @@ src/
                 Modal, PageArrow
     layout/     Header, Footer
   pages/
-    Search/     SearchPage, SearchResults, SearchResultsSkeleton,
-                SearchBar, OriginBanner, Pagination
-      NutritionistCard/  NutritionistCard, CardDetail, LocationLines,
-                         ServiceDetails, ServiceSelect
+    Search/     SearchPage, SearchResults, SearchBar, OriginBanner,
+                Pagination
+      NutritionistCard/  NutritionistCard, NutritionistCardSkeleton,
+                         CardDetail, LocationLines, ServiceDetails,
+                         ServiceSelect
       AppointmentModal/  AppointmentModal, ServiceSummary, RequestForm,
                          RequestFormFields, RequestSent, Field,
                          FieldError, DateCalendar
     NutritionistPicker/  NutritionistPickerPage, PickerGrid,
-                         NutritionistLink, PendingCount, PickerSkeletonCard
+                         NutritionistLink, PendingCount, PickerSkeletonCard,
+                         styles.js (the grid and card classes they share)
     NutritionistRequests/  NutritionistRequestsPage,
                            AppointmentRequestList, RequestFiller,
-                           RequestCard, RequestCardSkeleton, When, LogIn,
-                           Toast
-      AnswerRequestModal/  AnswerRequestModal, AnswerRequest,
-                           RequestDetail
+                           RequestCard, RequestCardSkeleton, IconLine,
+                           LogIn, Toast, styles.js (the card's box)
+      AnswerRequestModal/  AnswerRequestModal, AnswerRequest
     NotFound/   NotFoundPage
 ```
 
@@ -195,7 +196,7 @@ src/
 | --- | --- | --- |
 | 9.1 | `api/client.js` keeps `apiRequest`, `apiGet/Patch/Post`, `API_URL` and `asNutritionist`; the calls move to `api/nutritionists.js` and `api/appointmentRequests.js`, their tests with them | `frontend/src/api/*` and their callers |
 | 9.2 | Shared components into `components/ui/` and `components/layout/`; `Message.jsx` and `Field.jsx` split into one file per component | `frontend/src/components/**` |
-| 9.3 | Each page into its folder, with the components only it uses; inner components (`SkeletonCard`, `Filler`, `Detail`, `When`…) get their own files. The two `Detail`s become `CardDetail` and `RequestDetail` | `frontend/src/pages/**`, `frontend/src/components/**`, `frontend/src/App.jsx` |
+| 9.3 | Each page into its folder, with the components only it uses; inner components (`SkeletonCard`, `Filler`, `Detail`, `When`…) get their own files. The card's `Detail` becomes `CardDetail`; the answer modal's `Detail` and the request card's `When` were the same, so they become one `IconLine` | `frontend/src/pages/**`, `frontend/src/components/**`, `frontend/src/App.jsx` |
 | 9.4 | `src/test/` helpers follow the new paths; CLAUDE.md describes the layout | `frontend/src/test/*`, `CLAUDE.md` |
 
 **Check it yourself:** `cd frontend && npm test && npm run lint && npm run build`

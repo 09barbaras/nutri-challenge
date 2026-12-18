@@ -2,7 +2,7 @@ import { useMutation } from '@tanstack/react-query'
 import {
   acceptAppointmentRequest,
   rejectAppointmentRequest,
-} from '../api/client.js'
+} from '../api/appointmentRequests.js'
 
 // Reject or accept one pending request. Only one answer at a time:
 // `inFlight` names the one being sent ('reject' or 'accept', else null),

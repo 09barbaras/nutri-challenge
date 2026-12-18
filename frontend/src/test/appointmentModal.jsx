@@ -2,7 +2,7 @@ import { fireEvent, screen } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, vi } from 'vitest'
 import { API_URL } from '../api/client.js'
-import AppointmentModal from '../components/AppointmentModal'
+import AppointmentModal from '../pages/Search/AppointmentModal/AppointmentModal'
 import { renderWithQuery } from './render.jsx'
 import { server } from './server.js'
 
