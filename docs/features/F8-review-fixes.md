@@ -3,9 +3,9 @@
 Status: **planned** · One branch and PR per sub-step:
 `f8.1-backend-logic`, `f8.2-backend-cleanups`, `f8.3-colocate-tests`,
 `f8.4-searchbar-toast`, `f8.5-api-errors`, `f8.6-query-hooks`,
-`f8.7-page-param`, `f8.8-split-large-files`, `f8.9-a11y-api-url`,
-`f8.10-query-state`, `f8.11-error-boundary`, `f8.12-lisbon-time`,
-`f8.13-final-review`, each
+`f8.7-page-param`, `f8.8-split-large-files`, `f8.9-folder-structure`,
+`f8.10-a11y-api-url`, `f8.11-query-state`, `f8.12-error-boundary`,
+`f8.13-lisbon-time`, `f8.14-final-review`, each
 branched from `main` after the previous one is merged. **Tests first**
 for every behaviour change; refactors keep the existing tests green.
 
@@ -47,8 +47,9 @@ challenge ready to submit: CI (backend, frontend, E2E) green,
 | Errors | `ApiError` (`ValidationError` stays a subclass while migrating) + one `errorMessage(error, t, overrides)`; replaces `formErrors`' general message, `AnswerRequestModal.failureMessage` and the inline 401 check. An empty 204 body returns `null` |
 | Query layer | `queryKeys` keeps today's key shapes (cache unchanged); hooks `useNutritionists`, `useNutritionistPicker`, `useAppointmentRequests` (with `refresh` and `isUnauthorized`), `useAnswerRequest`, `useCreateAppointmentRequest` |
 | Pages | `usePageParam` → `{ page, hrefFor }` (no `?page=1`, keeps the filters); `?page=` accepts only `/^[1-9]\d*$/` |
-| Small wins | Each *Answer request* button gets its own accessible name (`requests.answerFor`, EN + PT). `API_URL` falls back to `localhost:3000` only when `import.meta.env.DEV` (compose runs the dev server, so it still works); a production build without `VITE_API_URL` fails at startup with a clear message. `AppProviders` is left out; the error boundary is F8.11 |
+| Small wins | Each *Answer request* button gets its own accessible name (`requests.answerFor`, EN + PT). `API_URL` falls back to `localhost:3000` only when `import.meta.env.DEV` (compose runs the dev server, so it still works); a production build without `VITE_API_URL` fails at startup with a clear message. `AppProviders` is left out; the error boundary is F8.12 |
 | Tests | Add `@testing-library/user-event` and use it in new and changed tests only (the other `fireEvent` calls stay). Add the review's six missing tests, each in the sub-step that touches that code |
+| Folders | Added after F8.8: pages grouped by page (`pages/Search/`, `pages/NutritionistPicker/`, `pages/NutritionistRequests/`, `pages/NotFound/`), **one component per file**. A component lives with the only page that uses it; shared ones go in `components/ui/` or `components/layout/`. API calls split by resource: `api/nutritionists.js`, `api/appointmentRequests.js`; `api/client.js` keeps the request helpers. Tests move with their file (not split further). No `index.js` re-exports. `hooks/`, `queries/`, `utils/`, `i18n/` unchanged |
 | F7 | Elasticsearch: **not done.** PLAN and README say so |
 | Docs | Done in this doc's own PR (F8.0): PLAN Q-E wording, F7 not done, "page out of range returns an empty list" gains "(the frontend then shows page 1)" to match F1, F8 added; README Known limitations gets the email-as-identity, cancel-email and Redis-down lines |
 | Process | You approve this doc once. For each sub-step: change → checks → `/mattpocock-skills:code-review main` → one stop with the evidence for your commit + PR approval |
@@ -158,59 +159,102 @@ Ends with the `max-lines` override list empty.
 **Check it yourself:** `cd frontend && npm test && npm run lint`; the
 override list in `.oxlintrc.json` is gone.
 
-## F8.9 — Answer labels, API_URL
+## F8.9 — Folder structure
+
+Behaviour unchanged; files move with `git mv` (tests with them) and
+imports follow. Every component gets its own file, named after it.
+
+```
+src/
+  api/          client.js (request helpers, API_URL), errors.js,
+                nutritionists.js, appointmentRequests.js
+  components/
+    ui/         Avatar, Button, ComingSoonButton, Message, LoadError,
+                Modal, PageArrow
+    layout/     Header, Footer
+  pages/
+    Search/     SearchPage, SearchResults, SearchResultsSkeleton,
+                SearchBar, OriginBanner, Pagination
+      NutritionistCard/  NutritionistCard, CardDetail, LocationLines,
+                         ServiceDetails, ServiceSelect
+      AppointmentModal/  AppointmentModal, ServiceSummary, RequestForm,
+                         RequestFormFields, RequestSent, Field,
+                         FieldError, DateCalendar
+    NutritionistPicker/  NutritionistPickerPage, PickerGrid,
+                         NutritionistLink, PendingCount, PickerSkeletonCard
+    NutritionistRequests/  NutritionistRequestsPage,
+                           AppointmentRequestList, RequestFiller,
+                           RequestCard, RequestCardSkeleton, When, LogIn,
+                           Toast
+      AnswerRequestModal/  AnswerRequestModal, AnswerRequest,
+                           RequestDetail
+    NotFound/   NotFoundPage
+```
 
 | # | Task | Files |
 | --- | --- | --- |
-| 9.1 | Test first, then each *Answer request* button is named for its patient (`requests.answerFor`, EN + PT) | `frontend/src/components/RequestCard.{jsx,test.jsx}`, `frontend/src/i18n/{en,pt}.json` |
-| 9.2 | Test first, then `API_URL` falls back only in dev | `frontend/src/api/client.{js,test.js}` |
-| 9.3 | Missing test: `ComingSoonButton` is described as *Coming soon* and clicking it does nothing | `frontend/src/components/ComingSoonButton.test.jsx` |
+| 9.1 | `api/client.js` keeps `apiRequest`, `apiGet/Patch/Post`, `API_URL` and `asNutritionist`; the calls move to `api/nutritionists.js` and `api/appointmentRequests.js`, their tests with them | `frontend/src/api/*` and their callers |
+| 9.2 | Shared components into `components/ui/` and `components/layout/`; `Message.jsx` and `Field.jsx` split into one file per component | `frontend/src/components/**` |
+| 9.3 | Each page into its folder, with the components only it uses; inner components (`SkeletonCard`, `Filler`, `Detail`, `When`…) get their own files. The two `Detail`s become `CardDetail` and `RequestDetail` | `frontend/src/pages/**`, `frontend/src/components/**`, `frontend/src/App.jsx` |
+| 9.4 | `src/test/` helpers follow the new paths; CLAUDE.md describes the layout | `frontend/src/test/*`, `CLAUDE.md` |
+
+**Check it yourself:** `cd frontend && npm test && npm run lint && npm run build`
+(same test count as before); `find src/components -maxdepth 1 -name '*.jsx'`
+prints nothing; the app behaves as before.
+
+## F8.10 — Answer labels, API_URL
+
+| # | Task | Files |
+| --- | --- | --- |
+| 10.1 | Test first, then each *Answer request* button is named for its patient (`requests.answerFor`, EN + PT) | `frontend/src/pages/NutritionistRequests/RequestCard.{jsx,test.jsx}`, `frontend/src/i18n/{en,pt}.json` |
+| 10.2 | Test first, then `API_URL` falls back only in dev | `frontend/src/api/client.{js,test.js}` |
+| 10.3 | Missing test: `ComingSoonButton` is described as *Coming soon* and clicking it does nothing | `frontend/src/components/ui/ComingSoonButton.test.jsx` |
 
 **Check it yourself:** `/nutritionists` → a requests page → a screen
 reader (or the accessibility tree) names each button *Answer request
 from …*; `docker compose up --build` still works.
 
-## F8.10 — QueryState
+## F8.11 — QueryState
 
 | # | Task | Files |
 | --- | --- | --- |
-| 10.1 | Tests first, then `QueryState`: pending → the page's skeleton, error → `LoadError` with *Try again*, empty → the page's empty state, else its children with the data | `frontend/src/components/QueryState.{jsx,test.jsx}` |
-| 10.2 | The three pages use it; their own skeletons and empty states stay | `frontend/src/pages/{SearchPage,NutritionistPickerPage,NutritionistRequestsPage}.jsx` |
-| 10.3 | The identical `search.loading`/`loadError` and `picker.loading`/`loadError` become one `nutritionists.*` pair (EN + PT); the key test still passes | `frontend/src/i18n/{en,pt}.json`, the two pages |
+| 11.1 | Tests first, then `QueryState`: pending → the page's skeleton, error → `LoadError` with *Try again*, empty → the page's empty state, else its children with the data | `frontend/src/components/ui/QueryState.{jsx,test.jsx}` |
+| 11.2 | The three pages use it; their own skeletons and empty states stay | `frontend/src/pages/{Search/SearchPage,NutritionistPicker/NutritionistPickerPage,NutritionistRequests/NutritionistRequestsPage}.jsx` |
+| 11.3 | The identical `search.loading`/`loadError` and `picker.loading`/`loadError` become one `nutritionists.*` pair (EN + PT); the key test still passes | `frontend/src/i18n/{en,pt}.json`, the two pages |
 
 **Check it yourself:** stop the API (`docker compose stop api`) → each
 page shows its error and *Try again*; start it → *Try again* loads.
 
-## F8.11 — Error boundary
+## F8.12 — Error boundary
 
 | # | Task | Files |
 | --- | --- | --- |
-| 11.1 | Tests first, then `AppErrorBoundary`: a render error shows a translated *Something went wrong* panel with a *Reload* button instead of a blank page; the error is logged | `frontend/src/components/AppErrorBoundary.{jsx,test.jsx}`, `frontend/src/i18n/{en,pt}.json` |
-| 11.2 | `main.jsx` wraps the app in it | `frontend/src/main.jsx` |
+| 12.1 | Tests first, then `AppErrorBoundary`: a render error shows a translated *Something went wrong* panel with a *Reload* button instead of a blank page; the error is logged | `frontend/src/components/layout/AppErrorBoundary.{jsx,test.jsx}`, `frontend/src/i18n/{en,pt}.json` |
+| 12.2 | `main.jsx` wraps the app in it | `frontend/src/main.jsx` |
 
 **Check it yourself:** `cd frontend && npm test`; the fallback is shown
 in the component test (no page can be made to crash on purpose).
 
-## F8.12 — Lisbon time helpers
+## F8.13 — Lisbon time helpers
 
 Behaviour unchanged; the existing `slots` and `lisbonTime` tests are the
 safety net.
 
 | # | Task | Files |
 | --- | --- | --- |
-| 12.1 | Tests first, then one module with the time zone and its parts: `lisbonDateParts(instant)`, `lisbonDateString(instant)` | `frontend/src/utils/lisbon.{js,test.js}` |
-| 12.2 | `slots.js` and `lisbonTime.js` use it instead of their own `'Europe/Lisbon'` formatters; a Lisbon instant and a plain calendar date stay separate | `frontend/src/utils/{slots,lisbonTime}.js` |
+| 13.1 | Tests first, then one module with the time zone and its parts: `lisbonDateParts(instant)`, `lisbonDateString(instant)` | `frontend/src/utils/lisbon.{js,test.js}` |
+| 13.2 | `slots.js` and `lisbonTime.js` use it instead of their own `'Europe/Lisbon'` formatters; a Lisbon instant and a plain calendar date stay separate | `frontend/src/utils/{slots,lisbonTime}.js` |
 
 **Check it yourself:** `cd frontend && npm test`; booking still offers
 the same times, including across the March and October clock changes.
 
-## F8.13 — Final review
+## F8.14 — Final review
 
 | # | Task | Files |
 | --- | --- | --- |
-| 13.1 | Review the whole repo (not a diff) against the brief's criteria, code quality first: clarity, modularity, reusability, maintainability, correctness; report findings ranked | — |
-| 13.2 | Fix what you approve from it, small fixes only; anything bigger goes in README Known limitations | as found |
-| 13.3 | PLAN and README mark F8 done | `README.md`, `docs/PLAN.md`, this doc |
+| 14.1 | Review the whole repo (not a diff) against the brief's criteria, code quality first: clarity, modularity, reusability, maintainability, correctness; report findings ranked | — |
+| 14.2 | Fix what you approve from it, small fixes only; anything bigger goes in README Known limitations | as found |
+| 14.3 | PLAN and README mark F8 done | `README.md`, `docs/PLAN.md`, this doc |
 
 **Check it yourself:** `docker compose up --build` from a fresh clone
 works; CI green on `main`.
@@ -221,4 +265,4 @@ works; CI green on `main`.
 
 - [ ] Every F8.x check above passes and is shown with its output
 - [ ] Backend, frontend and E2E workflows green on every sub-step PR
-- [ ] F8.1–F8.13 PRs merged to `main` with your approval
+- [ ] F8.1–F8.14 PRs merged to `main` with your approval
