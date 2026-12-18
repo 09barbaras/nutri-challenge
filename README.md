@@ -169,6 +169,7 @@ The services check these first, but Postgres has the last word, so a race or a b
 - **"Use my location" needs `localhost` or https and the browser's permission.** When it's blocked or fails, a short message under the field says so and nothing else changes.
 - **A patient is identified only by their email** (there is no sign-in). Anyone who books with that email replaces the patient's pending request, sees which nutritionist and time it was for, and changes the name on file. The patient whose request is replaced gets no email.
 - **Data isn't translated:** names, titles, service names and clinics are shown as stored. Translating them needs translated columns per record.
+- **Review fixes left undone (F8.10–F8.14):** every *Answer request* button has the same accessible name; `API_URL` falls back to `localhost:3000` in a production build too; each page writes its own loading, error and empty states (no shared component); there is no error boundary, so a render error shows a blank page; Lisbon time is formatted in two modules (`slots`, `lisbonTime`).
 - **No typo tolerance** in search (F7, Elasticsearch, not done), **no history** of answered requests, **no online services** (next steps).
 
 ## Status
@@ -181,4 +182,4 @@ The services check these first, but Postgres has the last word, so a race or a b
 - [x] F5 Location input and crosshair (extra mile)
 - [x] F6 i18n EN/PT (extra mile)
 - [ ] F7 Elasticsearch adapter (extra mile): not done
-- [ ] F8 Review fixes
+- [x] F8 Review fixes F8.1–F8.9 (F8.10–F8.14 not done, see Known limitations)
