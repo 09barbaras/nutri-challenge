@@ -5,8 +5,8 @@ import { LoadError, Message } from '../components/Message'
 import Pagination from '../components/Pagination'
 import OriginBanner from '../components/OriginBanner'
 import SearchBar from '../components/SearchBar'
+import usePageParam from '../hooks/usePageParam'
 import useNutritionists from '../queries/useNutritionists'
-import { queryString, withPage } from '../utils/pageParam'
 import { searchFrom, toSearchParams } from '../utils/searchParams'
 
 // Same box as NutritionistCard, with grey blocks where its content goes.
@@ -114,15 +114,13 @@ function Results({ search, hrefFor }) {
 function SearchPage() {
   const [searchParams, setSearchParams] = useSearchParams()
   const current = searchFrom(searchParams)
+  // The page itself comes in `current` (searchFrom), with the rest of the
+  // search the API gets; the hook gives the links to other pages.
+  const { hrefFor } = usePageParam()
 
   // A new search starts again at page 1; blanks stay out of the URL.
   function search(next) {
     setSearchParams(toSearchParams(next))
-  }
-
-  // The current search at another page; page 1 leaves ?page= out.
-  function hrefFor(target) {
-    return { search: queryString(withPage(searchParams, target)) }
   }
 
   return (

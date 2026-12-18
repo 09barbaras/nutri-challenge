@@ -1,10 +1,13 @@
-// The ?page= param, shared by the pages and the API client. Page 1 is the
-// default, so it is always left out of the URL.
+// The ?page= param, shared by usePageParam, searchFrom and the API
+// client. Page 1 is the default, so it is always left out of the URL.
 
-// ?page= as a page number; missing or invalid means 1.
+// Only a whole number from 1 up, written plainly ("2", not "02" or "2abc").
+const PAGE_NUMBER = /^[1-9]\d*$/
+
+// ?page= as a page number; missing or anything else means 1.
 export function pageFrom(searchParams) {
-  const page = Number.parseInt(searchParams.get('page'), 10)
-  return page >= 1 ? page : 1
+  const value = searchParams.get('page') ?? ''
+  return PAGE_NUMBER.test(value) ? Number(value) : 1
 }
 
 // A copy of `params` at `page`; page 1 leaves ?page= out.

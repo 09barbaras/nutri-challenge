@@ -356,6 +356,16 @@ describe('SearchPage', () => {
     expect(within(nav).getByText('2')).toHaveAttribute('aria-current', 'page')
   })
 
+  it('fetches page 1 for a ?page= that is not a plain page number', async () => {
+    const pages = recordPages()
+
+    renderWithQuery(<SearchPage />, { route: '/?q=follow&page=2abc' })
+
+    const nav = await screen.findByRole('navigation', { name: 'Pagination' })
+    expect(pages).toEqual([null])
+    expect(within(nav).getByText('1')).toHaveAttribute('aria-current', 'page')
+  })
+
   it('puts the clicked page in ?page=, keeping ?q=', async () => {
     const pages = recordPages()
     renderWithQuery(

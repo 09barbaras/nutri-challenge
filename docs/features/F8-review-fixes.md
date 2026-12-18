@@ -139,7 +139,7 @@ book, accept and reject behave as before.
 | # | Task | Files |
 | --- | --- | --- |
 | 7.1 | Tests first (`2abc`, `1.5`, `0`, `-1`, empty → page 1), then strict `pageFrom` | `frontend/src/utils/pageParam.{js,test.js}` |
-| 7.2 | Tests first, then `usePageParam` → `{ page, hrefFor }`; both paginated pages use it | `frontend/src/hooks/usePageParam.{js,test.js}`, `frontend/src/pages/{SearchPage,NutritionistRequestsPage}.jsx` |
+| 7.2 | Tests first, then `usePageParam` → `{ page, hrefFor }`; both paginated pages use it | `frontend/src/hooks/usePageParam.{js,test.jsx}`, `frontend/src/pages/{SearchPage,NutritionistRequestsPage}.jsx` |
 
 **Check it yourself:** `http://localhost:5173/?page=2abc` → page 1;
 `?page=2` → page 2 with the filters kept.

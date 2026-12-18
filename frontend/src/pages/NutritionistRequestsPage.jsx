@@ -1,7 +1,7 @@
 import { ChevronLeft, ChevronRight, History } from 'lucide-react'
 import { useState } from 'react'
 import { Trans, useTranslation } from 'react-i18next'
-import { Link, Navigate, useParams, useSearchParams } from 'react-router'
+import { Link, Navigate, useParams } from 'react-router'
 import AnswerRequestModal from '../components/AnswerRequestModal'
 import Button from '../components/Button'
 import ComingSoonButton from '../components/ComingSoonButton'
@@ -9,9 +9,9 @@ import { LoadError } from '../components/Message'
 import RequestCard, { RequestCardSkeleton } from '../components/RequestCard'
 import PageArrow from '../components/PageArrow'
 import Toast from '../components/Toast'
+import usePageParam from '../hooks/usePageParam'
 import useToast from '../hooks/useToast'
 import useAppointmentRequests from '../queries/useAppointmentRequests'
-import { pageFrom, queryString, withPage } from '../utils/pageParam'
 
 // Mockup 2's panel: a nutritionist's pending requests that start in the
 // future, 3 per page. The arrows move between server pages (?page=), so
@@ -21,11 +21,6 @@ const PER_PAGE = 3
 const GRID = 'grid grid-cols-1 gap-4 sm:grid-cols-3'
 const ICON_BUTTON =
   'grid size-8 place-items-center rounded-card border border-border'
-
-// Page 1 leaves ?page= out.
-function hrefFor(page) {
-  return { search: queryString(withPage(new URLSearchParams(), page)) }
-}
 
 // Skeletons fill the slots a short page leaves; on mobile, where the
 // cards stack, they're hidden.
@@ -37,7 +32,7 @@ function Filler({ count }) {
   ))
 }
 
-function Requests({ query, onAnswer }) {
+function Requests({ query, hrefFor, onAnswer }) {
   const { t } = useTranslation()
   const { data, isPending, isError, isPlaceholderData, refetch } = query
 
@@ -118,8 +113,7 @@ function LogIn() {
 function NutritionistRequestsPage() {
   const { t } = useTranslation()
   const { id } = useParams()
-  const [searchParams] = useSearchParams()
-  const page = pageFrom(searchParams)
+  const { page, hrefFor } = usePageParam()
 
   const query = useAppointmentRequests(id, page)
   const { data, refresh, isUnauthorized } = query
@@ -198,7 +192,7 @@ function NutritionistRequestsPage() {
           </div>
         </div>
 
-        <Requests query={query} onAnswer={setAnswering} />
+        <Requests query={query} hrefFor={hrefFor} onAnswer={setAnswering} />
       </section>
 
       {answering && (

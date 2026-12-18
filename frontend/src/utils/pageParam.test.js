@@ -6,12 +6,20 @@ describe('pageFrom', () => {
     expect(pageFrom(new URLSearchParams('page=3'))).toBe(3)
   })
 
-  it.each(['', 'page=', 'page=abc', 'page=0', 'page=-2'])(
-    'falls back to 1 for "%s"',
-    (search) => {
-      expect(pageFrom(new URLSearchParams(search))).toBe(1)
-    },
-  )
+  it.each([
+    '',
+    'page=',
+    'page=abc',
+    'page=0',
+    'page=-2',
+    'page=-1',
+    'page=2abc',
+    'page=1.5',
+    'page=01',
+    'page= 2',
+  ])('falls back to 1 for "%s"', (search) => {
+    expect(pageFrom(new URLSearchParams(search))).toBe(1)
+  })
 })
 
 describe('withPage', () => {
