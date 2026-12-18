@@ -3,7 +3,9 @@
 Status: **planned** · One branch and PR per sub-step:
 `f8.1-backend-logic`, `f8.2-backend-cleanups`, `f8.3-colocate-tests`,
 `f8.4-searchbar-toast`, `f8.5-api-errors`, `f8.6-query-hooks`,
-`f8.7-page-param`, `f8.8-split-large-files`, `f8.9-a11y-api-url`, each
+`f8.7-page-param`, `f8.8-split-large-files`, `f8.9-a11y-api-url`,
+`f8.10-query-state`, `f8.11-error-boundary`, `f8.12-lisbon-time`,
+`f8.13-final-review`, each
 branched from `main` after the previous one is merged. **Tests first**
 for every behaviour change; refactors keep the existing tests green.
 
@@ -32,7 +34,7 @@ challenge ready to submit: CI (backend, frontend, E2E) green,
 
 | # | Decision |
 | --- | --- |
-| Scope | Bugs + a light refactor + the backend logic defects. Not the whole frontend refactor plan: `QueryState`, Lisbon time primitives, MSW restructure, `useNativeDialog`, the `NutritionistCard` split and the i18n key moves are left out |
+| Scope | Bugs + a light refactor + the backend logic defects. Not the whole frontend refactor plan: MSW restructure, `useNativeDialog`, `CenteredPanel` and the `NutritionistCard` split are left out. Added after checking F8 against the brief's *code quality* criterion (clarity, modularity, reusability, maintainability, correctness): `QueryState` with shared loading strings, a global error boundary, shared Lisbon time helpers, and a final whole-repo review |
 | Impossible dates | `Create` rejects `starts_at` unless `Date.valid_date?` holds for its year, month and day → 422 on `starts_at` (Rails' *is invalid*) |
 | Search ties | `NutritionistSearch` sorts by `…, :name, :id` |
 | Past pending | Still cancelled (the one-pending-per-patient index needs it), but `replaced` is only returned when its `starts_at` is in the future; otherwise `replaced: null` and the success screen shows no "replaces" line |
@@ -45,7 +47,7 @@ challenge ready to submit: CI (backend, frontend, E2E) green,
 | Errors | `ApiError` (`ValidationError` stays a subclass while migrating) + one `errorMessage(error, t, overrides)`; replaces `formErrors`' general message, `AnswerRequestModal.failureMessage` and the inline 401 check. An empty 204 body returns `null` |
 | Query layer | `queryKeys` keeps today's key shapes (cache unchanged); hooks `useNutritionists`, `useNutritionistPicker`, `useAppointmentRequests` (with `refresh` and `isUnauthorized`), `useAnswerRequest`, `useCreateAppointmentRequest` |
 | Pages | `usePageParam` → `{ page, hrefFor }` (no `?page=1`, keeps the filters); `?page=` accepts only `/^[1-9]\d*$/` |
-| Small wins | Each *Answer request* button gets its own accessible name (`requests.answerFor`, EN + PT). `API_URL` falls back to `localhost:3000` only when `import.meta.env.DEV` (compose runs the dev server, so it still works); a production build without `VITE_API_URL` fails at startup with a clear message. `AppProviders` and a global error boundary are left out |
+| Small wins | Each *Answer request* button gets its own accessible name (`requests.answerFor`, EN + PT). `API_URL` falls back to `localhost:3000` only when `import.meta.env.DEV` (compose runs the dev server, so it still works); a production build without `VITE_API_URL` fails at startup with a clear message. `AppProviders` is left out; the error boundary is F8.11 |
 | Tests | Add `@testing-library/user-event` and use it in new and changed tests only (the other `fireEvent` calls stay). Add the review's six missing tests, each in the sub-step that touches that code |
 | F7 | Elasticsearch: **not done.** PLAN and README say so |
 | Docs | Done in this doc's own PR (F8.0): PLAN Q-E wording, F7 not done, "page out of range returns an empty list" gains "(the frontend then shows page 1)" to match F1, F8 added; README Known limitations gets the email-as-identity, cancel-email and Redis-down lines |
@@ -156,18 +158,62 @@ Ends with the `max-lines` override list empty.
 **Check it yourself:** `cd frontend && npm test && npm run lint`; the
 override list in `.oxlintrc.json` is gone.
 
-## F8.9 — Answer labels, API_URL, docs
+## F8.9 — Answer labels, API_URL
 
 | # | Task | Files |
 | --- | --- | --- |
 | 9.1 | Test first, then each *Answer request* button is named for its patient (`requests.answerFor`, EN + PT) | `frontend/src/components/RequestCard.{jsx,test.jsx}`, `frontend/src/i18n/{en,pt}.json` |
 | 9.2 | Test first, then `API_URL` falls back only in dev | `frontend/src/api/client.{js,test.js}` |
 | 9.3 | Missing test: `ComingSoonButton` is described as *Coming soon* and clicking it does nothing | `frontend/src/components/ComingSoonButton.test.jsx` |
-| 9.4 | PLAN and README mark F8 done | `README.md`, `docs/PLAN.md`, this doc |
 
 **Check it yourself:** `/nutritionists` → a requests page → a screen
 reader (or the accessibility tree) names each button *Answer request
 from …*; `docker compose up --build` still works.
+
+## F8.10 — QueryState
+
+| # | Task | Files |
+| --- | --- | --- |
+| 10.1 | Tests first, then `QueryState`: pending → the page's skeleton, error → `LoadError` with *Try again*, empty → the page's empty state, else its children with the data | `frontend/src/components/QueryState.{jsx,test.jsx}` |
+| 10.2 | The three pages use it; their own skeletons and empty states stay | `frontend/src/pages/{SearchPage,NutritionistPickerPage,NutritionistRequestsPage}.jsx` |
+| 10.3 | The identical `search.loading`/`loadError` and `picker.loading`/`loadError` become one `nutritionists.*` pair (EN + PT); the key test still passes | `frontend/src/i18n/{en,pt}.json`, the two pages |
+
+**Check it yourself:** stop the API (`docker compose stop api`) → each
+page shows its error and *Try again*; start it → *Try again* loads.
+
+## F8.11 — Error boundary
+
+| # | Task | Files |
+| --- | --- | --- |
+| 11.1 | Tests first, then `AppErrorBoundary`: a render error shows a translated *Something went wrong* panel with a *Reload* button instead of a blank page; the error is logged | `frontend/src/components/AppErrorBoundary.{jsx,test.jsx}`, `frontend/src/i18n/{en,pt}.json` |
+| 11.2 | `main.jsx` wraps the app in it | `frontend/src/main.jsx` |
+
+**Check it yourself:** `cd frontend && npm test`; the fallback is shown
+in the component test (no page can be made to crash on purpose).
+
+## F8.12 — Lisbon time helpers
+
+Behaviour unchanged; the existing `slots` and `lisbonTime` tests are the
+safety net.
+
+| # | Task | Files |
+| --- | --- | --- |
+| 12.1 | Tests first, then one module with the time zone and its parts: `lisbonDateParts(instant)`, `lisbonDateString(instant)` | `frontend/src/utils/lisbon.{js,test.js}` |
+| 12.2 | `slots.js` and `lisbonTime.js` use it instead of their own `'Europe/Lisbon'` formatters; a Lisbon instant and a plain calendar date stay separate | `frontend/src/utils/{slots,lisbonTime}.js` |
+
+**Check it yourself:** `cd frontend && npm test`; booking still offers
+the same times, including across the March and October clock changes.
+
+## F8.13 — Final review
+
+| # | Task | Files |
+| --- | --- | --- |
+| 13.1 | Review the whole repo (not a diff) against the brief's criteria, code quality first: clarity, modularity, reusability, maintainability, correctness; report findings ranked | — |
+| 13.2 | Fix what you approve from it, small fixes only; anything bigger goes in README Known limitations | as found |
+| 13.3 | PLAN and README mark F8 done | `README.md`, `docs/PLAN.md`, this doc |
+
+**Check it yourself:** `docker compose up --build` from a fresh clone
+works; CI green on `main`.
 
 ---
 
@@ -175,4 +221,4 @@ from …*; `docker compose up --build` still works.
 
 - [ ] Every F8.x check above passes and is shown with its output
 - [ ] Backend, frontend and E2E workflows green on every sub-step PR
-- [ ] F8.1–F8.9 PRs merged to `main` with your approval
+- [ ] F8.1–F8.13 PRs merged to `main` with your approval
