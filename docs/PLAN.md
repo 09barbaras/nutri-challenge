@@ -48,7 +48,7 @@ The work starts from an empty folder. **Process:** this master plan is approved 
 | Q-B | `citext` for emails | **Settled:** no `citext`; `patients.email` is a plain string with `normalizes :email` (strip + downcase) and a unique index | F2 ✅ |
 | Q-C | `btree_gist` exclusion constraint (no overlapping *accepted* requests at DB level) | **Settled:** added as a safety net behind Accept's lock; a violation → 409 "This time was just taken." | F3.4 ✅ |
 | Q-D | Race on create (same email, two submissions at once) | **Settled:** a Postgres advisory lock on the normalised email (`pg_advisory_xact_lock`) at the start of the transaction, then find or create the patient; the partial unique index is a safety net → 409 | F2.5 ✅ |
-| Q-E | Email idempotency | **Settled:** `NotifyPatientJob` reloads the request → skips if `notified_at` is set → `deliver_now` → sets `notified_at`. **No row lock** (retries never overlap; a lock wouldn't stop the sent-then-crashed duplicate). 5 retries, enqueued after commit. At-least-once is the accepted trade-off | F3.5 ✅ |
+| Q-E | Email idempotency | **Settled:** `NotifyPatientJob` reloads the request → skips if `notified_at` is set → `deliver_now` → sets `notified_at`. **No row lock** (retries never overlap; a lock wouldn't stop the sent-then-crashed duplicate). 5 retries, enqueued after commit. At-least-once **once queued** is the accepted trade-off: if Redis is down when a request is answered, the answer is saved and the job is logged and dropped, not retried (README Known limitations) | F3.5 ✅ |
 | Q-F | Rails in Docker or locally | **Settled: hybrid.** Develop locally with Postgres in Docker; compose also runs `api` and `frontend` (and later `redis`/`sidekiq`) so reviewers can just run `docker compose up` | F0 ✅ |
 | Q-G | Request for a slot already accepted | **Settled:** 422 "This time is no longer available" on overlap (`[)`) with an accepted request; pending overlaps allowed. `Create` locks the nutritionist `FOR SHARE` so it can't race `Accept`'s `FOR UPDATE` | F2.6 ✅ |
 | Q-H | Permission scoping | **Settled:** accept/reject act as the nutritionist in `X-Nutritionist-Id` (a sign-in stand-in) and look the request up through them. Order: 401 no nutritionist → 404 (missing or not theirs) → 409 already answered → 422 expired → 200; covered by request specs | F3 ✅ |
@@ -174,7 +174,7 @@ A patient finds nutritionists by name/service and location, nearest first. F1 (F
 
 **Location rules (F5):** `Geo::ResolveOrigin` → `Geo::Origin(query, name, lat, lng, fallback)`. Only Portuguese settlements (cities, towns, villages, parishes) count. Blank, not found in Portugal, or a Nominatim error/timeout/429 → **Braga** (fixed coordinates, no API call, never a 500). Found and not-found results cached for 30 days; errors are not. The banner shows only when a typed location wasn't found; the distance (per service) shows only when a location was found. The crosshair (F5.3) asks the browser for the position on click only → sends lat/lng.
 
-**Edge cases:** an empty `q` returns everyone; accents; no duplicates when both the name and a service match; escaping `%` and `_`; a nutritionist with no services is found by name and sorted last; a page out of range returns an empty list; typos (F7); truncation; with F5: whitespace location, a foreign city → fallback, Nominatim rate limit (cache plus a custom User-Agent); locale-aware prices; responsive. *(The mockup's "FOLLOW-UP" pill is dropped: nothing explains it.)*
+**Edge cases:** an empty `q` returns everyone; accents; no duplicates when both the name and a service match; escaping `%` and `_`; a nutritionist with no services is found by name and sorted last; a page out of range returns an empty list (the frontend then shows page 1, F1); typos (F7); truncation; with F5: whitespace location, a foreign city → fallback, Nominatim rate limit (cache plus a custom User-Agent); locale-aware prices; responsive. *(The mockup's "FOLLOW-UP" pill is dropped: nothing explains it.)*
 
 **AC:** a side-by-side comparison with the mockup at 1280px (agreed differences listed in the F1 doc); the URL round-trips the search; "follow" returns only nutritionists with a matching service, nearest to Braga first; `db:seed` runs twice without duplicates. F5.1 adds: request specs use Geocoder's test lookup.
 
@@ -259,11 +259,29 @@ Was F1.9 and F1.10. **Task list: [`docs/features/F5-location.md`](features/F5-lo
 
 **AC:** every UI string is translated; mailer specs in EN and PT; a CI check finds no missing keys.
 
-### F7 — Elasticsearch adapter (extra mile)
+### F7 — Elasticsearch adapter (extra mile): not done
 
 Searchkick on the same `NutritionistSearch` interface, switched by `SEARCH_BACKEND` (default postgres).
 
 **AC:** the same request specs pass against both backends.
+
+### F8 — Review fixes
+
+Fixes and a light refactor from the backend and frontend reviews: date, search-order and "replaced" defects; backend duplication; colocated frontend tests with a file-size cap; custom hooks, a query layer and one error vocabulary. **Task list and decisions: [`docs/features/F8-review-fixes.md`](features/F8-review-fixes.md).**
+
+| Sub-step | Delivers |
+| --- | --- |
+| **F8.1 Backend logic** | Impossible dates → 422; `:id` tie-break in search; a past pending request isn't reported as replaced |
+| **F8.2 Backend cleanups** | Avatar URL, `ends_at`, ISO-8601 helpers; `taken?` scope; small doc and payload fixes |
+| **F8.3 Colocate tests** | Tests next to their files; oxlint `max-lines` (150 / 250) |
+| **F8.4 SearchBar and Toast** | Typing after *Current location*; a repeated toast keeps its 4 s; user-event |
+| **F8.5 API errors** | `ApiError` + `errorMessage()`; empty 204 body |
+| **F8.6 Query hooks** | `queryKeys` + five query/mutation hooks |
+| **F8.7 Page param** | Strict `?page=`; `usePageParam` |
+| **F8.8 Split large files** | `AppointmentModal` and the requests page split; big test files split |
+| **F8.9 Answer labels, API_URL** | Distinct *Answer request* names; `API_URL` fallback in dev only |
+
+**AC:** every F8.x check in the task list passes; CI green on each PR.
 
 ### Next steps (not planned)
 
@@ -328,8 +346,9 @@ Eyedroppered from mockup 1 in the challenge PDF (sRGB) in F1.1 and locked into t
 5. F4 Polish & E2E (F4.1 → F4.10) → **ready to submit** ✅; every later merge keeps it ready to submit
 6. F5 location input and crosshair ✅
 7. F6 i18n ✅
-8. F7 Elasticsearch (extra mile, time permitting)
-9. Next steps (not planned): history, upcoming appointments and online services
+8. F7 Elasticsearch (extra mile): not done
+9. F8 Review fixes (F8.1 → F8.9)
+10. Next steps (not planned): history, upcoming appointments and online services
 
 ## 8. Verification (end-to-end)
 

@@ -162,12 +162,14 @@ The services check these first, but Postgres has the last word, so a race or a b
 ## Known limitations and trade-offs
 
 - **Emails are at least once.** The job checks `notified_at` before sending, but a crash between sending and saving it sends a second email.
+- **An email can be lost if Redis is down when a request is answered.** The answer is saved and the nutritionist sees it; the job that couldn't be queued is logged and not retried.
 - **Emails are enqueued after the service's own commit.** If a caller ever wraps Accept or Reject in an outer transaction (none does today), the jobs would go out before that one commits.
 - **Geocoding uses the public Nominatim**, whose policy allows 1 request per second with an identifying User-Agent (set `NOMINATIM_USER_AGENT` to your own). Answers are cached in Redis for 30 days; if Nominatim is down or slow (3 s), the search falls back to Braga instead of failing.
 - **Only cities, towns and villages count as a location**, so streets, postcodes and business names fall back to Braga.
 - **"Use my location" needs `localhost` or https and the browser's permission.** When it's blocked or fails, a short message under the field says so and nothing else changes.
+- **A patient is identified only by their email** (there is no sign-in). Anyone who books with that email replaces the patient's pending request, sees which nutritionist and time it was for, and changes the name on file. The patient whose request is replaced gets no email.
 - **Data isn't translated:** names, titles, service names and clinics are shown as stored. Translating them needs translated columns per record.
-- **No typo tolerance** in search (F7, Elasticsearch), **no history** of answered requests, **no online services** (next steps).
+- **No typo tolerance** in search (F7, Elasticsearch, not done), **no history** of answered requests, **no online services** (next steps).
 
 ## Status
 
@@ -178,4 +180,5 @@ The services check these first, but Postgres has the last word, so a race or a b
 - [x] F4 Polish & E2E (ready to submit; every later merge keeps it so)
 - [x] F5 Location input and crosshair (extra mile)
 - [x] F6 i18n EN/PT (extra mile)
-- [ ] F7 Elasticsearch adapter (extra mile)
+- [ ] F7 Elasticsearch adapter (extra mile): not done
+- [ ] F8 Review fixes
