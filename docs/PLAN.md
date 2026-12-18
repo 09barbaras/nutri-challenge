@@ -73,7 +73,7 @@ backend/                   Rails API-only app (own Gemfile, Dockerfile, CI job)
   spec/                    models, queries, services, jobs, requests, mailers
 frontend/                  Vite + React app (own package.json, Dockerfile, CI job)
   src/                     pages/, components/, api/ (client; base URL from VITE_API_URL), utils/, styles/ (i18n/ in F6)
-  src/**/__tests__         Vitest + React Testing Library + MSW
+  src/**/*.test.js(x)      Vitest + React Testing Library + MSW, beside the file they test (F8.3)
   e2e/                     Playwright end-to-end tests against the running stack (F4.8)
 docker-compose.yml         db, redis, api, sidekiq, frontend
 ```

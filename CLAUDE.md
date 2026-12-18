@@ -25,6 +25,20 @@ Once a feature's task list is approved, each task goes:
 
 No repetition or long explanations unless the user asks.
 
+## Code conventions
+
+- Backend classes and modules stay at most 100 lines of code (RuboCop
+  `Metrics/ClassLength` / `ModuleLength`, comments and blank lines not
+  counted). Specs mirror `app/` under `spec/`.
+- Frontend tests sit next to the file they test (`SearchBar.test.jsx` beside
+  `SearchBar.jsx`); no `__tests__/` folders. Playwright specs stay in
+  `frontend/e2e/`.
+- Frontend files stay small: at most 150 lines for source and 250 for tests
+  (blank lines and comments don't count), enforced by oxlint
+  `max-lines`. Split by behaviour instead of raising the cap. The
+  `max-lines: off` list in `.oxlintrc.json` is temporary (F8) and only
+  shrinks.
+
 ## Git
 
 - Never commit or push without the user's approval.

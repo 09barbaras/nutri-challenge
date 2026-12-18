@@ -40,7 +40,7 @@ challenge ready to submit: CI (backend, frontend, E2E) green,
 | Email when Redis is down | **Unchanged code** (logged and skipped, as `answer.rb` explains). PLAN Q-E and README Known limitations say so |
 | Backend cleanups | All five: one avatar-URL helper; one `ends_at` used by both `SlotRules` and `Create`; one ISO-8601 helper for the three serializers; `taken?` becomes an `AppointmentRequest` scope next to `overlapping_answerable`; tiny fixes (the wrong `reorder` comment, `backend/README.md` points to the root README). `nutritionist_id` stays in the `replaced` payload: the success screen uses it to pick the same-nutritionist copy (found in F8.2). Message chains and the seed re-run are left as they are |
 | Test layout | **Colocated:** `SearchBar.test.jsx` next to `SearchBar.jsx`; the five `__tests__/` folders go. Backend `spec/` already mirrors `app/` (RSpec convention) and stays |
-| File size | Oxlint `max-lines`: **150** for source, **250** for tests (`skipBlankLines`, `skipComments`). F8.3 turns it on with a temporary list of today's oversized files; each later PR removes its own entries, and F8.8 empties the list. Backend keeps RuboCop's defaults |
+| File size | Oxlint `max-lines`: **150** for source, **250** for tests (`skipBlankLines`, `skipComments`). F8.3 turns it on with a temporary list of today's oversized files; each later PR removes its own entries, and F8.8 empties the list. Backend: RuboCop `Metrics/ClassLength` and `ModuleLength` turned back on at **100** code lines (omakase disables them; every class already fits) |
 | New code | Hooks in `src/hooks/`, query keys and query hooks in `src/queries/` (frontend refactor plan G2), each with its test beside it |
 | Errors | `ApiError` (`ValidationError` stays a subclass while migrating) + one `errorMessage(error, t, overrides)`; replaces `formErrors`' general message, `AnswerRequestModal.failureMessage` and the inline 401 check. An empty 204 body returns `null` |
 | Query layer | `queryKeys` keeps today's key shapes (cache unchanged); hooks `useNutritionists`, `useNutritionistPicker`, `useAppointmentRequests` (with `refresh` and `isUnauthorized`), `useAnswerRequest`, `useCreateAppointmentRequest` |
@@ -91,7 +91,7 @@ A pure move plus a lint rule; no logic changes.
 | --- | --- | --- |
 | 3.1 | `git mv` every `src/**/__tests__/*` next to its source file; fix imports | `frontend/src/**` |
 | 3.2 | Oxlint `max-lines` (150 source / 250 tests, blank lines and comments skipped) with an override list of today's oversized files | `frontend/.oxlintrc.json` |
-| 3.3 | CLAUDE.md: tests colocated; the size caps | `CLAUDE.md` |
+| 3.3 | CLAUDE.md: tests colocated; the size caps. Backend: RuboCop class/module cap at 100 | `CLAUDE.md`, `backend/.rubocop.yml` |
 
 **Check it yourself:** `cd frontend && npm test && npm run lint && npm run format:check`;
 `find src -name __tests__` prints nothing.
