@@ -1,6 +1,6 @@
 # Nutritionist Appointments
 
-Patients search for nutritionists by name or service, nearest first, and request an appointment for one of their services. Nutritionists see their pending requests and accept or reject them; accepting one rejects the other pending requests that overlap it. Every patient whose request was answered gets an email. The app and its emails are in English or Portuguese.
+Patients search for nutritionists by name, service and location, nearest first, and request an appointment for one of their services. Nutritionists see their pending requests and accept or reject them; accepting one rejects the other pending requests that overlap it. Every patient whose request was answered gets an email. The app and its emails are in English or Portuguese.
 
 | Search (for patients) |
 | --- |
@@ -20,7 +20,7 @@ The two apps share nothing but the HTTP API: each has its own dependencies, Dock
 
 ## Prerequisites
 
-- **To run it:** Docker only.
+- **To run it:** Docker Desktop, running.
 - **To develop:** also Ruby 3.4.13 (rbenv, pinned in `backend/.ruby-version`), Node 24 (`.nvmrc`), and the Postgres client tools (`pg_dump`, `psql`; no server). Rails writes and loads the schema (`backend/db/structure.sql`) with them. On macOS:
 
   ```bash
@@ -98,7 +98,7 @@ The seed dates are relative to the day you seed. In the API docs, the nutritioni
 
 ## How it was built
 
-[`docs/PLAN.md`](docs/PLAN.md) is the source of truth: scope, decisions, the data model, and the questions sent to the recruiter. Each feature (F0 to F4) was first questioned until nothing was open, then written as a task list in [`docs/features/`](docs/features/) and approved. It shipped as thin vertical sub-steps, each one small, working and tested, with its own branch, review and PR. Domain rules were written tests first. [`CLAUDE.md`](CLAUDE.md) is the working agreement.
+[`docs/PLAN.md`](docs/PLAN.md) is the source of truth: scope, decisions, the data model, etc. Each feature (F0 to F4) was first questioned until nothing was open, then written as a task list in [`docs/features/`](docs/features/) and approved. It shipped as thin vertical sub-steps, each one small, working and tested, with its own branch, review and PR. Domain rules were written tests first. [`CLAUDE.md`](CLAUDE.md) is the working agreement.
 
 ## Testing
 
@@ -145,7 +145,7 @@ Details and reasons are in [`docs/PLAN.md`](docs/PLAN.md) §2a–2b and the feat
 - **Emails:** "confirmed" or "declined", with the service, date, time and place; the declined one links back to the search.
 - **No sign-in:** a picker lets you act as any nutritionist.
 - **Search** matches a name or a service, ignoring case and accents, and sorts by distance from a location: a Portuguese city, town or village typed in the Location field (`?location=`), the patient's position from the crosshair (`?lat=&lng=`, rounded to about 11 m; the browser asks for permission on the first click), or Braga when it's blank or not found. Each card shows the selected service's distance; a typed place that isn't found shows a banner and uses Braga.
-- **Languages:** English and Portuguese (pt-PT), picked from the footer. The app starts in the language of `?lng=`, else the one picked before, else the browser's, and English otherwise. The API answers in the request's `Accept-Language`; emails go out in the language the request was made in. Prices, distances and dates follow the language, always in Lisbon time. Emails say "Ana Rodrigues", not "Dr. Ana Rodrigues": Portuguese would need Dr./Dra., and there is no gender field.
+- **Languages:** English and Portuguese (pt-PT), picked from the footer. The app starts in the language of `?lng=`, else the one picked before, else the browser's, and English otherwise. The API answers in the request's `Accept-Language`; emails go out in the language the request was made in. Prices, distances and dates follow the language, always in Lisbon time.
 
 ### The database enforces the rules
 
