@@ -35,9 +35,9 @@ No repetition or long explanations unless the user asks.
   `frontend/e2e/`.
 - Frontend files stay small: at most 150 lines for source and 250 for tests
   (blank lines and comments don't count), enforced by oxlint
-  `max-lines`. Split by behaviour instead of raising the cap. The
-  `max-lines: off` list in `.oxlintrc.json` is temporary (F8) and only
-  shrinks.
+  `max-lines`. Split by behaviour instead of raising the cap
+  (`SearchPage.pagination.test.jsx`); helpers shared by split test
+  files go in `src/test/`. No file is exempt.
 
 ## Git
 

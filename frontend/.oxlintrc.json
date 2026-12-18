@@ -33,16 +33,9 @@
       }
     },
     {
-      "files": [
-        "src/api/client.test.js",
-        "src/components/AppointmentModal.jsx",
-        "src/components/AppointmentModal.test.jsx",
-        "src/pages/NutritionistRequestsPage.jsx",
-        "src/pages/NutritionistRequestsPage.test.jsx",
-        "src/pages/SearchPage.test.jsx"
-      ],
+      "files": ["src/test/**"],
       "rules": {
-        "max-lines": "off"
+        "react/only-export-components": "off"
       }
     }
   ]
